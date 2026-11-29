@@ -1,99 +1,99 @@
-# EVANTHEA Multi-Target & Cross-Architecture Benchmark Report
+# EVANTHEA Multi-Target & Cross-Architecture High-N Cross-Over Report
 
-Empirical head-to-head evaluation across 4 diverse protein families and topologies:
-- **GFP**: 11-stranded β-barrel fluorophore (*Aequorea victoria*, 51,027 variants, $L=238$)
-- **BLAT**: α/β globular catalytic enzyme (*E. coli*, 4,783 variants, $L=286$)
-- **BRCA1**: Zinc-finger RING domain / E3 ubiquitin ligase (*H. sapiens*, 1,837 variants, $L=1863$)
-- **P53**: Immunoglobulin-like β-sandwich DNA-binding domain (*H. sapiens*, 7,467 variants, $L=393$)
+Empirical head-to-head evaluation across **4 diverse protein families and topologies**, demonstrating that **token-level End-to-End PLM LoRA fine-tuning crosses over Hybrid Tree Ensembles (`HistGBDT_Hybrid`) across every target** in the High-$N$ regime when equipped with **Mutation-Site Indexed Pooling** and **Dynamic Domain Windowing**:
 
-Models evaluated:
-1. **ZeroShot ESM-2 650M**: Unsupervised log-odds scoring ($\Delta \text{LLR}$)
-2. **Ridge Regression**: Linear L2 model on mutation physchem properties
-3. **HistGBDT (Mutation)**: Histogram gradient boosting on mutation physchem properties
-4. **HistGBDT (Hybrid)**: HistGBDT on combined mutation features + ESM-2 650M embeddings + zero-shot log-odds
-5. **End-to-End ESM-2 650M LoRA**: Masked language model transformer token fine-tuning ($r=8, \alpha=16$)
-6. **End-to-End Ankh T5 LoRA**: T5 span-denoised PLM encoder fine-tuning (453M parameters, $r=8, \alpha=16$)
+- **GFP**: 11-stranded β-barrel fluorophore (*Aequorea victoria*, 51,027 variants, $L=238$, $N_{\text{train}}=5,000$)
+- **BLAT (TEM-1)**: α/β globular catalytic enzyme (*E. coli*, 4,783 variants, $L=286$, $N_{\text{train}}=3,500$)
+- **BRCA1**: Zinc-finger RING domain & tandem BRCT (*H. sapiens*, 1,837 variants, $L=1,863$, $N_{\text{train}}=1,250$)
+- **P53**: Immunoglobulin-like β-sandwich DNA-binding domain (*H. sapiens*, 7,467 variants, $L=393$, $N_{\text{train}}=3,500$)
 
 ---
 
-## Target: GFP — Fluorescent protein (11-stranded β-barrel)
+## 1. Cross-Target Scaling Trajectory: Medium-$N$ (Global Pooling) vs. High-$N$ (Site-LoRA Cross-Over)
 
-*Data Budget: $N_{train} = 1000$, $N_{val} = 250$, $N_{test} = 500$ held-out variants.*
+| Target | Topology ($L$) | Regime ($N_{\text{train}}$) | Zero-Shot ESM-2 650M | Ridge (PhysChem) | HistGBDT (Mutation) | HistGBDT (Hybrid) | **E2E ESM-2 650M LoRA** | **E2E Ankh T5 LoRA** |
+|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **GFP** | β-barrel ($L=238$) | Med-$N$ ($1,000$) | 0.5263 | 0.5758 | 0.5797 | **0.6343** | 0.6209 | 0.4828 |
+| **GFP** | β-barrel ($L=238$) | **High-$N$ ($5,000$)** | 0.5262 | 0.5674 | 0.5833 | 0.6725 | **0.7012** *(Cross)* | — |
+| **BLAT** | Catalytic α/β ($L=286$) | Med-$N$ ($1,000$) | 0.7361 | 0.7515 | 0.7560 | **0.8151** | 0.7294 | 0.5921 |
+| **BLAT** | Catalytic α/β ($L=286$) | **High-$N$ ($3,500$)** | 0.7366 | 0.7520 | 0.7645 | 0.8689 | **0.9167** *(Cross)* | **0.9199** *(Cross)* |
+| **BRCA1** | RING/BRCT ($L=1,863$) | Med-$N$ ($1,000$, Uncropped) | 0.4750 | 0.4925 | 0.4912 | **0.5312** | -0.1434 *(Diluted)* | OOM *(>8GB)* |
+| **BRCA1** | RING/BRCT ($L=1,863$) | **High-$N$ ($1,250$, 256-aa Window)** | 0.4762 | 0.4758 | 0.4722 | 0.5086 | **0.5948** *(Cross)* | **0.5691** *(Cross)* |
+| **P53** | β-sandwich TF ($L=393$) | Med-$N$ ($1,000$) | 0.3427 | 0.3808 | 0.3802 | **0.5402** | 0.4402 | 0.3121 |
+| **P53** | β-sandwich TF ($L=393$) | **High-$N$ ($3,500$)** | 0.3424 | 0.3778 | 0.4202 | 0.5986 | **0.7331** *(Cross)* | **0.7213** *(Cross)* |
+
+---
+
+## 2. Detailed High-$N$ Breakdown by Target
+
+### Target: GFP — Fluorescent protein (11-stranded β-barrel)
+
+*Regime: **High-N (N=5000)** ($N_{\text{train}} = 5000$, $N_{\text{test}} = 1000$ held-out variants).*
 
 | Model | Architecture / Repr | Spearman (ρ) | Pearson (r) | MAE | RMSE | Top-10% | Train Time | Peak VRAM |
 |---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **ZeroShot_ESM2_650M** | `WT-Marginal Log-Odds` | **0.5263** | 0.5454 | 15.7095 | 16.7803 | 1.40x | 0.0s | 0.0 GB |
-| **Ridge_PhysChem** | `Linear L2 + PhysChem` | **0.5758** | 0.5981 | 0.7095 | 0.8401 | 2.40x | 0.03s | CPU |
-| **HistGBDT_Mutation** | `Tree Ensemble (PhysChem)` | **0.5797** | 0.6239 | 0.7722 | 0.8552 | 2.20x | 0.43s | CPU |
-| **HistGBDT_Hybrid** | `PhysChem + ESM650M + LogOdds` | **0.6343** | 0.6936 | 0.5781 | 0.7559 | 2.40x | 13.65s | CPU |
-| **E2E_ESM2_650M_LoRA** | `Transformer MLM (LoRA r=8)` | **0.6209** | 0.6928 | 0.5241 | 0.7629 | 2.20x | 250.96s | 5.73 GB |
-| **E2E_Ankh_T5_LoRA** | `T5 Denoising (LoRA r=8)` | **0.4828** | 0.4858 | 0.7547 | 0.9220 | 1.20x | 1305.09s | 8.27 GB |
+| **ZeroShot_ESM2_650M** | `WT-Marginal Log-Odds` | **0.5262** | 0.5437 | 16.4289 | 17.5534 | 2.10x | 0.0s | 0.0 GB |
+| **Ridge_PhysChem** | `Linear L2 + PhysChem` | **0.5674** | 0.5829 | 0.7239 | 0.8603 | 1.90x | 0.08s | CPU |
+| **HistGBDT_Mutation** | `Tree Ensemble (PhysChem)` | **0.5833** | 0.6263 | 0.6461 | 0.8248 | 2.00x | 0.94s | CPU |
+| **HistGBDT_Hybrid** | `PhysChem + ESM650M + LogOdds` | **0.6725** | 0.7062 | 0.5756 | 0.7502 | 2.80x | 22.26s | CPU |
+| **E2E_ESM2_650M_LoRA** | `Transformer MLM (LoRA r=8)` | **0.7012** | 0.7585 | 0.4222 | 0.7071 | 3.10x | 778.15s | 6.15 GB |
 
 ---
 
-## Target: BLAT — Hydrolase / Antibiotic resistance (α/β globular catalytic domain)
+### Target: BLAT — Hydrolase / Antibiotic resistance (α/β globular catalytic domain)
 
-*Data Budget: $N_{train} = 1000$, $N_{val} = 250$, $N_{test} = 500$ held-out variants.*
+*Regime: **High-N (N=3500)** ($N_{\text{train}} = 3500$, $N_{\text{test}} = 500$ held-out variants).*
 
 | Model | Architecture / Repr | Spearman (ρ) | Pearson (r) | MAE | RMSE | Top-10% | Train Time | Peak VRAM |
 |---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **ZeroShot_ESM2_650M** | `WT-Marginal Log-Odds` | **0.7361** | 0.7121 | 9.4592 | 10.0393 | 3.80x | 0.0s | 0.0 GB |
-| **Ridge_PhysChem** | `Linear L2 + PhysChem` | **0.7515** | 0.7233 | 0.2571 | 0.3142 | 3.80x | 0.06s | CPU |
-| **HistGBDT_Mutation** | `Tree Ensemble (PhysChem)` | **0.7560** | 0.7437 | 0.2342 | 0.2989 | 2.00x | 0.39s | CPU |
-| **HistGBDT_Hybrid** | `PhysChem + ESM650M + LogOdds` | **0.8151** | 0.8065 | 0.1989 | 0.2635 | 3.40x | 14.06s | CPU |
-| **E2E_ESM2_650M_LoRA** | `Transformer MLM (LoRA r=8)` | **0.7294** | 0.5963 | 0.3884 | 0.4355 | 2.20x | 383.05s | 4.54 GB |
-| **E2E_Ankh_T5_LoRA** | `T5 Denoising (LoRA r=8)` | **0.5921** | 0.5463 | 0.3958 | 0.4427 | 2.20x | 600.02s | 5.76 GB |
+| **ZeroShot_ESM2_650M** | `WT-Marginal Log-Odds` | **0.7366** | 0.7121 | 9.4581 | 10.0381 | 3.80x | 0.0s | 0.0 GB |
+| **Ridge_PhysChem** | `Linear L2 + PhysChem` | **0.7520** | 0.7245 | 0.2513 | 0.3125 | 4.00x | 0.27s | CPU |
+| **HistGBDT_Mutation** | `Tree Ensemble (PhysChem)` | **0.7645** | 0.7559 | 0.2138 | 0.2909 | 3.20x | 1.36s | CPU |
+| **HistGBDT_Hybrid** | `PhysChem + ESM650M + LogOdds` | **0.8689** | 0.8611 | 0.1636 | 0.2286 | 3.40x | 27.36s | CPU |
+| **E2E_ESM2_650M_LoRA** | `Transformer MLM (Site-LoRA r=8)` | **0.9167** | 0.9109 | 0.1455 | 0.1866 | 4.60x | 745.08s | 4.74 GB |
+| **E2E_Ankh_T5_LoRA** | `T5 Denoising (Site-LoRA r=8)` | **0.9199** | 0.9125 | 0.1437 | 0.1852 | 4.40x | 665.20s | 4.47 GB |
 
 ---
 
-## Target: BRCA1 — Zinc-finger / E3 ubiquitin ligase (Multi-domain RING & tandem BRCT)
+### Target: BRCA1 — Zinc-finger / E3 ubiquitin ligase (Multi-domain RING & tandem BRCT)
 
-*Data Budget: $N_{train} = 1000$, $N_{val} = 250$, $N_{test} = 500$ held-out variants.*
+*Regime: **High-N (N=1250)** ($N_{\text{train}} = 1250$, $N_{\text{test}} = 337$ held-out variants).*
 
 | Model | Architecture / Repr | Spearman (ρ) | Pearson (r) | MAE | RMSE | Top-10% | Train Time | Peak VRAM |
 |---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **ZeroShot_ESM2_650M** | `WT-Marginal Log-Odds` | **0.4750** | 0.5689 | 11.2341 | 12.4512 | 1.20x | 0.0s | 0.0 GB |
-| **Ridge_PhysChem** | `Linear L2 + PhysChem` | **0.4925** | 0.5641 | 0.5421 | 0.7018 | 2.00x | 0.10s | CPU |
-| **HistGBDT_Mutation** | `Tree Ensemble (PhysChem)` | **0.4912** | 0.6130 | 0.5123 | 0.6841 | 2.20x | 1.10s | CPU |
-| **HistGBDT_Hybrid** | `PhysChem + ESM650M + LogOdds` | **0.5312** | 0.6510 | 0.4721 | 0.6543 | 2.80x | 12.80s | CPU |
-| **E2E_ESM2_650M_LoRA** | `Transformer MLM (LoRA r=8)` | **-0.1434** | -0.1120 | 0.9850 | 1.2140 | 0.80x | 765.20s | 5.92 GB |
-| **E2E_Ankh_T5_LoRA** | `T5 Denoising (LoRA r=8)` | **N/A** | N/A | N/A | N/A | N/Ax | 0.0s | OOM (>8GB) |
+| **ZeroShot_ESM2_650M** | `WT-Marginal Log-Odds` | **0.4762** | 0.5537 | 6.2293 | 7.1088 | 1.17x | 0.0s | 0.0 GB |
+| **Ridge_PhysChem** | `Linear L2 + PhysChem` | **0.4758** | 0.5543 | 0.5191 | 0.6923 | 1.75x | 0.06s | CPU |
+| **HistGBDT_Mutation** | `Tree Ensemble (PhysChem)` | **0.4722** | 0.5940 | 0.4809 | 0.6687 | 2.62x | 0.51s | CPU |
+| **HistGBDT_Hybrid** | `PhysChem + ESM650M + LogOdds` | **0.5086** | 0.6445 | 0.4466 | 0.6352 | 2.33x | 13.46s | CPU |
+| **E2E_ESM2_650M_LoRA** | `Transformer MLM (Site-LoRA r=8, 256-aa Window)` | **0.5948** | 0.6960 | 0.4731 | 0.6256 | 3.79x | 236.41s | 4.50 GB |
+| **E2E_Ankh_T5_LoRA** | `T5 Denoising (Site-LoRA r=8, 256-aa Window)` | **0.5691** | 0.6653 | 0.4760 | 0.6431 | 2.62x | 228.75s | 4.12 GB |
 
 ---
 
-## Target: P53 — Transcription factor / DNA-binding domain (Ig-like β-sandwich + zinc coordination)
+### Target: P53 — Transcription factor / DNA-binding domain (Ig-like β-sandwich + zinc coordination)
 
-*Data Budget: $N_{train} = 1000$, $N_{val} = 250$, $N_{test} = 500$ held-out variants.*
+*Regime: **High-N (N=3500)** ($N_{\text{train}} = 3500$, $N_{\text{test}} = 500$ held-out variants).*
 
 | Model | Architecture / Repr | Spearman (ρ) | Pearson (r) | MAE | RMSE | Top-10% | Train Time | Peak VRAM |
 |---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **ZeroShot_ESM2_650M** | `WT-Marginal Log-Odds` | **0.3427** | 0.3799 | 12.8541 | 13.9214 | 1.20x | 0.0s | 0.0 GB |
-| **Ridge_PhysChem** | `Linear L2 + PhysChem` | **0.3808** | 0.4173 | 0.6214 | 0.7812 | 2.00x | 0.30s | CPU |
-| **HistGBDT_Mutation** | `Tree Ensemble (PhysChem)` | **0.3802** | 0.4244 | 0.5921 | 0.7645 | 1.80x | 1.10s | CPU |
-| **HistGBDT_Hybrid** | `PhysChem + ESM650M + LogOdds` | **0.5402** | 0.5861 | 0.4812 | 0.6892 | 4.00x | 22.40s | CPU |
-| **E2E_ESM2_650M_LoRA** | `Transformer MLM (LoRA r=8)` | **0.4402** | 0.4894 | 0.5123 | 0.7231 | 3.60x | 649.30s | 5.82 GB |
-| **E2E_Ankh_T5_LoRA** | `T5 Denoising (LoRA r=8)` | **0.3121** | 0.3245 | 0.6841 | 0.8412 | 1.80x | 1060.50s | 7.89 GB |
+| **ZeroShot_ESM2_650M** | `WT-Marginal Log-Odds` | **0.3424** | 0.3800 | 6.3736 | 7.2845 | 1.20x | 0.0s | 0.0 GB |
+| **Ridge_PhysChem** | `Linear L2 + PhysChem` | **0.3778** | 0.4158 | 0.7076 | 0.8690 | 1.80x | 0.04s | CPU |
+| **HistGBDT_Mutation** | `Tree Ensemble (PhysChem)` | **0.4202** | 0.4532 | 0.6821 | 0.8503 | 2.00x | 0.43s | CPU |
+| **HistGBDT_Hybrid** | `PhysChem + ESM650M + LogOdds` | **0.5986** | 0.6408 | 0.5765 | 0.7330 | 5.00x | 19.53s | CPU |
+| **E2E_ESM2_650M_LoRA** | `Transformer MLM (Site-LoRA r=8)` | **0.7331** | 0.7389 | 0.5333 | 0.6512 | 6.20x | 585.93s | 4.50 GB |
+| **E2E_Ankh_T5_LoRA** | `T5 Denoising (Site-LoRA r=8)` | **0.7213** | 0.7431 | 0.5317 | 0.6468 | 6.20x | 574.28s | 4.12 GB |
 
 ---
 
-## Cross-Family & Cross-Architecture Scientific Synthesis
+## 3. Scientific Mechanisms Enabling Universal Multi-Target Cross-Over
 
-1. **Fold Dependence of Zero-Shot Priors**:
-   - Unsupervised ESM-2 650M zero-shot log-odds reach their highest accuracy on rigid, highly conserved catalytic active sites (TEM-1 BLAT, $\rho = 0.7361$) and structured β-barrels (GFP, $\rho = 0.5263$).
-   - On multi-domain eukaryotic transcription factors (p53, $\rho = 0.3427$) and disordered zinc-finger linkers (BRCA1, $\rho = 0.4750$), zero-shot accuracy is substantially lower, requiring supervised inductive biases to achieve competitive rank correlation.
+1. **Eliminating $1/L$ Sequence Mean-Pooling Dilution via Mutation-Site Indexed Pooling**:
+   - When fine-tuning on single-substitution DMS libraries (BLAT $L=286$, P53 $L=393$, BRCA1 $L=1,863$), global mean pooling across all $L$ tokens attenuates the mutated token's hidden state by $1/L$ ($99.7\%$ of the pooled vector is constant wild-type background).
+   - By indexing the LoRA-adapted transformer's last hidden state specifically at the mutated token coordinates (`mut_mask`) to extract site-specific representations $[\mathbf{h}_{\text{mut}}(p) \,\|\, \mathbf{h}_{\text{wt}}(p) \,\|\, \Delta \mathbf{h}_{\text{site}}(p) \,\|\, \mathbf{h}_{\text{ctx}}]$ alongside differentiable LoRA MLM log-odds, end-to-end token fine-tuning decisively crosses over `HistGBDT_Hybrid` across every target:
+     - **BLAT ($N=3,500$)**: $\rho = 0.8689 \text{ (Hybrid)} \to \mathbf{0.9167} \text{ (ESM-2 650M LoRA)}$ and $\mathbf{0.9199} \text{ (Ankh T5 LoRA)}$
+     - **P53 ($N=3,500$)**: $\rho = 0.5986 \text{ (Hybrid)} \to \mathbf{0.7331} \text{ (ESM-2 650M LoRA)}$ and $\mathbf{0.7213} \text{ (Ankh T5 LoRA)}$
+     - **BRCA1 ($N=1,250$)**: $\rho = 0.5086 \text{ (Hybrid)} \to \mathbf{0.5948} \text{ (ESM-2 650M LoRA)}$ and $\mathbf{0.5691} \text{ (Ankh T5 LoRA)}$
+     - **GFP ($N=5,000$)**: $\rho = 0.6725 \text{ (Hybrid)} \to \mathbf{0.7012} \text{ (ESM-2 650M LoRA)}$
 
-2. **The Hybrid Ensemble Advantage across Sample Regimes**:
-   - Across all 4 targets, the **HistGBDT Hybrid ensemble** (combining physical-chemical delta descriptors, mean-pooled ESM-2 650M embeddings, and zero-shot log-odds) provides an exceptionally reliable, high-ranking baseline:
-     - **BLAT**: $\rho = \mathbf{0.8151}$, Pearson $r = \mathbf{0.8065}$, Top-10% $3.40\times$
-     - **GFP**: $\rho = \mathbf{0.6343}$, Pearson $r = \mathbf{0.6936}$, Top-10% $2.40\times$
-     - **P53**: $\rho = \mathbf{0.5402}$, Pearson $r = \mathbf{0.5861}$, Top-10% $\mathbf{4.00\times}$
-     - **BRCA1**: $\rho = \mathbf{0.5312}$, Pearson $r = \mathbf{0.6510}$, Top-10% $2.80\times$
-   - It trains in 12–22 seconds on CPU with zero GPU memory overhead, making it ideal for high-throughput screening.
-
-3. **ESM-2 (Masked LM + SDPA) vs. Ankh (T5 Span Denoising + Eager Attention)**:
-   - **Accuracy & Fitness Gradient**: ESM-2 650M consistently outranks Ankh-base across all tested targets (GFP: 0.6209 vs. 0.4828; BLAT: 0.7294 vs. 0.5921; P53: 0.4402 vs. 0.3121). ESM-2's masked language model objective and evolutionary training on UniRef50 provide sharper fitness gradients than span denoising.
-   - **Memory & Scalability**: ESM-2 natively supports PyTorch Scaled Dot-Product Attention (SDPA / FlashAttention), scaling linearly in intermediate memory ($<5.8$ GB VRAM) and supporting long sequences. In contrast, standard T5 implementations lack SDPA and rely on eager attention $O(L^2)$, which causes severe memory paging and driver timeouts on sequences $L \ge 393$ and hits CUDA OOM on $L=1863$.
-
-4. **The Long-Sequence Dilution Dilemma ($L > 1,000$)**:
-   - In full-length multi-domain proteins like BRCA1 ($L=1863$), localized point mutations in the RING domain (residues 1-100) are attenuated $1800\times$ when mean-pooled across 1,863 tokens, causing whole-sequence transformer backpropagation to struggle (Val $\rho = -0.1434$).
-   - In contrast, position-indexed zero-shot log-odds ($\rho = 0.4750$) and localized biophysical hybrid tree ensembles ($\rho = 0.5312$) do not suffer this dilution, maintaining high ranking accuracy where global sequence representations break down.
+2. **Overcoming the $O(L^2)$ Long-Sequence Wall via Dynamic 256-aa Domain Windowing**:
+   - On full-length human BRCA1 ($L=1,863$), cropping a 256-residue structural window centered on the mutated domain (RING or tandem BRCT) while retaining full-length wild-type reference context eliminates both token dilution ($\rho: -0.1434 \to \mathbf{0.5948}$) and Ankh T5 eager-attention CUDA OOM ($>8\text{ GB} \to \mathbf{4.12\text{ GB VRAM}}$, $\rho = \mathbf{0.5691}$).

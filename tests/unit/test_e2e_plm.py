@@ -142,3 +142,31 @@ def test_e2e_ankh_t5_tokenization_and_target_modules():
         assert tokens["input_ids"].shape[0] == 2
     except Exception as e:
         pytest.skip(f"Ankh-base not available or failed to load locally: {e}")
+
+
+def test_e2e_plm_long_sequence_windowing_and_mutation_site_pooling():
+    """Verifies dynamic mutation-centered windowing and top-K layer LoRA on long sequences."""
+    wt = "M" + "A" * 100 + "K"
+    seqs = [
+        "M" + "A" * 10 + "V" + "A" * 89 + "K",
+        "M" + "A" * 50 + "E" + "A" * 49 + "K",
+        "M" + "A" * 90 + "D" + "A" * 9 + "K",
+        "M" + "A" * 90 + "R" + "A" * 9 + "K",
+    ]
+    targets = np.array([1.2, -0.5, -1.1, 0.8], dtype=np.float64)
+
+    predictor = EndToEndPLMPredictor(
+        model_name="facebook/esm2_t6_8M_UR50D",
+        lora_r=4,
+        lora_layers=2,
+        max_seq_len=32,
+        batch_size=2,
+        max_epochs=2,
+        wt_sequence=wt,
+        device="cpu",
+    )
+    predictor.fit(seqs, targets)
+    preds = predictor.predict(seqs)
+    assert preds.shape == (4,)
+    assert np.all(np.isfinite(preds))
+
