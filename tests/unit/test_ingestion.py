@@ -70,6 +70,12 @@ def test_fireprotdb_ingestor():
     assert var.metadata["ddG_kcal_mol"] == -0.45
     assert var.metadata["dTm_celsius"] == 1.2
     assert var.metadata["pH"] == "7.4"
+    assert var.raw_score == 0.45
+
+    variants, summary = FireProtDBIngestor.ingest_csv(SAMPLE_FIREPROT, protein)
+    assert summary.valid_records >= 1
+    assert len(variants) == summary.valid_records
+    assert all(v.raw_score is not None and v.normalized_score is not None for v in variants)
 
 
 def test_proteingym_ingestor_tem1():

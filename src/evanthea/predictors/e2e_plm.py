@@ -39,6 +39,12 @@ logger = logging.getLogger(__name__)
 
 CANONICAL_AAS = "ACDEFGHIKLMNPQRSTVWY"
 AA_TO_IDX = {aa: idx for idx, aa in enumerate(CANONICAL_AAS)}
+AA_1_TO_3 = {
+    "A": "Ala", "C": "Cys", "D": "Asp", "E": "Glu", "F": "Phe",
+    "G": "Gly", "H": "His", "I": "Ile", "K": "Lys", "L": "Leu",
+    "M": "Met", "N": "Asn", "P": "Pro", "Q": "Gln", "R": "Arg",
+    "S": "Ser", "T": "Thr", "V": "Val", "W": "Trp", "Y": "Tyr",
+}
 PRIOR_DIM = 49  # 20 ref one-hot + 20 mut one-hot + 9 biophysical/positional/log-odds priors
 
 
@@ -276,10 +282,23 @@ class EndToEndPLMPredictor(FitnessPredictor):
 
     def _tokenize_sequences(self, sequences: List[str]) -> Dict[str, torch.Tensor]:
         assert self.tokenizer is not None
+        lower = self.model_name.lower()
+        if "prot_t5_base_mt" in lower:
+            three_letter = [" ".join(AA_1_TO_3.get(c, "Xaa") for c in s) for s in sequences]
+            return self.tokenizer(three_letter, padding=True, return_tensors="pt")
+        if "prot_t5" in lower:
+            spaced = [" ".join(list(s)) for s in sequences]
+            return self.tokenizer(spaced, padding=True, return_tensors="pt")
         if self._is_t5_model():
             tokenized = [list(s) for s in sequences]
             return self.tokenizer(tokenized, is_split_into_words=True, padding=True, return_tensors="pt")
         return self.tokenizer(sequences, padding=True, return_tensors="pt")
+
+    def _load_tokenizer(self, local_only: bool = True) -> Any:
+        try:
+            return AutoTokenizer.from_pretrained(self.model_name, local_files_only=local_only)
+        except Exception:
+            return AutoTokenizer.from_pretrained(self.model_name, local_files_only=local_only, use_fast=False)
 
     def _init_model(self) -> None:
         """Initializes tokenizer, base PLM model (ESM or T5/Ankh), injects LoRA, and builds regression head."""
@@ -304,14 +323,14 @@ class EndToEndPLMPredictor(FitnessPredictor):
             if set(self.target_modules) == {"query", "value"}:
                 self.target_modules = ["q", "v"]
             try:
-                self.tokenizer = AutoTokenizer.from_pretrained(self.model_name, local_files_only=True)
+                self.tokenizer = self._load_tokenizer(local_only=True)
                 base_esm = model_cls.from_pretrained(
                     self.model_name,
                     local_files_only=True,
                     dtype=load_dtype,
                 )
             except Exception:
-                self.tokenizer = AutoTokenizer.from_pretrained(self.model_name)
+                self.tokenizer = self._load_tokenizer(local_only=False)
                 base_esm = model_cls.from_pretrained(self.model_name, dtype=load_dtype)
         else:
             # Load EsmForMaskedLM when available so we retain the pre-trained lm_head without pooler warnings

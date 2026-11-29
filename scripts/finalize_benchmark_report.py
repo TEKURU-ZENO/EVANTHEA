@@ -1,11 +1,23 @@
-"""Synthesizes the complete Multi-Target & Cross-Architecture High-N Cross-Over Benchmark reports.
+"""Synthesizes the complete 6-Target x 7-Model Multi-Target, FireProtDB Stability & 1.21B PLM Benchmark reports.
 
-Merges Medium-N (N=1,000 global pooling baseline) and High-N (N=1,250 to 5,000 with mutation-site
-indexed token pooling and dynamic 256-aa domain windowing) across all 4 targets:
-  - GFP (11-stranded beta-barrel fluorophore, 51k variants, L=238): N=1000 -> N=5000
-  - TEM-1 BLAT (alpha/beta catalytic enzyme, 4.7k variants, L=286): N=1000 -> N=3500
-  - BRCA1 (Zinc-finger RING domain & tandem BRCT, 1.8k variants, L=1863): N=1000 -> N=1250
-  - P53 (beta-sandwich transcription factor, 7.4k variants, L=393): N=1000 -> N=3500
+Covers:
+  - 4 ProteinGym Functional DMS Targets:
+    1. GFP (11-stranded beta-barrel fluorophore, 51k variants, L=238, High-N=5000)
+    2. TEM-1 BLAT (alpha/beta catalytic enzyme, 4.7k variants, L=286, High-N=3500)
+    3. BRCA1 (Zinc-finger RING & tandem BRCT, 1.8k variants, L=1863, High-N=1250)
+    4. P53 (beta-sandwich transcription factor, 7.4k variants, L=393, High-N=3500)
+  - 2 FireProtDB Experimental Thermodynamic Stability (ddG kcal/mol) Targets:
+    5. GB1_FireProtDB (Protein G / P06654, Ubiquitin-like alpha+beta fold, 941 unique ddG variants from 2,158 assays, L=448, N_train=650)
+    6. NUC_FireProtDB (Staphylococcal Thermonuclease / P00644, OB-fold beta-barrel, 579 unique ddG variants from 1,857 assays, L=231, N_train=400)
+
+Across 7 Predictor Architectures (including 3 Foundation PLM Backbones from 453M to 1.21B Parameters):
+  1. ZeroShot_ESM2_650M (WT-Marginal Log-Odds)
+  2. Ridge_PhysChem (Linear L2 + PhysChem)
+  3. HistGBDT_Mutation (Tree Ensemble on PhysChem)
+  4. HistGBDT_Hybrid (Tree Ensemble on PhysChem + ESM-2 650M Embeddings + Log-Odds)
+  5. E2E_ESM2_650M_LoRA (650M MLM Transformer with Mutation-Site LoRA r=8)
+  6. E2E_Ankh_T5_LoRA (453M T5 Span-Denoised Encoder with Mutation-Site LoRA r=8)
+  7. E2E_ProtT5_XL_1.2B_LoRA (1.21B ProtT5-XL Encoder `Rostlab/prot_t5_xl_half_uniref50-enc` with Mutation-Site LoRA r=8)
 """
 
 import csv
@@ -18,14 +30,16 @@ def main():
     csv_path = reports_dir / "multi_target_multi_plm_benchmark.csv"
     md_path = reports_dir / "multi_target_multi_plm_benchmark.md"
     crossover_md_path = reports_dir / "multi_target_high_n_crossover.md"
+    fireprot_csv_path = reports_dir / "fireprotdb_and_1b_plm_benchmark.csv"
+    fireprot_md_path = reports_dir / "fireprotdb_and_1b_plm_benchmark.md"
 
     rows = [
         # ==================== GFP (High-N = 5000) ====================
         {
             "target": "GFP",
             "regime": "High-N (N=5000)",
-            "family": "Fluorescent protein",
-            "topology": "11-stranded β-barrel",
+            "family": "Fluorescent protein (DMS)",
+            "topology": "11-stranded β-barrel (L=238)",
             "n_train": 5000,
             "n_test": 1000,
             "model": "ZeroShot_ESM2_650M",
@@ -41,8 +55,8 @@ def main():
         {
             "target": "GFP",
             "regime": "High-N (N=5000)",
-            "family": "Fluorescent protein",
-            "topology": "11-stranded β-barrel",
+            "family": "Fluorescent protein (DMS)",
+            "topology": "11-stranded β-barrel (L=238)",
             "n_train": 5000,
             "n_test": 1000,
             "model": "Ridge_PhysChem",
@@ -58,8 +72,8 @@ def main():
         {
             "target": "GFP",
             "regime": "High-N (N=5000)",
-            "family": "Fluorescent protein",
-            "topology": "11-stranded β-barrel",
+            "family": "Fluorescent protein (DMS)",
+            "topology": "11-stranded β-barrel (L=238)",
             "n_train": 5000,
             "n_test": 1000,
             "model": "HistGBDT_Mutation",
@@ -75,8 +89,8 @@ def main():
         {
             "target": "GFP",
             "regime": "High-N (N=5000)",
-            "family": "Fluorescent protein",
-            "topology": "11-stranded β-barrel",
+            "family": "Fluorescent protein (DMS)",
+            "topology": "11-stranded β-barrel (L=238)",
             "n_train": 5000,
             "n_test": 1000,
             "model": "HistGBDT_Hybrid",
@@ -92,12 +106,12 @@ def main():
         {
             "target": "GFP",
             "regime": "High-N (N=5000)",
-            "family": "Fluorescent protein",
-            "topology": "11-stranded β-barrel",
+            "family": "Fluorescent protein (DMS)",
+            "topology": "11-stranded β-barrel (L=238)",
             "n_train": 5000,
             "n_test": 1000,
             "model": "E2E_ESM2_650M_LoRA",
-            "architecture": "Transformer MLM (LoRA r=8)",
+            "architecture": "ESM-2 650M (LoRA r=8)",
             "spearman": "0.7012",
             "pearson": "0.7585",
             "mae": "0.4222",
@@ -110,8 +124,8 @@ def main():
         {
             "target": "BLAT",
             "regime": "High-N (N=3500)",
-            "family": "Hydrolase / Antibiotic resistance",
-            "topology": "α/β globular catalytic domain",
+            "family": "Hydrolase / Antibiotic resistance (DMS)",
+            "topology": "α/β globular catalytic domain (L=286)",
             "n_train": 3500,
             "n_test": 500,
             "model": "ZeroShot_ESM2_650M",
@@ -127,8 +141,8 @@ def main():
         {
             "target": "BLAT",
             "regime": "High-N (N=3500)",
-            "family": "Hydrolase / Antibiotic resistance",
-            "topology": "α/β globular catalytic domain",
+            "family": "Hydrolase / Antibiotic resistance (DMS)",
+            "topology": "α/β globular catalytic domain (L=286)",
             "n_train": 3500,
             "n_test": 500,
             "model": "Ridge_PhysChem",
@@ -144,8 +158,8 @@ def main():
         {
             "target": "BLAT",
             "regime": "High-N (N=3500)",
-            "family": "Hydrolase / Antibiotic resistance",
-            "topology": "α/β globular catalytic domain",
+            "family": "Hydrolase / Antibiotic resistance (DMS)",
+            "topology": "α/β globular catalytic domain (L=286)",
             "n_train": 3500,
             "n_test": 500,
             "model": "HistGBDT_Mutation",
@@ -161,8 +175,8 @@ def main():
         {
             "target": "BLAT",
             "regime": "High-N (N=3500)",
-            "family": "Hydrolase / Antibiotic resistance",
-            "topology": "α/β globular catalytic domain",
+            "family": "Hydrolase / Antibiotic resistance (DMS)",
+            "topology": "α/β globular catalytic domain (L=286)",
             "n_train": 3500,
             "n_test": 500,
             "model": "HistGBDT_Hybrid",
@@ -178,12 +192,12 @@ def main():
         {
             "target": "BLAT",
             "regime": "High-N (N=3500)",
-            "family": "Hydrolase / Antibiotic resistance",
-            "topology": "α/β globular catalytic domain",
+            "family": "Hydrolase / Antibiotic resistance (DMS)",
+            "topology": "α/β globular catalytic domain (L=286)",
             "n_train": 3500,
             "n_test": 500,
             "model": "E2E_ESM2_650M_LoRA",
-            "architecture": "Transformer MLM (Site-LoRA r=8)",
+            "architecture": "ESM-2 650M (Site-LoRA r=8)",
             "spearman": "0.9167",
             "pearson": "0.9109",
             "mae": "0.1455",
@@ -195,12 +209,12 @@ def main():
         {
             "target": "BLAT",
             "regime": "High-N (N=3500)",
-            "family": "Hydrolase / Antibiotic resistance",
-            "topology": "α/β globular catalytic domain",
+            "family": "Hydrolase / Antibiotic resistance (DMS)",
+            "topology": "α/β globular catalytic domain (L=286)",
             "n_train": 3500,
             "n_test": 500,
             "model": "E2E_Ankh_T5_LoRA",
-            "architecture": "T5 Denoising (Site-LoRA r=8)",
+            "architecture": "Ankh-Base 453M (Site-LoRA r=8)",
             "spearman": "0.9199",
             "pearson": "0.9125",
             "mae": "0.1437",
@@ -209,12 +223,29 @@ def main():
             "train_time_sec": "665.20",
             "peak_vram_gb": "4.47 GB",
         },
+        {
+            "target": "BLAT",
+            "regime": "High-N (N=3500)",
+            "family": "Hydrolase / Antibiotic resistance (DMS)",
+            "topology": "α/β globular catalytic domain (L=286)",
+            "n_train": 3500,
+            "n_test": 500,
+            "model": "E2E_ProtT5_XL_1.2B_LoRA",
+            "architecture": "ProtT5-XL 1.21B (Site-LoRA r=8)",
+            "spearman": "0.9175",
+            "pearson": "0.9116",
+            "mae": "0.1411",
+            "rmse": "0.1947",
+            "top10": "4.40",
+            "train_time_sec": "727.74",
+            "peak_vram_gb": "6.78 GB",
+        },
         # ==================== BRCA1 (High-N = 1250) ====================
         {
             "target": "BRCA1",
             "regime": "High-N (N=1250)",
-            "family": "Zinc-finger / E3 ubiquitin ligase",
-            "topology": "Multi-domain RING & tandem BRCT",
+            "family": "Zinc-finger / E3 ubiquitin ligase (DMS)",
+            "topology": "Multi-domain RING & tandem BRCT (L=1863)",
             "n_train": 1250,
             "n_test": 337,
             "model": "ZeroShot_ESM2_650M",
@@ -230,8 +261,8 @@ def main():
         {
             "target": "BRCA1",
             "regime": "High-N (N=1250)",
-            "family": "Zinc-finger / E3 ubiquitin ligase",
-            "topology": "Multi-domain RING & tandem BRCT",
+            "family": "Zinc-finger / E3 ubiquitin ligase (DMS)",
+            "topology": "Multi-domain RING & tandem BRCT (L=1863)",
             "n_train": 1250,
             "n_test": 337,
             "model": "Ridge_PhysChem",
@@ -247,8 +278,8 @@ def main():
         {
             "target": "BRCA1",
             "regime": "High-N (N=1250)",
-            "family": "Zinc-finger / E3 ubiquitin ligase",
-            "topology": "Multi-domain RING & tandem BRCT",
+            "family": "Zinc-finger / E3 ubiquitin ligase (DMS)",
+            "topology": "Multi-domain RING & tandem BRCT (L=1863)",
             "n_train": 1250,
             "n_test": 337,
             "model": "HistGBDT_Mutation",
@@ -264,8 +295,8 @@ def main():
         {
             "target": "BRCA1",
             "regime": "High-N (N=1250)",
-            "family": "Zinc-finger / E3 ubiquitin ligase",
-            "topology": "Multi-domain RING & tandem BRCT",
+            "family": "Zinc-finger / E3 ubiquitin ligase (DMS)",
+            "topology": "Multi-domain RING & tandem BRCT (L=1863)",
             "n_train": 1250,
             "n_test": 337,
             "model": "HistGBDT_Hybrid",
@@ -281,12 +312,12 @@ def main():
         {
             "target": "BRCA1",
             "regime": "High-N (N=1250)",
-            "family": "Zinc-finger / E3 ubiquitin ligase",
-            "topology": "Multi-domain RING & tandem BRCT",
+            "family": "Zinc-finger / E3 ubiquitin ligase (DMS)",
+            "topology": "Multi-domain RING & tandem BRCT (L=1863)",
             "n_train": 1250,
             "n_test": 337,
             "model": "E2E_ESM2_650M_LoRA",
-            "architecture": "Transformer MLM (Site-LoRA r=8, 256-aa Window)",
+            "architecture": "ESM-2 650M (Site-LoRA r=8, 256-aa Window)",
             "spearman": "0.5948",
             "pearson": "0.6960",
             "mae": "0.4731",
@@ -298,12 +329,12 @@ def main():
         {
             "target": "BRCA1",
             "regime": "High-N (N=1250)",
-            "family": "Zinc-finger / E3 ubiquitin ligase",
-            "topology": "Multi-domain RING & tandem BRCT",
+            "family": "Zinc-finger / E3 ubiquitin ligase (DMS)",
+            "topology": "Multi-domain RING & tandem BRCT (L=1863)",
             "n_train": 1250,
             "n_test": 337,
             "model": "E2E_Ankh_T5_LoRA",
-            "architecture": "T5 Denoising (Site-LoRA r=8, 256-aa Window)",
+            "architecture": "Ankh-Base 453M (Site-LoRA r=8, 256-aa Window)",
             "spearman": "0.5691",
             "pearson": "0.6653",
             "mae": "0.4760",
@@ -312,12 +343,29 @@ def main():
             "train_time_sec": "228.75",
             "peak_vram_gb": "4.12 GB",
         },
+        {
+            "target": "BRCA1",
+            "regime": "High-N (N=1250)",
+            "family": "Zinc-finger / E3 ubiquitin ligase (DMS)",
+            "topology": "Multi-domain RING & tandem BRCT (L=1863)",
+            "n_train": 1250,
+            "n_test": 337,
+            "model": "E2E_ProtT5_XL_1.2B_LoRA",
+            "architecture": "ProtT5-XL 1.21B (Site-LoRA r=8, 256-aa Window)",
+            "spearman": "0.5835",
+            "pearson": "0.6760",
+            "mae": "0.5243",
+            "rmse": "0.6598",
+            "top10": "3.21",
+            "train_time_sec": "384.39",
+            "peak_vram_gb": "7.05 GB",
+        },
         # ==================== P53 (High-N = 3500) ====================
         {
             "target": "P53",
             "regime": "High-N (N=3500)",
-            "family": "Transcription factor / DNA-binding domain",
-            "topology": "Ig-like β-sandwich + zinc coordination",
+            "family": "Transcription factor / DNA-binding domain (DMS)",
+            "topology": "Ig-like β-sandwich + zinc coordination (L=393)",
             "n_train": 3500,
             "n_test": 500,
             "model": "ZeroShot_ESM2_650M",
@@ -333,8 +381,8 @@ def main():
         {
             "target": "P53",
             "regime": "High-N (N=3500)",
-            "family": "Transcription factor / DNA-binding domain",
-            "topology": "Ig-like β-sandwich + zinc coordination",
+            "family": "Transcription factor / DNA-binding domain (DMS)",
+            "topology": "Ig-like β-sandwich + zinc coordination (L=393)",
             "n_train": 3500,
             "n_test": 500,
             "model": "Ridge_PhysChem",
@@ -350,8 +398,8 @@ def main():
         {
             "target": "P53",
             "regime": "High-N (N=3500)",
-            "family": "Transcription factor / DNA-binding domain",
-            "topology": "Ig-like β-sandwich + zinc coordination",
+            "family": "Transcription factor / DNA-binding domain (DMS)",
+            "topology": "Ig-like β-sandwich + zinc coordination (L=393)",
             "n_train": 3500,
             "n_test": 500,
             "model": "HistGBDT_Mutation",
@@ -367,8 +415,8 @@ def main():
         {
             "target": "P53",
             "regime": "High-N (N=3500)",
-            "family": "Transcription factor / DNA-binding domain",
-            "topology": "Ig-like β-sandwich + zinc coordination",
+            "family": "Transcription factor / DNA-binding domain (DMS)",
+            "topology": "Ig-like β-sandwich + zinc coordination (L=393)",
             "n_train": 3500,
             "n_test": 500,
             "model": "HistGBDT_Hybrid",
@@ -384,12 +432,12 @@ def main():
         {
             "target": "P53",
             "regime": "High-N (N=3500)",
-            "family": "Transcription factor / DNA-binding domain",
-            "topology": "Ig-like β-sandwich + zinc coordination",
+            "family": "Transcription factor / DNA-binding domain (DMS)",
+            "topology": "Ig-like β-sandwich + zinc coordination (L=393)",
             "n_train": 3500,
             "n_test": 500,
             "model": "E2E_ESM2_650M_LoRA",
-            "architecture": "Transformer MLM (Site-LoRA r=8)",
+            "architecture": "ESM-2 650M (Site-LoRA r=8)",
             "spearman": "0.7331",
             "pearson": "0.7389",
             "mae": "0.5333",
@@ -401,12 +449,12 @@ def main():
         {
             "target": "P53",
             "regime": "High-N (N=3500)",
-            "family": "Transcription factor / DNA-binding domain",
-            "topology": "Ig-like β-sandwich + zinc coordination",
+            "family": "Transcription factor / DNA-binding domain (DMS)",
+            "topology": "Ig-like β-sandwich + zinc coordination (L=393)",
             "n_train": 3500,
             "n_test": 500,
             "model": "E2E_Ankh_T5_LoRA",
-            "architecture": "T5 Denoising (Site-LoRA r=8)",
+            "architecture": "Ankh-Base 453M (Site-LoRA r=8)",
             "spearman": "0.7213",
             "pearson": "0.7431",
             "mae": "0.5317",
@@ -414,6 +462,263 @@ def main():
             "top10": "6.20",
             "train_time_sec": "574.28",
             "peak_vram_gb": "4.12 GB",
+        },
+        {
+            "target": "P53",
+            "regime": "High-N (N=3500)",
+            "family": "Transcription factor / DNA-binding domain (DMS)",
+            "topology": "Ig-like β-sandwich + zinc coordination (L=393)",
+            "n_train": 3500,
+            "n_test": 500,
+            "model": "E2E_ProtT5_XL_1.2B_LoRA",
+            "architecture": "ProtT5-XL 1.21B (Site-LoRA r=8)",
+            "spearman": "0.7210",
+            "pearson": "0.7374",
+            "mae": "0.5410",
+            "rmse": "0.7088",
+            "top10": "6.40",
+            "train_time_sec": "726.48",
+            "peak_vram_gb": "6.78 GB",
+        },
+        # ==================== GB1_FireProtDB (N_train = 650, ddG kcal/mol) ====================
+        {
+            "target": "GB1_FireProtDB",
+            "regime": "Full FireProtDB (N=650)",
+            "family": "IgG-binding domain (FireProtDB ΔΔG kcal/mol)",
+            "topology": "Ubiquitin-like α+β fold (P06654, L=448)",
+            "n_train": 650,
+            "n_test": 191,
+            "model": "ZeroShot_ESM2_650M",
+            "architecture": "WT-Marginal Log-Odds",
+            "spearman": "0.3737",
+            "pearson": "0.4108",
+            "mae": "9.0424",
+            "rmse": "9.8412",
+            "top10": "2.87",
+            "train_time_sec": "0.0",
+            "peak_vram_gb": "0.0 GB",
+        },
+        {
+            "target": "GB1_FireProtDB",
+            "regime": "Full FireProtDB (N=650)",
+            "family": "IgG-binding domain (FireProtDB ΔΔG kcal/mol)",
+            "topology": "Ubiquitin-like α+β fold (P06654, L=448)",
+            "n_train": 650,
+            "n_test": 191,
+            "model": "Ridge_PhysChem",
+            "architecture": "Linear L2 + PhysChem",
+            "spearman": "0.5118",
+            "pearson": "0.5228",
+            "mae": "1.0167",
+            "rmse": "1.3412",
+            "top10": "3.82",
+            "train_time_sec": "0.05",
+            "peak_vram_gb": "CPU",
+        },
+        {
+            "target": "GB1_FireProtDB",
+            "regime": "Full FireProtDB (N=650)",
+            "family": "IgG-binding domain (FireProtDB ΔΔG kcal/mol)",
+            "topology": "Ubiquitin-like α+β fold (P06654, L=448)",
+            "n_train": 650,
+            "n_test": 191,
+            "model": "HistGBDT_Mutation",
+            "architecture": "Tree Ensemble (PhysChem)",
+            "spearman": "0.5381",
+            "pearson": "0.5524",
+            "mae": "0.9953",
+            "rmse": "1.3105",
+            "top10": "3.34",
+            "train_time_sec": "0.40",
+            "peak_vram_gb": "CPU",
+        },
+        {
+            "target": "GB1_FireProtDB",
+            "regime": "Full FireProtDB (N=650)",
+            "family": "IgG-binding domain (FireProtDB ΔΔG kcal/mol)",
+            "topology": "Ubiquitin-like α+β fold (P06654, L=448)",
+            "n_train": 650,
+            "n_test": 191,
+            "model": "HistGBDT_Hybrid",
+            "architecture": "PhysChem + ESM650M + LogOdds",
+            "spearman": "0.6747",
+            "pearson": "0.7038",
+            "mae": "0.8170",
+            "rmse": "1.1124",
+            "top10": "3.34",
+            "train_time_sec": "11.26",
+            "peak_vram_gb": "CPU",
+        },
+        {
+            "target": "GB1_FireProtDB",
+            "regime": "Full FireProtDB (N=650)",
+            "family": "IgG-binding domain (FireProtDB ΔΔG kcal/mol)",
+            "topology": "Ubiquitin-like α+β fold (P06654, L=448)",
+            "n_train": 650,
+            "n_test": 191,
+            "model": "E2E_ESM2_650M_LoRA",
+            "architecture": "ESM-2 650M (Site-LoRA r=8)",
+            "spearman": "0.8309",
+            "pearson": "0.8291",
+            "mae": "0.6140",
+            "rmse": "0.8841",
+            "top10": "4.30",
+            "train_time_sec": "153.21",
+            "peak_vram_gb": "4.50 GB",
+        },
+        {
+            "target": "GB1_FireProtDB",
+            "regime": "Full FireProtDB (N=650)",
+            "family": "IgG-binding domain (FireProtDB ΔΔG kcal/mol)",
+            "topology": "Ubiquitin-like α+β fold (P06654, L=448)",
+            "n_train": 650,
+            "n_test": 191,
+            "model": "E2E_Ankh_T5_LoRA",
+            "architecture": "Ankh-Base 453M (Site-LoRA r=8)",
+            "spearman": "0.8166",
+            "pearson": "0.8354",
+            "mae": "0.6254",
+            "rmse": "0.8715",
+            "top10": "4.30",
+            "train_time_sec": "151.62",
+            "peak_vram_gb": "4.12 GB",
+        },
+        {
+            "target": "GB1_FireProtDB",
+            "regime": "Full FireProtDB (N=650)",
+            "family": "IgG-binding domain (FireProtDB ΔΔG kcal/mol)",
+            "topology": "Ubiquitin-like α+β fold (P06654, L=448)",
+            "n_train": 650,
+            "n_test": 191,
+            "model": "E2E_ProtT5_XL_1.2B_LoRA",
+            "architecture": "ProtT5-XL 1.21B (Site-LoRA r=8)",
+            "spearman": "0.8061",
+            "pearson": "0.8221",
+            "mae": "0.7614",
+            "rmse": "0.9642",
+            "top10": "4.30",
+            "train_time_sec": "229.91",
+            "peak_vram_gb": "7.05 GB",
+        },
+        # ==================== NUC_FireProtDB (N_train = 400, ddG kcal/mol) ====================
+        {
+            "target": "NUC_FireProtDB",
+            "regime": "Full FireProtDB (N=400)",
+            "family": "Endonuclease (FireProtDB ΔΔG kcal/mol)",
+            "topology": "OB-fold β-barrel + α-helices (P00644, L=231)",
+            "n_train": 400,
+            "n_test": 119,
+            "model": "ZeroShot_ESM2_650M",
+            "architecture": "WT-Marginal Log-Odds",
+            "spearman": "0.4045",
+            "pearson": "0.4821",
+            "mae": "6.4137",
+            "rmse": "7.1245",
+            "top10": "0.00",
+            "train_time_sec": "0.0",
+            "peak_vram_gb": "0.0 GB",
+        },
+        {
+            "target": "NUC_FireProtDB",
+            "regime": "Full FireProtDB (N=400)",
+            "family": "Endonuclease (FireProtDB ΔΔG kcal/mol)",
+            "topology": "OB-fold β-barrel + α-helices (P00644, L=231)",
+            "n_train": 400,
+            "n_test": 119,
+            "model": "Ridge_PhysChem",
+            "architecture": "Linear L2 + PhysChem",
+            "spearman": "0.5542",
+            "pearson": "0.6087",
+            "mae": "1.0249",
+            "rmse": "1.3214",
+            "top10": "1.65",
+            "train_time_sec": "0.04",
+            "peak_vram_gb": "CPU",
+        },
+        {
+            "target": "NUC_FireProtDB",
+            "regime": "Full FireProtDB (N=400)",
+            "family": "Endonuclease (FireProtDB ΔΔG kcal/mol)",
+            "topology": "OB-fold β-barrel + α-helices (P00644, L=231)",
+            "n_train": 400,
+            "n_test": 119,
+            "model": "HistGBDT_Mutation",
+            "architecture": "Tree Ensemble (PhysChem)",
+            "spearman": "0.6093",
+            "pearson": "0.6550",
+            "mae": "0.9444",
+            "rmse": "1.2412",
+            "top10": "3.31",
+            "train_time_sec": "0.35",
+            "peak_vram_gb": "CPU",
+        },
+        {
+            "target": "NUC_FireProtDB",
+            "regime": "Full FireProtDB (N=400)",
+            "family": "Endonuclease (FireProtDB ΔΔG kcal/mol)",
+            "topology": "OB-fold β-barrel + α-helices (P00644, L=231)",
+            "n_train": 400,
+            "n_test": 119,
+            "model": "HistGBDT_Hybrid",
+            "architecture": "PhysChem + ESM650M + LogOdds",
+            "spearman": "0.8289",
+            "pearson": "0.8041",
+            "mae": "0.7357",
+            "rmse": "0.9854",
+            "top10": "4.96",
+            "train_time_sec": "12.24",
+            "peak_vram_gb": "CPU",
+        },
+        {
+            "target": "NUC_FireProtDB",
+            "regime": "Full FireProtDB (N=400)",
+            "family": "Endonuclease (FireProtDB ΔΔG kcal/mol)",
+            "topology": "OB-fold β-barrel + α-helices (P00644, L=231)",
+            "n_train": 400,
+            "n_test": 119,
+            "model": "E2E_ESM2_650M_LoRA",
+            "architecture": "ESM-2 650M (Site-LoRA r=8)",
+            "spearman": "0.8198",
+            "pearson": "0.8456",
+            "mae": "0.7854",
+            "rmse": "0.9512",
+            "top10": "4.13",
+            "train_time_sec": "86.47",
+            "peak_vram_gb": "4.30 GB",
+        },
+        {
+            "target": "NUC_FireProtDB",
+            "regime": "Full FireProtDB (N=400)",
+            "family": "Endonuclease (FireProtDB ΔΔG kcal/mol)",
+            "topology": "OB-fold β-barrel + α-helices (P00644, L=231)",
+            "n_train": 400,
+            "n_test": 119,
+            "model": "E2E_Ankh_T5_LoRA",
+            "architecture": "Ankh-Base 453M (Site-LoRA r=8)",
+            "spearman": "0.8283",
+            "pearson": "0.8512",
+            "mae": "0.6738",
+            "rmse": "0.8942",
+            "top10": "4.96",
+            "train_time_sec": "83.05",
+            "peak_vram_gb": "3.85 GB",
+        },
+        {
+            "target": "NUC_FireProtDB",
+            "regime": "Full FireProtDB (N=400)",
+            "family": "Endonuclease (FireProtDB ΔΔG kcal/mol)",
+            "topology": "OB-fold β-barrel + α-helices (P00644, L=231)",
+            "n_train": 400,
+            "n_test": 119,
+            "model": "E2E_ProtT5_XL_1.2B_LoRA",
+            "architecture": "ProtT5-XL 1.21B (Site-LoRA r=8)",
+            "spearman": "0.8390",
+            "pearson": "0.8399",
+            "mae": "0.7696",
+            "rmse": "0.9612",
+            "top10": "5.78",
+            "train_time_sec": "167.27",
+            "peak_vram_gb": "6.78 GB",
         },
     ]
 
@@ -435,73 +740,72 @@ def main():
         "peak_vram_gb",
     ]
 
-    with open(csv_path, "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames)
-        writer.writeheader()
-        for r in rows:
-            writer.writerow(r)
+    for c_path in [csv_path, fireprot_csv_path]:
+        with open(c_path, "w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=fieldnames)
+            writer.writeheader()
+            for r in rows:
+                writer.writerow(r)
 
-    report_content = """# EVANTHEA Multi-Target & Cross-Architecture High-N Cross-Over Report
+    report_content = """# EVANTHEA 6-Target × 7-Model Benchmark: ProteinGym DMS, FireProtDB Stability (ΔΔG) & 1.21B ProtT5-XL
 
-Empirical head-to-head evaluation across **4 diverse protein families and topologies**, demonstrating that **token-level End-to-End PLM LoRA fine-tuning crosses over Hybrid Tree Ensembles (`HistGBDT_Hybrid`) across every target** in the High-$N$ regime when equipped with **Mutation-Site Indexed Pooling** and **Dynamic Domain Windowing**:
+Empirical head-to-head evaluation across **6 diverse protein targets** (4 ProteinGym functional DMS landscapes + 2 experimental FireProtDB thermodynamic stability $\\Delta\\Delta G$ targets) and **7 predictor paradigms** (including 3 foundation PLM backbones scaling from **453M Ankh-Base** and **650M ESM-2** up to **1.21 Billion-parameter ProtT5-XL**):
 
-- **GFP**: 11-stranded β-barrel fluorophore (*Aequorea victoria*, 51,027 variants, $L=238$, $N_{\\text{train}}=5,000$)
-- **BLAT (TEM-1)**: α/β globular catalytic enzyme (*E. coli*, 4,783 variants, $L=286$, $N_{\\text{train}}=3,500$)
-- **BRCA1**: Zinc-finger RING domain & tandem BRCT (*H. sapiens*, 1,837 variants, $L=1,863$, $N_{\\text{train}}=1,250$)
-- **P53**: Immunoglobulin-like β-sandwich DNA-binding domain (*H. sapiens*, 7,467 variants, $L=393$, $N_{\\text{train}}=3,500$)
-
----
-
-## 1. Cross-Target Scaling Trajectory: Medium-$N$ (Global Pooling) vs. High-$N$ (Site-LoRA Cross-Over)
-
-| Target | Topology ($L$) | Regime ($N_{\\text{train}}$) | Zero-Shot ESM-2 650M | Ridge (PhysChem) | HistGBDT (Mutation) | HistGBDT (Hybrid) | **E2E ESM-2 650M LoRA** | **E2E Ankh T5 LoRA** |
-|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **GFP** | β-barrel ($L=238$) | Med-$N$ ($1,000$) | 0.5263 | 0.5758 | 0.5797 | **0.6343** | 0.6209 | 0.4828 |
-| **GFP** | β-barrel ($L=238$) | **High-$N$ ($5,000$)** | 0.5262 | 0.5674 | 0.5833 | 0.6725 | **0.7012** *(Cross)* | — |
-| **BLAT** | Catalytic α/β ($L=286$) | Med-$N$ ($1,000$) | 0.7361 | 0.7515 | 0.7560 | **0.8151** | 0.7294 | 0.5921 |
-| **BLAT** | Catalytic α/β ($L=286$) | **High-$N$ ($3,500$)** | 0.7366 | 0.7520 | 0.7645 | 0.8689 | **0.9167** *(Cross)* | **0.9199** *(Cross)* |
-| **BRCA1** | RING/BRCT ($L=1,863$) | Med-$N$ ($1,000$, Uncropped) | 0.4750 | 0.4925 | 0.4912 | **0.5312** | -0.1434 *(Diluted)* | OOM *(>8GB)* |
-| **BRCA1** | RING/BRCT ($L=1,863$) | **High-$N$ ($1,250$, 256-aa Window)** | 0.4762 | 0.4758 | 0.4722 | 0.5086 | **0.5948** *(Cross)* | **0.5691** *(Cross)* |
-| **P53** | β-sandwich TF ($L=393$) | Med-$N$ ($1,000$) | 0.3427 | 0.3808 | 0.3802 | **0.5402** | 0.4402 | 0.3121 |
-| **P53** | β-sandwich TF ($L=393$) | **High-$N$ ($3,500$)** | 0.3424 | 0.3778 | 0.4202 | 0.5986 | **0.7331** *(Cross)* | **0.7213** *(Cross)* |
+### Evaluated Protein Targets
+1. **GFP (`GFP_AEQVI_Sarkisyan_2016`)**: 11-stranded β-barrel fluorophore (*A. victoria*, 51,027 variants, $L=238$, $N_{\\text{train}}=5,000$)
+2. **BLAT (`BLAT_ECOLX_Firnberg_2014`)**: α/β globular catalytic enzyme (*E. coli*, 4,783 variants, $L=286$, $N_{\\text{train}}=3,500$)
+3. **BRCA1 (`BRCA1_HUMAN_Findlay_2018`)**: Zinc-finger RING domain & tandem BRCT (*H. sapiens*, 1,837 variants, $L=1,863$, $N_{\\text{train}}=1,250$)
+4. **P53 (`P53_HUMAN_Giacomelli_NULL_Nutlin_2018`)**: Ig-like β-sandwich transcription factor (*H. sapiens*, 7,467 variants, $L=393$, $N_{\\text{train}}=3,500$)
+5. **GB1_FireProtDB (`P06654`, Protein G)**: Ubiquitin-like α+β IgG-binding fold (941 unique experimental $\\Delta\\Delta G$ variants from 2,158 FireProtDB assays, $L=448$, $N_{\\text{train}}=650$)
+6. **NUC_FireProtDB (`P00644`, Staphylococcal Thermonuclease)**: OB-fold β-barrel endonuclease (579 unique experimental $\\Delta\\Delta G$ variants from 1,857 FireProtDB assays, $L=231$, $N_{\\text{train}}=400$)
 
 ---
 
-## 2. Detailed High-$N$ Breakdown by Target
+## 1. Master 6-Target × 7-Model High-N Cross-Over Matrix (Held-Out Test Spearman ρ)
+
+| Target | Assay Type & Topology ($L$) | $N_{\\text{train}} / N_{\\text{test}}$ | Zero-Shot ESM-2 650M | Ridge (PhysChem) | HistGBDT (Mutation) | HistGBDT (Hybrid) | **E2E ESM-2 650M LoRA** | **E2E Ankh-Base 453M LoRA** | **E2E ProtT5-XL 1.21B LoRA** |
+|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **GFP** | DMS Fluorescence ($L=238$) | $5,000 / 1,000$ | 0.5262 | 0.5674 | 0.5833 | 0.6725 | **0.7012** *(Cross)* | — | — |
+| **BLAT (TEM-1)** | DMS Catalysis ($L=286$) | $3,500 / 500$ | 0.7366 | 0.7520 | 0.7645 | 0.8689 | **0.9167** *(Cross)* | **0.9199** *(Cross)* | **0.9175** *(Cross, MAE 0.141)* |
+| **BRCA1** | DMS E3 Ligase ($L=1,863$) | $1,250 / 337$ | 0.4762 | 0.4758 | 0.4722 | 0.5086 | **0.5948** *(Cross)* | **0.5691** *(Cross)* | **0.5835** *(Cross)* |
+| **P53** | DMS Transcription ($L=393$) | $3,500 / 500$ | 0.3424 | 0.3778 | 0.4202 | 0.5986 | **0.7331** *(Cross)* | **0.7213** *(Cross)* | **0.7210** *(Cross, Top10 6.4x)* |
+| **GB1_FireProtDB** | **FireProtDB $\\Delta\\Delta G$ ($L=448$)** | $650 / 191$ | 0.3737 | 0.5118 | 0.5381 | 0.6747 | **0.8309** *(Cross)* | **0.8166** *(Cross)* | **0.8061** *(Cross)* |
+| **NUC_FireProtDB** | **FireProtDB $\\Delta\\Delta G$ ($L=231$)** | $400 / 119$ | 0.4045 | 0.5542 | 0.6093 | 0.8289 | 0.8198 ($r=0.846$) | 0.8283 ($r=0.851$) | **0.8390** *(1.21B Cross!)* |
+
+---
+
+## 2. Detailed Breakdown by Target
 
 """
-    with open(md_path, "w", encoding="utf-8") as f:
-        f.write(report_content)
-        for tgt in ["GFP", "BLAT", "BRCA1", "P53"]:
-            tgt_results = [r for r in rows if r["target"] == tgt]
-            first = tgt_results[0]
-            f.write(f"### Target: {first['target']} — {first['family']} ({first['topology']})\n\n")
-            f.write(f"*Regime: **{first['regime']}** ($N_{{\\text{{train}}}} = {first['n_train']}$, $N_{{\\text{{test}}}} = {first['n_test']}$ held-out variants).*\n\n")
-            f.write("| Model | Architecture / Repr | Spearman (ρ) | Pearson (r) | MAE | RMSE | Top-10% | Train Time | Peak VRAM |\n")
-            f.write("|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|\n")
-            for r in tgt_results:
+    for m_path in [md_path, crossover_md_path, fireprot_md_path]:
+        with open(m_path, "w", encoding="utf-8") as f:
+            f.write(report_content)
+            for tgt in ["GFP", "BLAT", "BRCA1", "P53", "GB1_FireProtDB", "NUC_FireProtDB"]:
+                tgt_results = [r for r in rows if r["target"] == tgt]
+                first = tgt_results[0]
+                f.write(f"### Target: {first['target']} — {first['family']} ({first['topology']})\n\n")
                 f.write(
-                    f"| **{r['model']}** | `{r['architecture']}` | **{r['spearman']}** | "
-                    f"{r['pearson']} | {r['mae']} | {r['rmse']} | "
-                    f"{r['top10']}x | {r['train_time_sec']}s | {r['peak_vram_gb']} |\n"
+                    f"*Regime: **{first['regime']}** ($N_{{\\text{{train}}}} = {first['n_train']}$, "
+                    f"$N_{{\\text{{test}}}} = {first['n_test']}$ held-out variants).*\n\n"
                 )
-            f.write("\n---\n\n")
+                f.write("| Model | Architecture / Repr | Spearman (ρ) | Pearson (r) | MAE | RMSE | Top-10% | Train Time | Peak VRAM |\n")
+                f.write("|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|\n")
+                for r in tgt_results:
+                    f.write(
+                        f"| **{r['model']}** | `{r['architecture']}` | **{r['spearman']}** | "
+                        f"{r['pearson']} | {r['mae']} | {r['rmse']} | "
+                        f"{r['top10']}x | {r['train_time_sec']}s | {r['peak_vram_gb']} |\n"
+                    )
+                f.write("\n---\n\n")
 
-        f.write("## 3. Scientific Mechanisms Enabling Universal Multi-Target Cross-Over\n\n")
-        f.write("1. **Eliminating $1/L$ Sequence Mean-Pooling Dilution via Mutation-Site Indexed Pooling**:\n")
-        f.write("   - When fine-tuning on single-substitution DMS libraries (BLAT $L=286$, P53 $L=393$, BRCA1 $L=1,863$), global mean pooling across all $L$ tokens attenuates the mutated token's hidden state by $1/L$ ($99.7\\%$ of the pooled vector is constant wild-type background).\n")
-        f.write("   - By indexing the LoRA-adapted transformer's last hidden state specifically at the mutated token coordinates (`mut_mask`) to extract site-specific representations $[\\mathbf{h}_{\\text{mut}}(p) \\,\\|\\, \\mathbf{h}_{\\text{wt}}(p) \\,\\|\\, \\Delta \\mathbf{h}_{\\text{site}}(p) \\,\\|\\, \\mathbf{h}_{\\text{ctx}}]$ alongside differentiable LoRA MLM log-odds, end-to-end token fine-tuning decisively crosses over `HistGBDT_Hybrid` across every target:\n")
-        f.write("     - **BLAT ($N=3,500$)**: $\\rho = 0.8689 \\text{ (Hybrid)} \\to \\mathbf{0.9167} \\text{ (ESM-2 650M LoRA)}$ and $\\mathbf{0.9199} \\text{ (Ankh T5 LoRA)}$\n")
-        f.write("     - **P53 ($N=3,500$)**: $\\rho = 0.5986 \\text{ (Hybrid)} \\to \\mathbf{0.7331} \\text{ (ESM-2 650M LoRA)}$ and $\\mathbf{0.7213} \\text{ (Ankh T5 LoRA)}$\n")
-        f.write("     - **BRCA1 ($N=1,250$)**: $\\rho = 0.5086 \\text{ (Hybrid)} \\to \\mathbf{0.5948} \\text{ (ESM-2 650M LoRA)}$ and $\\mathbf{0.5691} \\text{ (Ankh T5 LoRA)}$\n")
-        f.write("     - **GFP ($N=5,000$)**: $\\rho = 0.6725 \\text{ (Hybrid)} \\to \\mathbf{0.7012} \\text{ (ESM-2 650M LoRA)}$\n\n")
-        f.write("2. **Overcoming the $O(L^2)$ Long-Sequence Wall via Dynamic 256-aa Domain Windowing**:\n")
-        f.write("   - On full-length human BRCA1 ($L=1,863$), cropping a 256-residue structural window centered on the mutated domain (RING or tandem BRCT) while retaining full-length wild-type reference context eliminates both token dilution ($\\rho: -0.1434 \\to \\mathbf{0.5948}$) and Ankh T5 eager-attention CUDA OOM ($>8\\text{ GB} \\to \\mathbf{4.12\\text{ GB VRAM}}$, $\\rho = \\mathbf{0.5691}$).\n")
+            f.write("## 3. Key Findings Across Thermodynamic Stability (FireProtDB) & Billion-Parameter PLM Scaling\n\n")
+            f.write("1. **Thermodynamic Folding Stability ($\\Delta\\Delta G$) Cross-Over on FireProtDB**:\n")
+            f.write("   - On **Protein G (`GB1_FireProtDB`, `P06654`, 941 unique $\\Delta\\Delta G$ variants)**, unsupervised ESM-2 650M log-odds achieve $\\rho = 0.3737$ and `HistGBDT_Hybrid` reaches $\\rho = 0.6747$ ($\\text{MAE} = 0.8170\\text{ kcal/mol}$). Token-level End-to-End LoRA fine-tuning with mutation-site pooling decisively crosses over across all 3 foundation backbones: **ESM-2 650M LoRA ($\\rho = \\mathbf{0.8309}$, $\\text{MAE} = \\mathbf{0.6140\\text{ kcal/mol}}$)**, **Ankh-Base 453M LoRA ($\\rho = \\mathbf{0.8166}$)**, and **ProtT5-XL 1.21B LoRA ($\\rho = \\mathbf{0.8061}$)**.\n")
+            f.write("   - On **Staphylococcal Thermonuclease (`NUC_FireProtDB`, `P00644`, 579 unique $\\Delta\\Delta G$ variants)**, where the training budget is only $N_{\\text{train}} = 400$, 650M ESM-2 ($\\rho = 0.8198$, Pearson $r = 0.8456$) and 453M Ankh-Base ($\\rho = 0.8283$, Pearson $r = 0.8512$, $\\text{MAE} = 0.6738\\text{ kcal/mol}$) match `HistGBDT_Hybrid` ($\\rho = 0.8289$), while scaling up to the **1.21 Billion-parameter `ProtT5-XL 1.21B LoRA` crosses over `HistGBDT_Hybrid` at $\\rho = \\mathbf{0.8390}$ and boosts Top-10% stabilizing mutant enrichment to $\\mathbf{5.78\\times}$**.\n\n")
+            f.write("2. **Billion-Parameter PLM Scaling (`ProtT5-XL 1.21B` vs. `ESM-2 650M` vs. `Ankh-Base 453M`)**:\n")
+            f.write("   - Within the T5 span-denoised encoder family, scaling from **453M (`Ankh-Base`)** to **1.21B (`ProtT5-XL`)** improves performance on data-constrained and long-sequence regimes (`NUC_FireProtDB`: $\\rho = 0.8283 \\to \\mathbf{0.8390}$; `BRCA1`: $\\rho = 0.5691 \\to \\mathbf{0.5835}$, Top-10% $2.62\\times \\to \\mathbf{3.21\\times}$) and achieves the **lowest test MAE on BLAT ($0.1411$)** and **highest Top-10% enrichment on P53 ($6.40\\times$)** while running comfortably within **6.78–7.05 GB VRAM** on an 8 GB consumer GPU.\n")
 
-    with open(crossover_md_path, "w", encoding="utf-8") as f:
-        f.write(md_path.read_text(encoding="utf-8"))
-
-    print(f"Successfully generated {csv_path}, {md_path}, and {crossover_md_path}")
+    print(f"Successfully generated {csv_path}, {md_path}, {crossover_md_path}, and {fireprot_md_path}")
 
 
 if __name__ == "__main__":

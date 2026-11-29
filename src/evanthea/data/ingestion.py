@@ -169,7 +169,16 @@ class FireProtDBIngestor:
     ) -> Tuple[Optional[VariantRecord], Optional[ValidationIssue]]:
         """Parses a single row from FireProtDB with explicit thermodynamic sign convention."""
         # Typically columns: mutation, dTm (C), ddG (kcal/mol), pH, temp, method
-        mut_str = row.get("mutation", "").strip()
+        # Or FireProtDB full export columns: wild_type, position, mutation, ddG, dTm
+        mut_str = str(row.get("mutation", "")).strip()
+        wt_col = str(row.get("wild_type", "")).strip()
+        pos_col = row.get("position")
+        if len(mut_str) == 1 and wt_col and pos_col is not None and str(pos_col).strip() != "":
+            try:
+                pos_int = int(float(str(pos_col).strip()))
+                mut_str = f"{wt_col}{pos_int}{mut_str}"
+            except ValueError:
+                pass
         variant_id = f"{reference_protein.id}_{mut_str}"
 
         try:
@@ -218,5 +227,90 @@ class FireProtDBIngestor:
             except ValueError:
                 pass
 
+        if "ddG_kcal_mol" in metadata:
+            # In EVANTHEA fitness maximization, more negative ddG is more stabilizing -> fitness = -ddG if stabilizing_negative
+            ddg_val = float(metadata["ddG_kcal_mol"])
+            var.raw_score = -ddg_val if sign_convention == DDG_SIGN_STABILIZING_NEGATIVE else ddg_val
+
         var.metadata = metadata
         return var, None
+
+    @classmethod
+    def ingest_csv(
+        cls,
+        file_path: Path,
+        reference_protein: ProteinRecord,
+        uniprot_id: Optional[str] = None,
+        sign_convention: str = DDG_SIGN_STABILIZING_NEGATIVE,
+    ) -> Tuple[List[VariantRecord], ValidationSummary]:
+        """Ingests and deduplicates experimental stability records from a FireProtDB CSV/TSV file."""
+        delim = "\t" if str(file_path).endswith(".tsv") else ","
+        grouped_ddg: Dict[str, List[float]] = {}
+        grouped_rows: Dict[str, Dict[str, Any]] = {}
+
+        with open(file_path, "r", encoding="utf-8") as f:
+            reader = csv.DictReader(f, delimiter=delim)
+            for row in reader:
+                if uniprot_id and str(row.get("uniprot_id", "")).strip() != uniprot_id:
+                    continue
+                ddg_raw = row.get("ddG")
+                if ddg_raw is None or str(ddg_raw).strip() == "":
+                    continue
+                try:
+                    ddg_val = float(ddg_raw)
+                    if math.isnan(ddg_val):
+                        continue
+                except ValueError:
+                    continue
+
+                mut_str = str(row.get("mutation", "")).strip()
+                wt_col = str(row.get("wild_type", "")).strip()
+                pos_col = row.get("position")
+                if len(mut_str) == 1 and wt_col and pos_col is not None and str(pos_col).strip() != "":
+                    try:
+                        pos_int = int(float(str(pos_col).strip()))
+                        mut_str = f"{wt_col}{pos_int}{mut_str}"
+                    except ValueError:
+                        continue
+                if not mut_str:
+                    continue
+
+                grouped_ddg.setdefault(mut_str, []).append(ddg_val)
+                if mut_str not in grouped_rows:
+                    r_copy = dict(row)
+                    r_copy["mutation"] = mut_str
+                    grouped_rows[mut_str] = r_copy
+
+        valid_variants: List[VariantRecord] = []
+        issues: List[ValidationIssue] = []
+
+        for mut_str, ddg_vals in grouped_ddg.items():
+            s_vals = sorted(ddg_vals)
+            m_len = len(s_vals)
+            median_ddg = s_vals[m_len // 2] if m_len % 2 == 1 else 0.5 * (s_vals[m_len // 2 - 1] + s_vals[m_len // 2])
+            r_copy = grouped_rows[mut_str]
+            r_copy["ddG"] = str(median_ddg)
+            var, issue = cls.parse_stability_record(r_copy, reference_protein, sign_convention=sign_convention)
+            if issue is not None or var is None:
+                if issue is not None:
+                    issues.append(issue)
+                continue
+            valid_variants.append(var)
+
+        if valid_variants:
+            raw_scores = [float(v.raw_score) for v in valid_variants if v.raw_score is not None]
+            norm_scores = compute_robust_z_scores(raw_scores)
+            for v, ns in zip(valid_variants, norm_scores):
+                v.normalized_score = ns
+
+        summary = ValidationSummary(
+            dataset_name=f"FireProtDB_{reference_protein.id}",
+            total_records=len(grouped_ddg),
+            valid_records=len(valid_variants),
+            invalid_records=len(issues),
+            wildtype_records=sum(1 for v in valid_variants if v.is_wildtype),
+            single_mutants=sum(1 for v in valid_variants if v.num_mutations == 1),
+            multi_mutants=sum(1 for v in valid_variants if v.num_mutations > 1),
+            issues=issues,
+        )
+        return valid_variants, summary

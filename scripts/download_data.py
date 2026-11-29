@@ -38,7 +38,16 @@ DATASET_REGISTRY: Dict[str, Dict[str, str]] = {
         "uniprot_accession": "P38398",
         "fasta_url": "https://rest.uniprot.org/uniprotkb/P38398.fasta",
     },
+    "p53": {
+        "name": "Cellular Tumor Antigen p53 (Giacomelli et al. 2018)",
+        "csv_filename": "P53_HUMAN_Giacomelli_NULL_Nutlin_2018.csv",
+        "csv_url": f"{PROTEINGYM_HF_BASE}/P53_HUMAN_Giacomelli_NULL_Nutlin_2018.csv",
+        "uniprot_accession": "P04637",
+        "fasta_url": "https://rest.uniprot.org/uniprotkb/P04637.fasta",
+    },
 }
+
+FIREPROTDB_URL = "https://huggingface.co/datasets/hazemessam/fireprot_db/resolve/main/fireprotdb_results.csv"
 
 
 def download_file(url: str, dest_path: Path, expected_sha256: Optional[str] = None) -> Path:

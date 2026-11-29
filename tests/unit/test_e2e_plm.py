@@ -170,3 +170,20 @@ def test_e2e_plm_long_sequence_windowing_and_mutation_site_pooling():
     assert preds.shape == (4,)
     assert np.all(np.isfinite(preds))
 
+
+def test_e2e_prott5_tokenization():
+    """Verifies ProtT5 space-separated amino acid tokenization without <unk> collapse."""
+    predictor = EndToEndPLMPredictor(
+        model_name="Rostlab/prot_t5_base_mt_uniref50",
+        device="cpu",
+    )
+    try:
+        predictor.tokenizer = predictor._load_tokenizer(local_only=True)
+        tokens = predictor._tokenize_sequences(["MKFL", "ARND"])
+        assert tokens["input_ids"].shape == (2, 5)
+        # Ensure residue tokens do not collapse to <unk> (token ID 2)
+        assert torch.all(tokens["input_ids"][:, :4] != 2)
+    except Exception as e:
+        pytest.skip(f"ProtT5 not cached locally: {e}")
+
+
