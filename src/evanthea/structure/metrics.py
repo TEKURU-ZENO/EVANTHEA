@@ -111,38 +111,42 @@ def detect_steric_clashes(
         break
 
     n = len(atoms)
+    if n < 2:
+        return []
+
+    coords = np.array([a["coord"] for a in atoms], dtype=np.float32)
+    vdws = np.array([a["vdw"] for a in atoms], dtype=np.float32)
+    res_ids = np.array([a["res_id"] for a in atoms], dtype=np.int32)
+
+    diff = coords[:, np.newaxis, :] - coords[np.newaxis, :, :]
+    dist_mat = np.sqrt(np.sum(diff ** 2, axis=-1))
+    cutoff_mat = vdws[:, np.newaxis] + vdws[np.newaxis, :] - clash_tolerance
+    res_diff_mat = np.abs(res_ids[:, np.newaxis] - res_ids[np.newaxis, :])
+
+    iu, ju = np.triu_indices(n, k=1)
+    mask = (res_diff_mat[iu, ju] >= min_sequence_separation) & (dist_mat[iu, ju] < cutoff_mat[iu, ju])
+    clash_pairs = np.where(mask)[0]
+
     clashes: List[ClashRecord] = []
-
-    for i in range(n):
+    for idx in clash_pairs:
+        i = int(iu[idx])
+        j = int(ju[idx])
         a1 = atoms[i]
-        c1 = a1["coord"]
-        r1 = a1["vdw"]
-
-        for j in range(i + 1, n):
-            a2 = atoms[j]
-
-            # Exclude bonded 1-2, 1-3, and 1-4 pairs within the same residue or adjacent residues
-            res_diff = abs(a1["res_id"] - a2["res_id"])
-            if res_diff < min_sequence_separation:
-                continue
-
-            dist = np.linalg.norm(c1 - a2["coord"])
-            cutoff = r1 + a2["vdw"] - clash_tolerance
-
-            if dist < cutoff:
-                overlap = float(cutoff - dist)
-                clashes.append(
-                    ClashRecord(
-                        atom1_name=a1["name"],
-                        atom2_name=a2["name"],
-                        res1_id=a1["res_id"],
-                        res2_id=a2["res_id"],
-                        res1_name=a1["res_name"],
-                        res2_name=a2["res_name"],
-                        distance=float(dist),
-                        overlap=overlap,
-                    )
-                )
+        a2 = atoms[j]
+        dist = float(dist_mat[i, j])
+        cutoff = float(cutoff_mat[i, j])
+        clashes.append(
+            ClashRecord(
+                atom1_name=a1["name"],
+                atom2_name=a2["name"],
+                res1_id=a1["res_id"],
+                res2_id=a2["res_id"],
+                res1_name=a1["res_name"],
+                res2_name=a2["res_name"],
+                distance=dist,
+                overlap=float(cutoff - dist),
+            )
+        )
 
     return clashes
 

@@ -79,6 +79,22 @@ class Individual(BaseModel):
         """Count of substitutions."""
         return len(self.variant.mutations)
 
+    @property
+    def sequence_hash(self) -> str:
+        """SHA-256 hash of the candidate amino acid sequence."""
+        from evanthea.protein.sequence import compute_sequence_hash
+        return compute_sequence_hash(self.variant.mutated_sequence)
+
+    @property
+    def objectives(self) -> Dict[str, float]:
+        """Alias for fitness_values dictionary."""
+        return self.fitness_values
+
+    @objectives.setter
+    def objectives(self, val: Dict[str, float]) -> None:
+        self.fitness_values = dict(val)
+        self.is_evaluated = len(self.fitness_values) > 0
+
     def dominates(self, other: "Individual") -> bool:
         """Returns True if this individual Pareto-dominates the other individual.
 
