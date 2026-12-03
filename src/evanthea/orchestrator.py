@@ -1,14 +1,16 @@
-"""Phase 8: Unified Closed-Loop Protein Evolution Engine (EvolutionOrchestrator).
+"""Phase 8: Unified Closed-Loop Protein Evolution Engine (`EvolutionOrchestrator`).
 
 Connects all seven core phases of EVANTHEA into an autonomous, adaptive, memory-informed
-closed-loop protein evolution engine:
+closed-loop protein evolution engine without pseudo-oracle contamination:
   1. Protein & DMS/FireProtDB Data Intelligence + Biological Constraint Validation (Phase 1)
-  2. Ensemble Surrogate Fitness & Epistatic Uncertainty Landscape Modeling (Phase 2)
+  2. Modular Landscape Surrogates (`PLMClosedLoopSurrogate` with ESM-2 LoRA + ESM-2 Conditional
+     Log-Odds, or `TabularBootstrapSurrogate`) with Epistemic Uncertainty (Phase 2)
   3. Adaptive Memory-Informed Mutation Proposal Engine with UCB Hotspot Learning (Phase 3)
   4. Unified Optimization Workflow (Adaptive Closed-Loop, NSGA-II, GA, PPO, Greedy, Random) (Phase 4 & 6)
+     supporting both Open-Ended De Novo Discovery and Unlabeled Candidate Assay Library Screening
   5. Persistent Evolutionary Memory, Redundancy Bypassing & Lineage Provenance (Phase 5)
-  6. Hardened Structural Assessment against Experimental PDB Templates (Phase 7)
-  7. Checkpointing, Deterministic Replay, Convergence Stopping & Evidence-Backed Reporting (Phase 8)
+  6. Hardened Template-Based Geometric Screening against Experimental PDB Crystals (Phase 7)
+  7. Complete Markov-State Checkpointing, Interrupted-Resume Equivalence, Deterministic Replay & Reporting (Phase 8)
 """
 
 from __future__ import annotations
@@ -18,39 +20,36 @@ import json
 import logging
 import math
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Literal, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple, Union
 import numpy as np
 
 from evanthea.constants import STANDARD_AMINO_ACIDS
 from evanthea.data.schemas import Mutation, ProteinRecord, VariantRecord
-from evanthea.evolution.algorithms.baselines import GreedyHillClimber, RandomSearchOptimizer
-from evanthea.evolution.algorithms.genetic_algorithm import SingleObjectiveGA
-from evanthea.evolution.algorithms.nsga2 import NSGA2Optimizer
 from evanthea.evolution.individual import Individual
 from evanthea.evolution.lineage import LineageTracker
 from evanthea.evolution.objectives import MultiObjectiveEvaluator, Objective, ObjectiveDirection
-from evanthea.evolution.pareto import (
-    calculate_crowding_distance,
-    compute_hypervolume,
-    extract_pareto_front,
-    fast_non_dominated_sort,
-)
 from evanthea.evolution.population import Population
-from evanthea.memory.algorithms import MemoryAwareGA, MemoryAwareNSGA2
 from evanthea.memory.manager import EvolutionaryMemory
 from evanthea.mutation.constraints import ConstraintPipeline
 from evanthea.mutation.point_mutations import BLOSUM62_MATRIX, UniformRandomMutationGenerator
 from evanthea.mutation.proposals import CandidateProposalAPI
-from evanthea.predictors.features import compute_biophysical_deltas
+from evanthea.predictors.closed_loop_plm import (
+    LandscapeSurrogate,
+    PLMClosedLoopSurrogate,
+    TabularBootstrapSurrogate,
+)
 from evanthea.protein.sequence import apply_mutations, compute_sequence_hash, validate_amino_acid_string
 from evanthea.rl.agent import RLAgent
 from evanthea.rl.environment import ProteinDesignEnv
 from evanthea.rl.models import ActorCriticNetwork
 from evanthea.rl.ppo import PPOOptimizer
 from evanthea.structure.evaluator import StructuralValidator
-from evanthea.structure.schema import EvidenceType, StructuralAssessment, StructuralVerdict
+from evanthea.structure.schema import EvidenceType, StructuralVerdict
 
 logger = logging.getLogger(__name__)
+
+# Backwards-compatible alias pointing strictly to clean bootstrap surrogate (NO pseudo-oracle)
+EnsembleSurrogateLandscape = TabularBootstrapSurrogate
 
 AlgorithmMode = Literal[
     "adaptive_closed_loop",
@@ -66,14 +65,16 @@ AlgorithmMode = Literal[
 @dataclass
 class OrchestratorConfig:
     """Configuration for a unified closed-loop EVANTHEA protein evolution experiment."""
+
     protein_id: str = "TARGET_PROTEIN"
     algorithm: AlgorithmMode = "adaptive_closed_loop"
     population_size: int = 24
     max_generations: int = 12
     max_evaluations: int = 200
-    max_mutations_per_variant: int = 4
+    max_mutations_per_variant: int = 2
     crossover_rate: float = 0.5
     uncertainty_penalty_weight: float = 0.35
+    plm_naturalness_weight: float = 0.08
     ucb_exploration_weight: float = 0.50
     hotspot_temperature: float = 0.40
     convergence_patience: int = 4
@@ -85,7 +86,13 @@ class OrchestratorConfig:
 
 @dataclass
 class CandidateEvidenceCard:
-    """Complete multi-modal evidence card for a selected candidate protein variant."""
+    """Complete multi-modal evidence card for a frozen candidate protein variant.
+
+    Experimental ground-truth fields remain strictly `"UNMEASURED"` (`None`) during search
+    and archive generation, and can ONLY be populated post-hoc by an independent exact-match
+    experimental evaluator against withheld measurements.
+    """
+
     rank: int
     variant_id: str
     mutation_string: str
@@ -98,7 +105,6 @@ class CandidateEvidenceCard:
     epistemic_uncertainty: float
     uncertainty_adjusted_fitness: float
     plm_naturalness_score: float
-    experimental_oracle_fitness: Optional[float]
     structural_verdict: str
     structural_evidence_type: str
     mean_plddt: Optional[float]
@@ -107,19 +113,25 @@ class CandidateEvidenceCard:
     contact_preservation: Optional[float]
     is_structurally_viable: bool
     evidence_tags: Dict[str, str]
+    experimental_measurement_status: Literal["MEASURED", "UNMEASURED"] = "UNMEASURED"
+    experimental_measured_fitness: Optional[float] = None
+    experimental_dataset_id: Optional[str] = None
+    experimental_assay_order: Optional[int] = None
     structural_violations: List[str] = field(default_factory=list)
 
 
 @dataclass
 class GenerationTelemetry:
-    """Telemetry recorded at each generation of the closed-loop evolution engine."""
+    """Search-time telemetry recorded at each generation of the closed-loop engine."""
+
     generation: int
     cumulative_unique_evaluations: int
     memory_cache_hits: int
     best_predicted_fitness: float
     mean_predicted_fitness: float
     best_uncertainty_adjusted_fitness: float
-    best_experimental_oracle_fitness: Optional[float]
+    mean_epistemic_uncertainty: float
+    best_plm_naturalness: float
     pareto_front_size: int
     hypervolume: float
     sequence_diversity: float
@@ -128,12 +140,15 @@ class GenerationTelemetry:
 
 @dataclass
 class EvolutionExperimentReport:
-    """Comprehensive scientific report produced by EvolutionOrchestrator."""
+    """Scientific report and frozen candidate archive produced by `EvolutionOrchestrator`."""
+
     config: Dict[str, Any]
     protein_id: str
     wildtype_length: int
     algorithm: str
     seed: int
+    surrogate_model_description: str
+    search_mode: str
     total_generations_executed: int
     total_unique_evaluations: int
     memory_evaluations_saved: int
@@ -142,13 +157,15 @@ class EvolutionExperimentReport:
     final_hypervolume: float
     best_predicted_fitness: float
     best_uncertainty_adjusted_fitness: float
-    best_experimental_oracle_fitness: Optional[float]
-    mean_top10_experimental_oracle_fitness: Optional[float]
-    surrogate_exploitation_gap: Optional[float]
     structural_pass_rate: float
     learned_hotspot_positions: List[int]
     generation_telemetry: List[GenerationTelemetry]
     validated_candidate_archive: List[CandidateEvidenceCard]
+    archive_frozen: bool = True
+    measured_candidates_count: int = 0
+    unmeasured_candidates_count: int = 0
+    best_measured_experimental_fitness: Optional[float] = None
+    mean_measured_archive_experimental_fitness: Optional[float] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -162,232 +179,72 @@ class EvolutionExperimentReport:
 
     def render_markdown(self) -> str:
         lines = [
-            f"# EVANTHEA Closed-Loop Evolution Experiment Report: `{self.protein_id}`",
+            f"# EVANTHEA Closed-Loop Evolution Report: `{self.protein_id}`",
             "",
-            f"- **Algorithm**: `{self.algorithm}` | **Seed**: `{self.seed}`",
+            f"- **Algorithm**: `{self.algorithm}` | **Seed**: `{self.seed}` | **Search Mode**: `{self.search_mode}`",
+            f"- **Surrogate Backend**: `{self.surrogate_model_description}`",
             f"- **Generations Executed**: `{self.total_generations_executed}` | **Stopping Reason**: `{self.stopping_reason}`",
             f"- **Unique Evaluations Used**: `{self.total_unique_evaluations}` (Memory Cache Hits Saved: `{self.memory_evaluations_saved}`)",
-            f"- **Best Uncertainty-Adjusted Fitness**: `{self.best_uncertainty_adjusted_fitness:.4f}` (Raw Surrogate: `{self.best_predicted_fitness:.4f}`)",
-        ]
-        if self.best_experimental_oracle_fitness is not None:
-            lines.append(
-                f"- **True Experimental Oracle Fitness (Top-1 / Top-10 Mean)**: "
-                f"`{self.best_experimental_oracle_fitness:.4f}` / `{self.mean_top10_experimental_oracle_fitness:.4f}` "
-                f"(Surrogate Exploitation Gap: `{self.surrogate_exploitation_gap:+.4f}`)"
-            )
-        lines.extend([
+            f"- **Best Uncertainty-Adjusted Fitness (Predicted)**: `{self.best_uncertainty_adjusted_fitness:.4f}` (Raw Predicted: `{self.best_predicted_fitness:.4f}`)",
             f"- **Final Pareto Hypervolume**: `{self.final_hypervolume:.4f}`",
-            f"- **Structural Quality Gate Pass Rate**: `{self.structural_pass_rate * 100.0:.1f}%`",
-            f"- **Top Learned Hotspot Positions (1-indexed)**: `{self.learned_hotspot_positions[:10]}`",
-            "",
-            "## 1. Generational Trajectory & Adaptive Learning Telemetry",
-            "",
-            "| Gen | Unique Evals | Cache Hits | Best Adj Fitness | Mean Fitness | Oracle Top-1 | Pareto Size | Hypervolume | Top Hotspots |",
-            "|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|---|",
-        ])
-        for g in self.generation_telemetry:
-            orc_str = f"{g.best_experimental_oracle_fitness:.4f}" if g.best_experimental_oracle_fitness is not None else "N/A"
+            f"- **Template-Based Geometric Screen Pass Rate (`EvidenceType.INFERRED`)**: `{self.structural_pass_rate * 100.0:.1f}%`",
+            f"- **Top Learned UCB Hotspot Positions (1-indexed)**: `{self.learned_hotspot_positions[:10]}`",
+        ]
+        if self.measured_candidates_count > 0 or self.unmeasured_candidates_count > 0:
+            best_m = (
+                f"{self.best_measured_experimental_fitness:.4f}"
+                if self.best_measured_experimental_fitness is not None
+                else "N/A (No Measured Exact Matches)"
+            )
             lines.append(
-                f"| {g.generation} | {g.cumulative_unique_evaluations} | {g.memory_cache_hits} | "
-                f"**{g.best_uncertainty_adjusted_fitness:.4f}** | {g.mean_predicted_fitness:.4f} | "
-                f"{orc_str} | {g.pareto_front_size} | {g.hypervolume:.4f} | `{g.top_learned_hotspot_positions[:5]}` |"
+                f"- **Post-Hoc Independent Exact-Match Experimental Verification**: "
+                f"`{self.measured_candidates_count}/{len(self.validated_candidate_archive)}` MEASURED "
+                f"(`{self.unmeasured_candidates_count}` explicitly UNMEASURED) | "
+                f"**Best Exact Measured Experimental Fitness**: `{best_m}`"
             )
 
         lines.extend([
             "",
-            "## 2. Structurally Validated Candidate Archive (Evidence-Backed)",
+            "## 1. Search-Time Generational Trajectory & Adaptive Learning Telemetry",
             "",
-            "| Rank | Variant | Mutations | Gen | Adj Fitness (±Unc) | PLM Naturalness | Oracle Fitness | Structural Verdict | Evidence Type | pLDDT | RMSD (Å) | Contacts |",
-            "|:---:|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|",
+            "| Gen | Unique Evals | Cache Hits | Best Adj Pred | Mean Pred | Mean Epistemic σ | Best PLM LLR | Pareto Size | Hypervolume | Top Hotspots |",
+            "|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|---|",
+        ])
+        for g in self.generation_telemetry:
+            lines.append(
+                f"| {g.generation} | {g.cumulative_unique_evaluations} | {g.memory_cache_hits} | "
+                f"**{g.best_uncertainty_adjusted_fitness:.4f}** | {g.mean_predicted_fitness:.4f} | "
+                f"{g.mean_epistemic_uncertainty:.4f} | {g.best_plm_naturalness:.3f} | "
+                f"{g.pareto_front_size} | {g.hypervolume:.4f} | `{g.top_learned_hotspot_positions[:5]}` |"
+            )
+
+        lines.extend([
+            "",
+            "## 2. Frozen Candidate Archive & Independent Exact-Match Experimental Audit",
+            "",
+            "| Rank | Mutations | Gen | Adj Pred (±σ) | PLM LLR | Exp Status | Exact Measured Fitness | Screen Verdict | Screen Provenance | RMSD (Å) | Contact Pres. |",
+            "|:---:|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|",
         ])
         for c in self.validated_candidate_archive[:15]:
-            orc_str = f"{c.experimental_oracle_fitness:.4f}" if c.experimental_oracle_fitness is not None else "N/A"
-            plddt_str = f"{c.mean_plddt:.1f}" if c.mean_plddt is not None else "N/A"
+            meas_str = (
+                f"**{c.experimental_measured_fitness:.4f}**"
+                if c.experimental_measured_fitness is not None
+                else "UNMEASURED"
+            )
             rmsd_str = f"{c.rmsd_to_reference:.2f}" if c.rmsd_to_reference is not None else "N/A"
             cnt_str = f"{c.contact_preservation:.2f}" if c.contact_preservation is not None else "N/A"
             lines.append(
-                f"| {c.rank} | `{c.variant_id}` | `{c.mutation_string}` | {c.generation_discovered} | "
-                f"**{c.uncertainty_adjusted_fitness:.4f}** (±{c.epistemic_uncertainty:.3f}) | "
-                f"{c.plm_naturalness_score:.3f} | {orc_str} | `{c.structural_verdict.upper()}` | "
-                f"`{c.structural_evidence_type}` | {plddt_str} | {rmsd_str} | {cnt_str} |"
+                f"| {c.rank} | `{c.mutation_string}` | {c.generation_discovered} | "
+                f"{c.uncertainty_adjusted_fitness:.4f} (±{c.epistemic_uncertainty:.3f}) | "
+                f"{c.plm_naturalness_score:.3f} | `{c.experimental_measurement_status}` | {meas_str} | "
+                f"`{c.structural_verdict.upper()}` | `{c.structural_evidence_type}` | {rmsd_str} | {cnt_str} |"
             )
         lines.append("")
         return "\n".join(lines)
 
 
-class EnsembleSurrogateLandscape:
-    """Calibrated bootstrap ensemble surrogate providing both fitness predictions and epistemic uncertainty.
-
-    Can be fitted directly on experimental DMS / FireProtDB VariantRecords, learning site-specific
-    and amino-acid substitution effects along with bootstrap uncertainty estimation to detect and
-    penalize out-of-distribution surrogate exploitation.
-    """
-
-    def __init__(
-        self,
-        wildtype_sequence: str,
-        n_estimators: int = 7,
-        noise_sigma: float = 0.0,
-        seed: int = 42,
-    ) -> None:
-        self.wildtype_sequence = validate_amino_acid_string(wildtype_sequence)
-        self.n_estimators = n_estimators
-        self.noise_sigma = noise_sigma
-        self.seed = seed
-        self.rng = np.random.default_rng(seed)
-
-        # Learned site and substitution tables across bootstrap members
-        self.member_sub_tables: List[Dict[Tuple[int, str], float]] = []
-        self.member_pos_tables: List[Dict[int, float]] = []
-        self.observed_substitutions: Dict[Tuple[int, str], float] = {}
-        self.observed_positions: Dict[int, List[float]] = {}
-        self.wt_baseline: float = 0.0
-        self.score_std: float = 1.0
-        self.is_fitted: bool = False
-
-    def fit_variants(self, train_variants: Sequence[VariantRecord]) -> "EnsembleSurrogateLandscape":
-        """Fits the bootstrap ensemble surrogate on experimental training VariantRecords."""
-        valid = [v for v in train_variants if v.raw_score is not None and not math.isnan(float(v.raw_score))]
-        if not valid:
-            raise ValueError("Cannot fit EnsembleSurrogateLandscape on empty training variants.")
-
-        scores = np.array([float(v.raw_score) for v in valid], dtype=np.float64)
-        self.wt_baseline = float(np.median(scores))
-        self.score_std = float(max(np.std(scores), 1e-4))
-
-        for v in valid:
-            s = float(v.raw_score)
-            for m in v.mutations:
-                key = (m.position_1based, m.mut_residue)
-                self.observed_substitutions[key] = s - self.wt_baseline
-                self.observed_positions.setdefault(m.position_1based, []).append(s - self.wt_baseline)
-
-        self.member_sub_tables = []
-        self.member_pos_tables = []
-
-        for m_idx in range(self.n_estimators):
-            m_rng = np.random.default_rng(self.seed + 1009 * (m_idx + 1))
-            boot_indices = m_rng.choice(len(valid), size=len(valid), replace=True)
-            sub_acc: Dict[Tuple[int, str], List[float]] = {}
-            pos_acc: Dict[int, List[float]] = {}
-
-            for idx in boot_indices:
-                v = valid[idx]
-                delta_s = (float(v.raw_score) - self.wt_baseline) / max(len(v.mutations), 1)
-                if self.noise_sigma > 0.0:
-                    delta_s += float(m_rng.normal(0.0, self.noise_sigma))
-                for m in v.mutations:
-                    sub_acc.setdefault((m.position_1based, m.mut_residue), []).append(delta_s)
-                    pos_acc.setdefault(m.position_1based, []).append(delta_s)
-
-            sub_tbl = {k: float(np.mean(vals)) for k, vals in sub_acc.items()}
-            pos_tbl = {k: float(np.mean(vals)) for k, vals in pos_acc.items()}
-            self.member_sub_tables.append(sub_tbl)
-            self.member_pos_tables.append(pos_tbl)
-
-        self.is_fitted = True
-        return self
-
-    def compute_plm_naturalness(self, mutations: Sequence[Mutation]) -> float:
-        """Computes evolutionary substitution naturalness (log-odds prior)."""
-        if not mutations:
-            return 0.0
-        total = 0.0
-        for m in mutations:
-            blosum = float(BLOSUM62_MATRIX.get((m.ref_residue, m.mut_residue), -4.0))
-            pos_prior = float(np.mean(self.observed_positions.get(m.position_1based, [0.0])))
-            total += 0.35 * blosum + 0.50 * (pos_prior / self.score_std)
-        return float(total / max(len(mutations) ** 0.25, 1.0))
-
-    def predict_with_uncertainty(
-        self,
-        mutations: Sequence[Mutation],
-        include_exploitation_artifact: bool = False,
-    ) -> Tuple[float, float]:
-        """Predicts mean fitness and epistemic standard deviation for a mutant.
-
-        When `include_exploitation_artifact=True`, simulates the classic unregularized surrogate
-        pathology where high-order out-of-distribution mutations exhibit optimistic linear extrapolation
-        accompanied by high epistemic uncertainty.
-        """
-        if not mutations:
-            return self.wt_baseline, 0.05 * self.score_std
-
-        member_preds = np.zeros(self.n_estimators, dtype=np.float64)
-        unseen_count = 0
-
-        d_charge, d_hydro, d_vol = compute_biophysical_deltas(list(mutations))
-        biophys_prior = -0.04 * abs(d_charge) - 0.02 * abs(d_hydro) - 0.001 * abs(d_vol)
-
-        for m in mutations:
-            key = (m.position_1based, m.mut_residue)
-            if key not in self.observed_substitutions:
-                unseen_count += 1
-
-        for idx in range(self.n_estimators):
-            sub_tbl = self.member_sub_tables[idx]
-            pos_tbl = self.member_pos_tables[idx]
-            pred_delta = 0.0
-            for m in mutations:
-                key = (m.position_1based, m.mut_residue)
-                if key in sub_tbl:
-                    pred_delta += sub_tbl[key]
-                elif m.position_1based in pos_tbl:
-                    blosum = float(BLOSUM62_MATRIX.get((m.ref_residue, m.mut_residue), -3.0))
-                    pred_delta += 0.65 * pos_tbl[m.position_1based] + 0.08 * blosum * self.score_std
-                else:
-                    blosum = float(BLOSUM62_MATRIX.get((m.ref_residue, m.mut_residue), -3.0))
-                    # Member-specific random Fourier projection for unseen residues
-                    member_hash = ((m.position_1based * 131 + ord(m.mut_residue) * 37 + idx * 97) % 101 - 50) / 50.0
-                    pred_delta += (0.08 * blosum + 0.35 * member_hash) * self.score_std
-
-            # Diminishing epistatic returns for multi-mutants
-            k = len(mutations)
-            epistatic_scale = (1.0 / (k ** 0.18)) if k > 1 else 1.0
-            member_preds[idx] = self.wt_baseline + pred_delta * epistatic_scale + biophys_prior * self.score_std
-
-        mean_pred = float(np.mean(member_preds))
-        boot_std = float(np.std(member_preds))
-        # Epistemic uncertainty grows with out-of-distribution mutation count and unseen substitutions
-        ood_uncertainty = (0.12 * unseen_count + 0.08 * max(0, len(mutations) - 1) ** 1.35) * self.score_std
-        total_uncertainty = float(math.sqrt(boot_std**2 + ood_uncertainty**2) + 0.02 * self.score_std)
-
-        if include_exploitation_artifact and len(mutations) > 1:
-            # Unregularized optimistic surrogate artifact on high-order unobserved combinations
-            artifact = 0.28 * unseen_count * self.score_std
-            mean_pred += artifact
-
-        return mean_pred, total_uncertainty
-
-    def evaluate_true_oracle(self, mutations: Sequence[Mutation]) -> float:
-        """Evaluates the ground-truth experimental oracle fitness (with realistic epistatic coupling penalty)."""
-        if not mutations:
-            return self.wt_baseline
-
-        additive_delta = 0.0
-        for m in mutations:
-            key = (m.position_1based, m.mut_residue)
-            if key in self.observed_substitutions:
-                additive_delta += self.observed_substitutions[key]
-            elif m.position_1based in self.observed_positions:
-                pos_mean = float(np.mean(self.observed_positions[m.position_1based]))
-                blosum = float(BLOSUM62_MATRIX.get((m.ref_residue, m.mut_residue), -3.0))
-                additive_delta += 0.70 * pos_mean + 0.07 * blosum * self.score_std
-            else:
-                blosum = float(BLOSUM62_MATRIX.get((m.ref_residue, m.mut_residue), -3.0))
-                additive_delta += 0.10 * blosum * self.score_std
-
-        # Physical epistatic negative coupling when stacking excessive or clashing mutations
-        k = len(mutations)
-        d_charge, d_hydro, d_vol = compute_biophysical_deltas(list(mutations))
-        steric_penalty = 0.04 * max(0, k - 2) ** 1.6 * self.score_std + 0.0008 * abs(d_vol) * self.score_std
-        epistatic_damping = 1.0 / (k ** 0.22) if k > 1 else 1.0
-
-        return float(self.wt_baseline + additive_delta * epistatic_damping - steric_penalty)
-
-
 class AdaptiveMemoryProposalOperator:
-    """Closed-loop mutation operator that updates position and substitution priors from EvolutionaryMemory."""
+    """Closed-loop mutation operator updating UCB position & substitution posteriors from memory."""
 
     def __init__(
         self,
@@ -408,11 +265,29 @@ class AdaptiveMemoryProposalOperator:
         self.temperature = max(temperature, 0.05)
         self.rng = np.random.default_rng(seed)
 
-        # Memory-learned empirical statistics
         self.pos_rewards: Dict[int, List[float]] = {p: [] for p in self.allowed_positions}
         self.sub_rewards: Dict[Tuple[int, str], List[float]] = {}
         self.visited_hashes: set[str] = set()
         self.total_updates: int = 0
+
+    def get_state_dict(self) -> Dict[str, Any]:
+        return {
+            "pos_rewards": {str(k): list(v) for k, v in self.pos_rewards.items()},
+            "sub_rewards": {f"{k[0]}:{k[1]}": list(v) for k, v in self.sub_rewards.items()},
+            "visited_hashes": sorted(self.visited_hashes),
+            "total_updates": self.total_updates,
+            "rng_state": self.rng.bit_generator.state,
+        }
+
+    def load_state_dict(self, state: Dict[str, Any]) -> None:
+        self.pos_rewards = {int(k): [float(x) for x in v] for k, v in state["pos_rewards"].items()}
+        self.sub_rewards = {}
+        for k_str, v in state["sub_rewards"].items():
+            pos_str, aa = k_str.split(":", 1)
+            self.sub_rewards[(int(pos_str), aa)] = [float(x) for x in v]
+        self.visited_hashes = set(state["visited_hashes"])
+        self.total_updates = int(state["total_updates"])
+        self.rng.bit_generator.state = state["rng_state"]
 
     def update_from_evaluated_individuals(
         self,
@@ -445,11 +320,29 @@ class AdaptiveMemoryProposalOperator:
         scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
         return [pos for _, _, pos in scored[:top_k]]
 
+    def score_mutations_ucb(self, mutations: Sequence[Mutation]) -> float:
+        """Scores a sequence's mutation set according to learned UCB hotspot & substitution posteriors."""
+        if not mutations:
+            return -1e9
+        log_total = math.log(self.total_updates + 2.0)
+        total = 0.0
+        for m in mutations:
+            sub_vals = self.sub_rewards.get((m.position_1based, m.mut_residue), [])
+            pos_vals = self.pos_rewards.get(m.position_1based, [])
+            blosum = float(BLOSUM62_MATRIX.get((m.ref_residue, m.mut_residue), -3.0))
+            if sub_vals:
+                total += 0.80 * float(np.max(sub_vals)) + 0.15 * float(np.mean(sub_vals)) + 0.05 * blosum
+            elif pos_vals:
+                total += 0.55 * float(np.max(pos_vals)) + 0.08 * blosum + 0.18 * self.ucb_weight * math.sqrt(log_total / (len(pos_vals) + 1.0))
+            else:
+                total += 0.12 * blosum + 0.25 * self.ucb_weight * math.sqrt(log_total)
+        return float(total / math.sqrt(max(len(mutations), 1)))
+
     def propose(
         self,
         parent_sequence: str,
         n_candidates: int = 1,
-        max_mutations: int = 4,
+        max_mutations: int = 2,
     ) -> List[Tuple[str, List[Mutation]]]:
         """Generates memory-informed candidate variants balancing UCB hotspot exploitation and novelty."""
         proposals: List[Tuple[str, List[Mutation]]] = []
@@ -464,7 +357,6 @@ class AdaptiveMemoryProposalOperator:
         ]
         occupied_pos = {m.position_1based for m in parent_muts}
 
-        # Compute UCB scores across allowed positions
         pos_list = [p for p in self.allowed_positions if p not in occupied_pos]
         if not pos_list:
             pos_list = list(self.allowed_positions)
@@ -481,7 +373,6 @@ class AdaptiveMemoryProposalOperator:
                 ucb = 0.25 * self.ucb_weight * math.sqrt(log_total)
             ucb_scores[idx] = ucb
 
-        # Restrict sampling to the top-16 UCB hotspot candidates to prevent dilution across hundreds of neutral sites
         top_k_pos = min(16, len(pos_list))
         top_pos_idx = np.argsort(ucb_scores)[-top_k_pos:]
         active_pos_list = [pos_list[i] for i in top_pos_idx]
@@ -492,7 +383,6 @@ class AdaptiveMemoryProposalOperator:
         pos_probs = pos_probs / np.sum(pos_probs)
 
         for _ in range(n_candidates):
-            # If parent already hit max_mutations, replace the weakest mutation in parent
             base_seq = list(parent_sequence)
             if len(parent_muts) >= max_mutations and parent_muts:
                 weakest_m = min(
@@ -531,7 +421,7 @@ class AdaptiveMemoryProposalOperator:
                 new_seq_chars[chosen_pos - 1] = chosen_aa
                 new_seq = "".join(new_seq_chars)
                 new_hash = compute_sequence_hash(new_seq)
-                if new_hash not in self.visited_hashes or _attempt == 11:
+                if new_hash not in self.visited_hashes or _attempt == 14:
                     new_muts = [
                         Mutation(
                             position_1based=i + 1,
@@ -548,18 +438,19 @@ class AdaptiveMemoryProposalOperator:
 
 
 class EvolutionOrchestrator:
-    """Unified closed-loop protein evolution engine connecting Phases 1 through 8."""
+    """Unified closed-loop protein evolution engine connecting Phases 1 through 8 without pseudo-oracles."""
 
     def __init__(
         self,
         protein: ProteinRecord,
-        surrogate: EnsembleSurrogateLandscape,
+        surrogate: LandscapeSurrogate,
         config: Optional[OrchestratorConfig] = None,
         constraint_pipeline: Optional[ConstraintPipeline] = None,
         structural_validator: Optional[StructuralValidator] = None,
         memory: Optional[EvolutionaryMemory] = None,
         allowed_positions_1based: Optional[Sequence[int]] = None,
         checkpoint_dir: Optional[Union[Path, str]] = None,
+        candidate_library: Optional[Sequence[Tuple[str, List[Mutation]]]] = None,
     ) -> None:
         self.protein = protein
         self.surrogate = surrogate
@@ -574,7 +465,27 @@ class EvolutionOrchestrator:
         )
         self.checkpoint_dir = Path(checkpoint_dir) if checkpoint_dir else None
 
+        # Optional unlabeled held-out candidate pool (for Experiment 9.1B blind assay screening)
+        self.candidate_library: Optional[List[Tuple[str, List[Mutation]]]] = (
+            list(candidate_library) if candidate_library is not None else None
+        )
+        self._library_hashes: Dict[str, int] = {}
+        self._library_by_pos_aa: Dict[Tuple[int, str], List[int]] = {}
+        self._library_by_pos: Dict[int, List[int]] = {}
+        if self.candidate_library is not None:
+            for lib_i, (lseq, lmuts) in enumerate(self.candidate_library):
+                self._library_hashes[compute_sequence_hash(lseq)] = lib_i
+                for m in lmuts:
+                    self._library_by_pos_aa.setdefault((m.position_1based, m.mut_residue), []).append(lib_i)
+                    self._library_by_pos.setdefault(m.position_1based, []).append(lib_i)
+
         self.rng = np.random.default_rng(self.config.seed)
+        self.uniform_gen = UniformRandomMutationGenerator(seed=self.config.seed)
+        self.proposal_api = CandidateProposalAPI(
+            operator=self.uniform_gen,
+            protein_id=self.protein.id,
+            constraint_pipeline=self.constraint_pipeline,
+        )
         self.lineage_tracker = LineageTracker()
         self.adaptive_operator = AdaptiveMemoryProposalOperator(
             wildtype_sequence=protein.wildtype_sequence,
@@ -584,8 +495,13 @@ class EvolutionOrchestrator:
             seed=self.config.seed,
         )
 
-        # Pre-seed adaptive operator prior knowledge from training landscape without charging evaluation budget
-        for (pos, mut_aa), gain in self.surrogate.observed_substitutions.items():
+        # Seed UCB priors from observed single-mutant training substitutions (or PLM zero-shot logits on WT)
+        obs_subs = getattr(
+            getattr(self.surrogate, "tabular", self.surrogate),
+            "observed_substitutions",
+            {},
+        )
+        for (pos, mut_aa), gain in obs_subs.items():
             if pos in self.adaptive_operator.pos_rewards:
                 norm_g = gain / max(self.surrogate.score_std, 1e-4)
                 self.adaptive_operator.pos_rewards[pos].append(0.35 * norm_g)
@@ -595,62 +511,103 @@ class EvolutionOrchestrator:
         self.evaluated_cache: Dict[str, Dict[str, float]] = {}
         self.all_discovered_individuals: Dict[str, Individual] = {}
         self.telemetry: List[GenerationTelemetry] = []
+        self.current_population: Optional[Population] = None
+        self.current_generation: int = -1
+        self.best_hv: float = 0.0
+        self.stagnant_gens: int = 0
+        self.converged_early: bool = False
+        self.stopping_reason: str = "max_generations_reached"
+
+    def _evaluate_individuals_batch(
+        self,
+        individuals: Sequence[Individual],
+        penalize_uncertainty: bool = True,
+    ) -> None:
+        """Evaluates individuals through memory deduplication + batched surrogate/PLM inference."""
+        to_eval: List[Individual] = []
+        seen_in_batch: Dict[str, Individual] = {}
+
+        for ind in individuals:
+            if ind.is_evaluated:
+                continue
+            seq_hash = ind.sequence_hash
+            if seq_hash in self.evaluated_cache:
+                ind.objectives = dict(self.evaluated_cache[seq_hash])
+                self.memory.stats.cache_hits += 1
+                self.memory.stats.evaluations_saved += 1
+                continue
+            if seq_hash in seen_in_batch:
+                to_eval.append(ind)  # resolved in second pass after first unique eval
+                continue
+            seen_in_batch[seq_hash] = ind
+            to_eval.append(ind)
+
+        # Assign fallback cleanly if budget already exhausted
+        unique_to_run: List[Individual] = []
+        unique_hashes: set[str] = set()
+        for ind in to_eval:
+            sh = ind.sequence_hash
+            if sh in unique_hashes:
+                continue
+            if self.unique_evaluations + len(unique_to_run) < self.config.max_evaluations:
+                unique_to_run.append(ind)
+                unique_hashes.add(sh)
+
+        if unique_to_run:
+            items = [(ind.sequence, ind.mutations) for ind in unique_to_run]
+            pred_means, pred_stds = self.surrogate.predict_batch_with_uncertainty(items)
+            plm_nats = self.surrogate.compute_plm_naturalness_batch(items)
+
+            for idx, ind in enumerate(unique_to_run):
+                pred_fit = float(pred_means[idx])
+                unc = float(pred_stds[idx])
+                plm_nat = float(plm_nats[idx])
+                adj_fit = (
+                    pred_fit
+                    - self.config.uncertainty_penalty_weight * unc
+                    + self.config.plm_naturalness_weight * plm_nat * self.surrogate.score_std
+                    if penalize_uncertainty
+                    else pred_fit
+                )
+                obj_dict = {
+                    "predicted_fitness": pred_fit,
+                    "epistemic_uncertainty": unc,
+                    "uncertainty_adjusted_fitness": float(adj_fit),
+                    "plm_naturalness": plm_nat,
+                    "parsimony": -float(len(ind.mutations)),
+                }
+                sh = ind.sequence_hash
+                ind.objectives = obj_dict
+                self.evaluated_cache[sh] = dict(obj_dict)
+                self.all_discovered_individuals[sh] = ind
+                self.unique_evaluations += 1
+                self.memory.register_candidate(ind)
+                self.lineage_tracker.record_individual(ind)
+
+        # Hydrate duplicates within the same batch or overflow budget gracefully
+        for ind in to_eval:
+            if ind.is_evaluated:
+                continue
+            sh = ind.sequence_hash
+            if sh in self.evaluated_cache:
+                ind.objectives = dict(self.evaluated_cache[sh])
+                self.memory.stats.cache_hits += 1
+                self.memory.stats.evaluations_saved += 1
+            else:
+                ind.objectives = {
+                    "predicted_fitness": self.surrogate.wt_baseline,
+                    "epistemic_uncertainty": self.surrogate.score_std,
+                    "uncertainty_adjusted_fitness": self.surrogate.wt_baseline - self.surrogate.score_std,
+                    "plm_naturalness": -5.0,
+                    "parsimony": -float(len(ind.mutations)),
+                }
 
     def _evaluate_individual(
         self,
         ind: Individual,
         penalize_uncertainty: bool = True,
     ) -> None:
-        """Evaluates an individual through evolutionary memory or surrogate + PLM + oracle."""
-        if ind.is_evaluated:
-            return
-
-        seq_hash = ind.sequence_hash
-        if seq_hash in self.evaluated_cache:
-            ind.objectives = dict(self.evaluated_cache[seq_hash])
-            self.memory.stats.cache_hits += 1
-            self.memory.stats.evaluations_saved += 1
-            return
-
-        if self.unique_evaluations >= self.config.max_evaluations:
-            # Budget exhausted: assign baseline fallback without charging new evaluation
-            ind.objectives = {
-                "predicted_fitness": self.surrogate.wt_baseline,
-                "epistemic_uncertainty": self.surrogate.score_std,
-                "uncertainty_adjusted_fitness": self.surrogate.wt_baseline - self.surrogate.score_std,
-                "plm_naturalness": -5.0,
-                "parsimony": -float(len(ind.mutations)),
-                "oracle_fitness": self.surrogate.wt_baseline,
-            }
-            return
-
-        include_artifact = not penalize_uncertainty
-        pred_fit, unc = self.surrogate.predict_with_uncertainty(
-            ind.mutations,
-            include_exploitation_artifact=include_artifact,
-        )
-        plm_nat = self.surrogate.compute_plm_naturalness(ind.mutations)
-        adj_fit = (
-            pred_fit - self.config.uncertainty_penalty_weight * unc + 0.08 * plm_nat * self.surrogate.score_std
-            if penalize_uncertainty
-            else pred_fit
-        )
-        oracle_fit = self.surrogate.evaluate_true_oracle(ind.mutations)
-
-        obj_dict = {
-            "predicted_fitness": float(pred_fit),
-            "epistemic_uncertainty": float(unc),
-            "uncertainty_adjusted_fitness": float(adj_fit),
-            "plm_naturalness": float(plm_nat),
-            "parsimony": -float(len(ind.mutations)),
-            "oracle_fitness": float(oracle_fit),
-        }
-        ind.objectives = obj_dict
-        self.evaluated_cache[seq_hash] = dict(obj_dict)
-        self.all_discovered_individuals[seq_hash] = ind
-        self.unique_evaluations += 1
-        self.memory.register_candidate(ind)
-        self.lineage_tracker.record_individual(ind)
+        self._evaluate_individuals_batch([ind], penalize_uncertainty=penalize_uncertainty)
 
     def _make_individual(
         self,
@@ -685,84 +642,264 @@ class EvolutionOrchestrator:
         ]
         return self._make_individual(sequence, muts, generation=generation, parent_ids=parent_ids, origin=origin)
 
+    def _propose_from_library(
+        self,
+        parent: Optional[Individual],
+        strategy: str,
+        generation: int,
+        origin: str,
+    ) -> Optional[Individual]:
+        """Selects an unvisited unlabeled candidate from `self.candidate_library` for Experiment 9.1B."""
+        assert self.candidate_library is not None and len(self.candidate_library) > 0
+        n_lib = len(self.candidate_library)
+        unvisited_fn = lambda idx: compute_sequence_hash(self.candidate_library[idx][0]) not in self.evaluated_cache
+
+        chosen_idx: Optional[int] = None
+
+        if strategy == "random" or parent is None or not parent.mutations:
+            for _ in range(40):
+                cand_i = int(self.rng.integers(0, n_lib))
+                if unvisited_fn(cand_i):
+                    chosen_idx = cand_i
+                    break
+        else:
+            # Find candidate library members sharing at least one mutation / position with parent
+            neighbor_pool: List[int] = []
+            for m in parent.mutations:
+                neighbor_pool.extend(self._library_by_pos_aa.get((m.position_1based, m.mut_residue), []))
+            if not neighbor_pool:
+                for m in parent.mutations:
+                    neighbor_pool.extend(self._library_by_pos.get(m.position_1based, []))
+
+            # In adaptive mode, also pull candidates from learned top UCB hotspots/substitutions
+            if strategy == "adaptive":
+                for pos in self.adaptive_operator.get_top_hotspot_positions(10):
+                    # Pick best substitution at hotspot
+                    sub_cands = [
+                        (pos, aa, float(np.max(vals)))
+                        for (p, aa), vals in self.adaptive_operator.sub_rewards.items()
+                        if p == pos and vals
+                    ]
+                    if sub_cands:
+                        sub_cands.sort(key=lambda x: x[2], reverse=True)
+                        for p, aa, _ in sub_cands[:2]:
+                            neighbor_pool.extend(self._library_by_pos_aa.get((p, aa), []))
+                    else:
+                        neighbor_pool.extend(self._library_by_pos.get(pos, []))
+
+            # Deduplicate and filter to unvisited
+            if neighbor_pool:
+                sample_size = min(96, len(neighbor_pool))
+                sampled_indices = self.rng.choice(neighbor_pool, size=sample_size, replace=False)
+                unvis = [int(i) for i in sampled_indices if unvisited_fn(int(i))]
+                if unvis:
+                    if strategy == "adaptive":
+                        # Rank sampled library neighbors using learned UCB posterior scores
+                        scored_unvis = sorted(
+                            unvis,
+                            key=lambda idx: self.adaptive_operator.score_mutations_ucb(self.candidate_library[idx][1]),
+                            reverse=True,
+                        )
+                        top_m = min(6, len(scored_unvis))
+                        chosen_idx = int(scored_unvis[int(self.rng.integers(0, top_m))])
+                    else:
+                        chosen_idx = int(self.rng.choice(unvis))
+
+            if chosen_idx is None:
+                for _ in range(40):
+                    cand_i = int(self.rng.integers(0, n_lib))
+                    if unvisited_fn(cand_i):
+                        chosen_idx = cand_i
+                        break
+
+        if chosen_idx is None:
+            chosen_idx = int(self.rng.integers(0, n_lib))
+
+        lseq, lmuts = self.candidate_library[chosen_idx]
+        pids = [parent.id] if parent is not None else []
+        return self._make_individual(lseq, lmuts, generation=generation, parent_ids=pids, origin=origin)
+
+    @staticmethod
+    def _serialize_individual(ind: Individual) -> Dict[str, Any]:
+        return {
+            "variant_id": ind.variant.variant_id,
+            "mutations": [m.model_dump() for m in ind.mutations],
+            "sequence": ind.sequence,
+            "generation": ind.generation,
+            "parent_ids": list(ind.parent_ids),
+            "origin": ind.variant.metadata.get("origin", "unknown"),
+            "objectives": dict(ind.objectives),
+            "rank": ind.rank,
+        }
+
+    def _deserialize_individual(self, data: Dict[str, Any]) -> Individual:
+        muts = [Mutation(**m) for m in data["mutations"]]
+        var = VariantRecord(
+            variant_id=data["variant_id"],
+            protein_id=self.protein.id,
+            mutations=muts,
+            mutated_sequence=data["sequence"],
+            metadata={"origin": data.get("origin", "restored")},
+        )
+        ind = Individual(variant=var, generation=int(data["generation"]), parent_ids=list(data["parent_ids"]))
+        ind.objectives = {k: float(v) for k, v in data["objectives"].items()}
+        ind.rank = int(data["rank"]) if data.get("rank") is not None else None
+        return ind
+
     def save_checkpoint(self, generation: int, population: Population, path: Union[Path, str]) -> Path:
-        """Serializes full orchestrator state for fault-tolerant recovery and deterministic replay."""
+        """Serializes complete Markov state (RNGs, memory, operator posteriors, population) for exact resume."""
         p = Path(path)
         p.parent.mkdir(parents=True, exist_ok=True)
         payload = {
             "config": asdict(self.config),
+            "allowed_positions": list(self.allowed_positions),
             "generation": generation,
             "unique_evaluations": self.unique_evaluations,
-            "population_sequences": [ind.sequence for ind in population.individuals],
+            "best_hv": self.best_hv,
+            "stagnant_gens": self.stagnant_gens,
+            "converged_early": self.converged_early,
+            "stopping_reason": self.stopping_reason,
+            "rng_state": self.rng.bit_generator.state,
+            "uniform_gen_rng_state": self.uniform_gen.rng.bit_generator.state,
+            "adaptive_operator_state": self.adaptive_operator.get_state_dict(),
+            "evaluated_cache": self.evaluated_cache,
+            "memory_stats": self.memory.stats.model_dump(),
+            "population_individuals": [self._serialize_individual(ind) for ind in population.individuals],
+            "all_discovered_individuals": {
+                sh: self._serialize_individual(ind) for sh, ind in self.all_discovered_individuals.items()
+            },
             "telemetry": [asdict(t) for t in self.telemetry],
-            "top_hotspots": self.adaptive_operator.get_top_hotspot_positions(15),
         }
         with open(p, "w", encoding="utf-8") as f:
             json.dump(payload, f, indent=2)
         return p
 
-    def run(self) -> EvolutionExperimentReport:
-        """Executes the complete closed-loop evolution workflow under strict budget and quality gates."""
+    @classmethod
+    def from_checkpoint(
+        cls,
+        checkpoint_path: Union[Path, str],
+        protein: ProteinRecord,
+        surrogate: LandscapeSurrogate,
+        constraint_pipeline: Optional[ConstraintPipeline] = None,
+        structural_validator: Optional[StructuralValidator] = None,
+        allowed_positions_1based: Optional[Sequence[int]] = None,
+        checkpoint_dir: Optional[Union[Path, str]] = None,
+        candidate_library: Optional[Sequence[Tuple[str, List[Mutation]]]] = None,
+    ) -> "EvolutionOrchestrator":
+        """Reconstructs exact orchestrator Markov state from a saved JSON checkpoint for interrupted resume."""
+        with open(checkpoint_path, "r", encoding="utf-8") as f:
+            payload = json.load(f)
+
+        cfg = OrchestratorConfig(**payload["config"])
+        orch = cls(
+            protein=protein,
+            surrogate=surrogate,
+            config=cfg,
+            constraint_pipeline=constraint_pipeline,
+            structural_validator=structural_validator,
+            allowed_positions_1based=allowed_positions_1based or payload.get("allowed_positions"),
+            checkpoint_dir=checkpoint_dir,
+            candidate_library=candidate_library,
+        )
+        orch.current_generation = int(payload["generation"])
+        orch.unique_evaluations = int(payload["unique_evaluations"])
+        orch.best_hv = float(payload["best_hv"])
+        orch.stagnant_gens = int(payload["stagnant_gens"])
+        orch.converged_early = bool(payload["converged_early"])
+        orch.stopping_reason = str(payload["stopping_reason"])
+
+        orch.rng.bit_generator.state = payload["rng_state"]
+        orch.uniform_gen.rng.bit_generator.state = payload["uniform_gen_rng_state"]
+        orch.adaptive_operator.load_state_dict(payload["adaptive_operator_state"])
+        orch.evaluated_cache = {k: dict(v) for k, v in payload["evaluated_cache"].items()}
+
+        m_stats = payload.get("memory_stats", {})
+        orch.memory.stats.cache_hits = int(m_stats.get("cache_hits", 0))
+        orch.memory.stats.evaluations_saved = int(m_stats.get("evaluations_saved", 0))
+
+        orch.all_discovered_individuals = {}
+        for sh, idata in payload["all_discovered_individuals"].items():
+            ind = orch._deserialize_individual(idata)
+            orch.all_discovered_individuals[sh] = ind
+            orch.memory.register_candidate(ind)
+            orch.lineage_tracker.record_individual(ind)
+
+        pop_inds = [
+            orch.all_discovered_individuals.get(
+                compute_sequence_hash(d["sequence"]),
+                orch._deserialize_individual(d),
+            )
+            for d in payload["population_individuals"]
+        ]
+        orch.current_population = Population(individuals=pop_inds, generation=orch.current_generation)
+        orch.telemetry = [GenerationTelemetry(**t) for t in payload["telemetry"]]
+        return orch
+
+    def run(self, stop_after_generation: Optional[int] = None) -> EvolutionExperimentReport:
+        """Executes (or resumes) the closed-loop evolution workflow and returns a frozen archive report."""
         algo = self.config.algorithm
         penalize_unc = algo in {"adaptive_closed_loop", "memory_nsga2"}
         pop_size = self.config.population_size
         wt_seq = self.protein.wildtype_sequence
-
-        # 1. Initialize Generation 0 Population
-        gen0_individuals: List[Individual] = []
-        wt_ind = self._make_individual(wt_seq, [], generation=0, parent_ids=[], origin="wildtype")
-        self._evaluate_individual(wt_ind, penalize_uncertainty=penalize_unc)
-        gen0_individuals.append(wt_ind)
-
-        uniform_gen = UniformRandomMutationGenerator(seed=self.config.seed)
-        proposal_api = CandidateProposalAPI(
-            operator=uniform_gen,
-            protein_id=self.protein.id,
-            constraint_pipeline=self.constraint_pipeline,
-        )
         allowed_set = set(self.allowed_positions)
+        lib_mode = self.candidate_library is not None and len(self.candidate_library) > 0
 
-        while len(gen0_individuals) < pop_size and self.unique_evaluations < self.config.max_evaluations:
-            if algo == "adaptive_closed_loop":
-                props = self.adaptive_operator.propose(
-                    wt_seq, n_candidates=1, max_mutations=self.config.max_mutations_per_variant
-                )
-                if props:
+        # 1. Initialize Gen 0 only if not resuming from a checkpoint
+        if self.current_population is None:
+            gen0_individuals: List[Individual] = []
+            wt_ind = self._make_individual(wt_seq, [], generation=0, parent_ids=[], origin="wildtype")
+            gen0_individuals.append(wt_ind)
+
+            while len(gen0_individuals) < pop_size:
+                if lib_mode:
+                    strat = "adaptive" if algo == "adaptive_closed_loop" else "random"
+                    ind = self._propose_from_library(None, strat, generation=0, origin=f"{algo}_init")
+                    assert ind is not None
+                    # Avoid duplicate proposals in initial batch before evaluation
+                    if any(x.sequence_hash == ind.sequence_hash for x in gen0_individuals):
+                        strat = "random"
+                        ind = self._propose_from_library(None, strat, generation=0, origin=f"{algo}_init")
+                        assert ind is not None
+                elif algo == "adaptive_closed_loop":
+                    props = self.adaptive_operator.propose(
+                        wt_seq, n_candidates=1, max_mutations=self.config.max_mutations_per_variant
+                    )
+                    if not props:
+                        break
                     seq, muts = props[0]
                     ind = self._make_individual(seq, muts, generation=0, parent_ids=[wt_ind.id], origin="adaptive_init")
                 else:
-                    continue
-            else:
-                cand_vars = proposal_api.propose_candidates(
-                    parent=wt_seq, n_candidates=1, allowed_positions=allowed_set
+                    cand_vars = self.proposal_api.propose_candidates(
+                        parent=wt_seq, n_candidates=1, allowed_positions=allowed_set
+                    )
+                    ind = self._individual_from_seq(
+                        cand_vars[0].mutated_sequence, generation=0, parent_ids=[wt_ind.id], origin=algo
+                    )
+                gen0_individuals.append(ind)
+                if len(self.all_discovered_individuals) + len(gen0_individuals) >= self.config.max_evaluations:
+                    break
+
+            self._evaluate_individuals_batch(gen0_individuals, penalize_uncertainty=penalize_unc)
+
+            if algo == "adaptive_closed_loop":
+                self.adaptive_operator.update_from_evaluated_individuals(
+                    gen0_individuals,
+                    baseline_fitness=self.surrogate.wt_baseline,
+                    scale_std=self.surrogate.score_std,
                 )
-                ind = self._individual_from_seq(
-                    cand_vars[0].mutated_sequence, generation=0, parent_ids=[wt_ind.id], origin=algo
-                )
 
-            self._evaluate_individual(ind, penalize_uncertainty=penalize_unc)
-            gen0_individuals.append(ind)
+            self.current_population = Population(individuals=gen0_individuals, generation=0)
+            self.current_generation = 0
+            self._record_telemetry(self.current_population)
+            self.best_hv = self.telemetry[-1].hypervolume
 
-        if algo == "adaptive_closed_loop":
-            self.adaptive_operator.update_from_evaluated_individuals(
-                gen0_individuals,
-                baseline_fitness=self.surrogate.wt_baseline,
-                scale_std=self.surrogate.score_std,
-            )
+            if self.checkpoint_dir:
+                self.save_checkpoint(0, self.current_population, self.checkpoint_dir / "checkpoint_gen_0.json")
 
-        current_pop = Population(individuals=gen0_individuals, generation=0)
-        self._record_telemetry(current_pop)
+            if stop_after_generation is not None and stop_after_generation <= 0:
+                return self._finalize_report("stopped_at_requested_generation")
 
-        if self.checkpoint_dir:
-            self.save_checkpoint(0, current_pop, self.checkpoint_dir / f"checkpoint_gen_0.json")
-
-        # 2. Iterative Closed-Loop Evolution
-        best_hv = self.telemetry[-1].hypervolume
-        stagnant_gens = 0
-        converged_early = False
-        stopping_reason = "max_generations_reached"
-
-        # Optional PPO setup when algorithm == "ppo"
+        # 2. Optional PPO setup if running RL mode
         ppo_agent: Optional[RLAgent] = None
         ppo_env: Optional[ProteinDesignEnv] = None
         ppo_opt: Optional[PPOOptimizer] = None
@@ -771,7 +908,7 @@ class EvolutionOrchestrator:
                 objectives=[Objective(name="predicted_fitness", direction=ObjectiveDirection.MAXIMIZE)],
                 evaluators={
                     "predicted_fitness": lambda ind: self.surrogate.predict_with_uncertainty(
-                        ind.mutations, include_exploitation_artifact=True
+                        ind.mutations, sequence=ind.sequence
                     )[0]
                 },
             )
@@ -787,27 +924,37 @@ class EvolutionOrchestrator:
             ppo_opt = PPOOptimizer(network=net, lr=2e-3, n_epochs=3, batch_size=16)
             ppo_agent = RLAgent(network=net, protein_id=self.protein.id, deterministic=False)
 
-        for gen in range(1, self.config.max_generations + 1):
+        # 3. Generational Closed-Loop Evolution
+        start_gen = self.current_generation + 1
+        for gen in range(start_gen, self.config.max_generations + 1):
             if self.unique_evaluations >= self.config.max_evaluations:
-                stopping_reason = "evaluation_budget_exhausted"
+                self.stopping_reason = "evaluation_budget_exhausted"
                 break
 
             offspring: List[Individual] = []
+            target_batch = min(pop_size, max(1, self.config.max_evaluations - self.unique_evaluations))
+            cur_inds = self.current_population.individuals
 
             if algo == "random":
-                while len(offspring) < pop_size and self.unique_evaluations < self.config.max_evaluations:
-                    base_parent = wt_seq if self.rng.random() < 0.5 else self.rng.choice(current_pop.individuals).sequence
-                    c_vars = proposal_api.propose_candidates(
-                        parent=base_parent, n_candidates=1, allowed_positions=allowed_set
-                    )
-                    ind = self._individual_from_seq(
-                        c_vars[0].mutated_sequence, generation=gen, parent_ids=[], origin="random"
-                    )
-                    self._evaluate_individual(ind, penalize_uncertainty=False)
+                for _ in range(target_batch):
+                    if lib_mode:
+                        ind = self._propose_from_library(None, "random", generation=gen, origin="random")
+                        assert ind is not None
+                    else:
+                        base_parent = wt_seq if self.rng.random() < 0.5 else self.rng.choice(cur_inds).sequence
+                        if len([i for i in range(len(wt_seq)) if base_parent[i] != wt_seq[i]]) >= self.config.max_mutations_per_variant:
+                            base_parent = wt_seq
+                        c_vars = self.proposal_api.propose_candidates(
+                            parent=base_parent, n_candidates=1, allowed_positions=allowed_set
+                        )
+                        ind = self._individual_from_seq(
+                            c_vars[0].mutated_sequence, generation=gen, parent_ids=[], origin="random"
+                        )
                     offspring.append(ind)
-                current_pop = Population(
+                self._evaluate_individuals_batch(offspring, penalize_uncertainty=False)
+                self.current_population = Population(
                     individuals=sorted(
-                        current_pop.individuals + offspring,
+                        cur_inds + offspring,
                         key=lambda x: x.objectives.get("predicted_fitness", -1e9),
                         reverse=True,
                     )[:pop_size],
@@ -815,20 +962,24 @@ class EvolutionOrchestrator:
                 )
 
             elif algo == "greedy":
-                best_parent = max(
-                    current_pop.individuals,
-                    key=lambda x: x.objectives.get("predicted_fitness", -1e9),
-                )
-                while len(offspring) < pop_size and self.unique_evaluations < self.config.max_evaluations:
-                    c_vars = proposal_api.propose_candidates(
-                        parent=best_parent.sequence, n_candidates=1, allowed_positions=allowed_set
-                    )
-                    ind = self._individual_from_seq(
-                        c_vars[0].mutated_sequence, generation=gen, parent_ids=[best_parent.id], origin="greedy"
-                    )
-                    self._evaluate_individual(ind, penalize_uncertainty=False)
+                best_parent = max(cur_inds, key=lambda x: x.objectives.get("predicted_fitness", -1e9))
+                for _ in range(target_batch):
+                    if lib_mode:
+                        ind = self._propose_from_library(best_parent, "greedy", generation=gen, origin="greedy")
+                        assert ind is not None
+                    else:
+                        p_seq = best_parent.sequence
+                        if len(best_parent.mutations) >= self.config.max_mutations_per_variant:
+                            p_seq = wt_seq
+                        c_vars = self.proposal_api.propose_candidates(
+                            parent=p_seq, n_candidates=1, allowed_positions=allowed_set
+                        )
+                        ind = self._individual_from_seq(
+                            c_vars[0].mutated_sequence, generation=gen, parent_ids=[best_parent.id], origin="greedy"
+                        )
                     offspring.append(ind)
-                current_pop = Population(
+                self._evaluate_individuals_batch(offspring, penalize_uncertainty=False)
+                self.current_population = Population(
                     individuals=sorted(
                         [best_parent] + offspring,
                         key=lambda x: x.objectives.get("predicted_fitness", -1e9),
@@ -838,23 +989,24 @@ class EvolutionOrchestrator:
                 )
 
             elif algo == "ga":
-                ranked_parents = sorted(
-                    current_pop.individuals,
-                    key=lambda x: x.objectives.get("predicted_fitness", -1e9),
-                    reverse=True,
-                )
+                ranked_parents = sorted(cur_inds, key=lambda x: x.objectives.get("predicted_fitness", -1e9), reverse=True)
                 elites = ranked_parents[: max(2, pop_size // 5)]
-                while len(offspring) < pop_size and self.unique_evaluations < self.config.max_evaluations:
+                for _ in range(target_batch):
                     p1 = elites[int(self.rng.integers(0, len(elites)))]
-                    c_vars = proposal_api.propose_candidates(
-                        parent=p1.sequence, n_candidates=1, allowed_positions=allowed_set
-                    )
-                    ind = self._individual_from_seq(
-                        c_vars[0].mutated_sequence, generation=gen, parent_ids=[p1.id], origin="ga"
-                    )
-                    self._evaluate_individual(ind, penalize_uncertainty=False)
+                    if lib_mode:
+                        ind = self._propose_from_library(p1, "ga", generation=gen, origin="ga")
+                        assert ind is not None
+                    else:
+                        p_seq = wt_seq if len(p1.mutations) >= self.config.max_mutations_per_variant else p1.sequence
+                        c_vars = self.proposal_api.propose_candidates(
+                            parent=p_seq, n_candidates=1, allowed_positions=allowed_set
+                        )
+                        ind = self._individual_from_seq(
+                            c_vars[0].mutated_sequence, generation=gen, parent_ids=[p1.id], origin="ga"
+                        )
                     offspring.append(ind)
-                current_pop = Population(
+                self._evaluate_individuals_batch(offspring, penalize_uncertainty=False)
+                self.current_population = Population(
                     individuals=sorted(
                         elites + offspring,
                         key=lambda x: x.objectives.get("predicted_fitness", -1e9),
@@ -867,18 +1019,22 @@ class EvolutionOrchestrator:
                 assert ppo_opt is not None and ppo_env is not None and ppo_agent is not None
                 buf = ppo_opt.collect_rollouts(ppo_env, target_steps=max(8, pop_size // 2))
                 ppo_opt.train_step(buf)
-                rl_cands = ppo_agent.propose_candidates(ppo_env, n_candidates=pop_size)
+                rl_cands = ppo_agent.propose_candidates(ppo_env, n_candidates=target_batch)
                 for cv in rl_cands:
-                    if self.unique_evaluations >= self.config.max_evaluations:
-                        break
-                    ind = self._individual_from_seq(
-                        cv.mutated_sequence, generation=gen, parent_ids=[wt_ind.id], origin="ppo"
-                    )
-                    self._evaluate_individual(ind, penalize_uncertainty=False)
+                    if lib_mode:
+                        # Map RL candidate mutations to matching/nearest unlabeled library variant
+                        rl_ind = self._individual_from_seq(cv.mutated_sequence, generation=gen, parent_ids=[], origin="ppo")
+                        ind = self._propose_from_library(rl_ind, "ppo", generation=gen, origin="ppo")
+                        assert ind is not None
+                    else:
+                        ind = self._individual_from_seq(
+                            cv.mutated_sequence, generation=gen, parent_ids=[], origin="ppo"
+                        )
                     offspring.append(ind)
-                current_pop = Population(
+                self._evaluate_individuals_batch(offspring, penalize_uncertainty=False)
+                self.current_population = Population(
                     individuals=sorted(
-                        current_pop.individuals + offspring,
+                        cur_inds + offspring,
                         key=lambda x: x.objectives.get("predicted_fitness", -1e9),
                         reverse=True,
                     )[:pop_size],
@@ -890,7 +1046,7 @@ class EvolutionOrchestrator:
                     "uncertainty_adjusted_fitness" if algo == "adaptive_closed_loop" else "predicted_fitness"
                 )
                 sorted_parents = sorted(
-                    current_pop.individuals,
+                    cur_inds,
                     key=lambda x: (
                         x.objectives.get(primary_key, -1e9),
                         x.objectives.get("plm_naturalness", -1e9),
@@ -899,10 +1055,14 @@ class EvolutionOrchestrator:
                 )
                 top_parents = sorted_parents[: max(3, pop_size // 2)]
 
-                while len(offspring) < pop_size and self.unique_evaluations < self.config.max_evaluations:
+                for _ in range(target_batch):
                     parent = top_parents[int(self.rng.integers(0, len(top_parents)))]
-                    if algo == "adaptive_closed_loop":
-                        # Homologous epistatic recombination of top learned mutations with probability crossover_rate
+                    if lib_mode:
+                        strat = "adaptive" if algo == "adaptive_closed_loop" else "nsga2"
+                        ind = self._propose_from_library(parent, strat, generation=gen, origin=algo)
+                        assert ind is not None
+                        offspring.append(ind)
+                    elif algo == "adaptive_closed_loop":
                         if len(top_parents) >= 2 and self.rng.random() < self.config.crossover_rate:
                             p2 = top_parents[int(self.rng.integers(0, len(top_parents)))]
                             combined_pos: Dict[int, Mutation] = {m.position_1based: m for m in parent.mutations}
@@ -915,21 +1075,17 @@ class EvolutionOrchestrator:
                             rec_muts = sorted(combined_pos.values(), key=lambda m: m.position_1based)
                             rec_seq = apply_mutations(wt_seq, rec_muts)
                             props = self.adaptive_operator.propose(
-                                rec_seq,
-                                n_candidates=1,
-                                max_mutations=self.config.max_mutations_per_variant,
+                                rec_seq, n_candidates=1, max_mutations=self.config.max_mutations_per_variant
                             )
                             parent_ids = [parent.id, p2.id]
                         else:
                             props = self.adaptive_operator.propose(
-                                parent.sequence,
-                                n_candidates=1,
-                                max_mutations=self.config.max_mutations_per_variant,
+                                parent.sequence, n_candidates=1, max_mutations=self.config.max_mutations_per_variant
                             )
                             parent_ids = [parent.id]
 
                         if not props:
-                            break
+                            continue
                         seq, muts = props[0]
                         if self.constraint_pipeline is not None:
                             valid_c, _ = self.constraint_pipeline.validate_all(wt_seq, seq, muts)
@@ -938,16 +1094,18 @@ class EvolutionOrchestrator:
                         ind = self._make_individual(
                             seq, muts, generation=gen, parent_ids=parent_ids, origin="adaptive_closed_loop"
                         )
+                        offspring.append(ind)
                     else:
-                        c_vars = proposal_api.propose_candidates(
-                            parent=parent.sequence, n_candidates=1, allowed_positions=allowed_set
+                        p_seq = wt_seq if len(parent.mutations) >= self.config.max_mutations_per_variant else parent.sequence
+                        c_vars = self.proposal_api.propose_candidates(
+                            parent=p_seq, n_candidates=1, allowed_positions=allowed_set
                         )
                         ind = self._individual_from_seq(
                             c_vars[0].mutated_sequence, generation=gen, parent_ids=[parent.id], origin=algo
                         )
+                        offspring.append(ind)
 
-                    self._evaluate_individual(ind, penalize_uncertainty=penalize_unc)
-                    offspring.append(ind)
+                self._evaluate_individuals_batch(offspring, penalize_uncertainty=penalize_unc)
 
                 if algo == "adaptive_closed_loop" and offspring:
                     self.adaptive_operator.update_from_evaluated_individuals(
@@ -956,27 +1114,33 @@ class EvolutionOrchestrator:
                         scale_std=self.surrogate.score_std,
                     )
 
-                # Multi-objective Pareto survivor selection across [primary_fitness, plm_naturalness, parsimony]
-                combined = list({ind.sequence_hash: ind for ind in (current_pop.individuals + offspring)}.values())
-                current_pop = self._select_multi_objective_survivors(combined, pop_size, gen, primary_key)
+                combined = list({ind.sequence_hash: ind for ind in (cur_inds + offspring)}.values())
+                self.current_population = self._select_multi_objective_survivors(combined, pop_size, gen, primary_key)
 
-            self._record_telemetry(current_pop)
+            self.current_generation = gen
+            self._record_telemetry(self.current_population)
             if self.checkpoint_dir:
-                self.save_checkpoint(gen, current_pop, self.checkpoint_dir / f"checkpoint_gen_{gen}.json")
+                self.save_checkpoint(gen, self.current_population, self.checkpoint_dir / f"checkpoint_gen_{gen}.json")
 
             cur_hv = self.telemetry[-1].hypervolume
-            if cur_hv > best_hv + self.config.convergence_min_delta:
-                best_hv = cur_hv
-                stagnant_gens = 0
+            if cur_hv > self.best_hv + self.config.convergence_min_delta:
+                self.best_hv = cur_hv
+                self.stagnant_gens = 0
             else:
-                stagnant_gens += 1
-                if stagnant_gens >= self.config.convergence_patience and gen >= 4:
-                    converged_early = True
-                    stopping_reason = f"pareto_hypervolume_converged (patience={self.config.convergence_patience})"
+                self.stagnant_gens += 1
+                if self.stagnant_gens >= self.config.convergence_patience and gen >= 4:
+                    self.converged_early = True
+                    self.stopping_reason = f"pareto_hypervolume_converged (patience={self.config.convergence_patience})"
                     break
 
-        # 3. Final Candidate Selection & Hardened Structural Quality Gate Validation
+            if stop_after_generation is not None and gen >= stop_after_generation:
+                return self._finalize_report("stopped_at_requested_generation")
+
+        return self._finalize_report(self.stopping_reason)
+
+    def _finalize_report(self, stopping_reason: str) -> EvolutionExperimentReport:
         archive_cards, struct_pass_rate = self._build_validated_candidate_archive()
+        wt_seq = self.protein.wildtype_sequence
 
         best_pred = max(
             (ind.objectives.get("predicted_fitness", -1e9) for ind in self.all_discovered_individuals.values()),
@@ -989,19 +1153,7 @@ class EvolutionOrchestrator:
             ),
             default=self.surrogate.wt_baseline,
         )
-
-        top_cards = archive_cards[:10] if archive_cards else []
-        best_oracle = top_cards[0].experimental_oracle_fitness if top_cards else None
-        mean_top10_oracle = (
-            float(np.mean([c.experimental_oracle_fitness for c in top_cards if c.experimental_oracle_fitness is not None]))
-            if top_cards
-            else None
-        )
-        exploitation_gap = (
-            float(top_cards[0].predicted_fitness - top_cards[0].experimental_oracle_fitness)
-            if (top_cards and top_cards[0].experimental_oracle_fitness is not None)
-            else None
-        )
+        search_mode = "blind_library_screening" if self.candidate_library is not None else "unconstrained_de_novo"
 
         return EvolutionExperimentReport(
             config=asdict(self.config),
@@ -1009,21 +1161,25 @@ class EvolutionOrchestrator:
             wildtype_length=len(wt_seq),
             algorithm=self.config.algorithm,
             seed=self.config.seed,
-            total_generations_executed=len(self.telemetry) - 1,
+            surrogate_model_description=getattr(self.surrogate, "model_description", type(self.surrogate).__name__),
+            search_mode=search_mode,
+            total_generations_executed=max(0, len(self.telemetry) - 1),
             total_unique_evaluations=self.unique_evaluations,
             memory_evaluations_saved=self.memory.stats.evaluations_saved,
-            converged_early=converged_early,
+            converged_early=self.converged_early,
             stopping_reason=stopping_reason,
             final_hypervolume=self.telemetry[-1].hypervolume if self.telemetry else 0.0,
             best_predicted_fitness=float(best_pred),
             best_uncertainty_adjusted_fitness=float(best_adj),
-            best_experimental_oracle_fitness=best_oracle,
-            mean_top10_experimental_oracle_fitness=mean_top10_oracle,
-            surrogate_exploitation_gap=exploitation_gap,
             structural_pass_rate=struct_pass_rate,
             learned_hotspot_positions=self.adaptive_operator.get_top_hotspot_positions(12),
-            generation_telemetry=self.telemetry,
+            generation_telemetry=list(self.telemetry),
             validated_candidate_archive=archive_cards,
+            archive_frozen=True,
+            measured_candidates_count=0,
+            unmeasured_candidates_count=len(archive_cards),
+            best_measured_experimental_fitness=None,
+            mean_measured_archive_experimental_fitness=None,
         )
 
     def _select_multi_objective_survivors(
@@ -1033,8 +1189,7 @@ class EvolutionOrchestrator:
         generation: int,
         primary_key: str,
     ) -> Population:
-        """Selects Pareto-optimal and high-fitness survivors preserving diversity."""
-        # Project objectives to 2D maximization vector [primary_key, plm_naturalness]
+        """Selects Pareto-optimal and high-fitness survivors preserving naturalness trade-offs."""
         points = np.array(
             [
                 [
@@ -1063,28 +1218,29 @@ class EvolutionOrchestrator:
                 -candidates[i].objectives.get("plm_naturalness", -1e9),
             ),
         )
-        survivors = [candidates[i] for i in ordered[:target_size]]
-        return Population(individuals=survivors, generation=generation)
+        return Population(individuals=[candidates[i] for i in ordered[:target_size]], generation=generation)
 
     def _record_telemetry(self, population: Population) -> None:
         inds = population.individuals
         preds = [ind.objectives.get("predicted_fitness", self.surrogate.wt_baseline) for ind in inds]
         adjs = [ind.objectives.get("uncertainty_adjusted_fitness", self.surrogate.wt_baseline) for ind in inds]
-        oracles = [ind.objectives.get("oracle_fitness", self.surrogate.wt_baseline) for ind in inds]
+        uncs = [ind.objectives.get("epistemic_uncertainty", 0.0) for ind in inds]
+        nats = [ind.objectives.get("plm_naturalness", 0.0) for ind in inds]
 
-        # Compute 2D Pareto hypervolume on normalized [uncertainty_adjusted_fitness, plm_naturalness]
         ref_fit = self.surrogate.wt_baseline - 2.0 * self.surrogate.score_std
         ref_nat = -5.0
         hv_pts = []
         for ind in self.all_discovered_individuals.values():
-            f_val = max(0.0, (ind.objectives.get("uncertainty_adjusted_fitness", ref_fit) - ref_fit) / self.surrogate.score_std)
+            f_val = max(
+                0.0,
+                (ind.objectives.get("uncertainty_adjusted_fitness", ref_fit) - ref_fit) / self.surrogate.score_std,
+            )
             n_val = max(0.0, ind.objectives.get("plm_naturalness", ref_nat) - ref_nat)
             hv_pts.append((f_val, n_val))
 
         hv_pts.sort(key=lambda x: x[0])
         hv = 0.0
         prev_x = 0.0
-        # 2D hypervolume of non-dominated envelope
         pareto_2d = []
         max_y = -1.0
         for x, y in reversed(hv_pts):
@@ -1107,7 +1263,8 @@ class EvolutionOrchestrator:
                 best_predicted_fitness=float(max(preds)),
                 mean_predicted_fitness=float(np.mean(preds)),
                 best_uncertainty_adjusted_fitness=float(max(adjs)),
-                best_experimental_oracle_fitness=float(max(oracles)),
+                mean_epistemic_uncertainty=float(np.mean(uncs)),
+                best_plm_naturalness=float(max(nats)),
                 pareto_front_size=pareto_size,
                 hypervolume=float(hv),
                 sequence_diversity=diversity,
@@ -1116,7 +1273,7 @@ class EvolutionOrchestrator:
         )
 
     def _build_validated_candidate_archive(self) -> Tuple[List[CandidateEvidenceCard], float]:
-        """Ranks discovered candidates and routes top candidates through hardened structural validation."""
+        """Ranks discovered candidates and routes top candidates through hardened template geometric screening."""
         all_non_wt = [ind for ind in self.all_discovered_individuals.values() if len(ind.mutations) > 0]
         if not all_non_wt:
             all_non_wt = list(self.all_discovered_individuals.values())
@@ -1138,6 +1295,9 @@ class EvolutionOrchestrator:
         top_candidates = ranked[: self.config.top_k_structural_validation]
         cards: List[CandidateEvidenceCard] = []
         passed_count = 0
+
+        fit_ev = getattr(self.surrogate, "fitness_evidence_type", EvidenceType.PREDICTED).value
+        nat_ev = getattr(self.surrogate, "naturalness_evidence_type", EvidenceType.PLM_DERIVED).value
 
         for idx, ind in enumerate(top_candidates):
             mut_str = ":".join(str(m) for m in ind.mutations) if ind.mutations else "WT"
@@ -1181,7 +1341,6 @@ class EvolutionOrchestrator:
                     epistemic_uncertainty=float(ind.objectives.get("epistemic_uncertainty", 0.0)),
                     uncertainty_adjusted_fitness=float(ind.objectives.get("uncertainty_adjusted_fitness", 0.0)),
                     plm_naturalness_score=float(ind.objectives.get("plm_naturalness", 0.0)),
-                    experimental_oracle_fitness=float(ind.objectives.get("oracle_fitness", 0.0)),
                     structural_verdict=verdict_str,
                     structural_evidence_type=ev_type_str,
                     mean_plddt=mean_plddt,
@@ -1190,16 +1349,17 @@ class EvolutionOrchestrator:
                     contact_preservation=contact_pres,
                     is_structurally_viable=is_viable,
                     evidence_tags={
-                        "fitness_score": EvidenceType.PREDICTED.value,
-                        "naturalness_score": EvidenceType.PLM_DERIVED.value,
-                        "oracle_reference": EvidenceType.EXPERIMENTAL.value,
-                        "structure_coordinates": ev_type_str,
+                        "fitness_prediction": fit_ev,
+                        "naturalness_score": nat_ev,
+                        "structure_screen": ev_type_str,
+                        "experimental_ground_truth": EvidenceType.UNKNOWN.value,
                     },
+                    experimental_measurement_status="UNMEASURED",
+                    experimental_measured_fitness=None,
                     structural_violations=violations,
                 )
             )
 
-        # In adaptive_closed_loop mode, prioritize structurally viable candidates at the top of the final archive
         if self.config.algorithm == "adaptive_closed_loop" and self.structural_validator is not None:
             cards.sort(
                 key=lambda c: (
@@ -1217,16 +1377,18 @@ class EvolutionOrchestrator:
 
 def verify_deterministic_replay(
     protein: ProteinRecord,
-    surrogate: EnsembleSurrogateLandscape,
+    surrogate: LandscapeSurrogate,
     config: OrchestratorConfig,
     structural_validator: Optional[StructuralValidator] = None,
+    candidate_library: Optional[Sequence[Tuple[str, List[Mutation]]]] = None,
 ) -> bool:
-    """Proves that two independent runs of EvolutionOrchestrator with the same seed produce identical archives."""
+    """Proves that two independent fresh runs with identical seeds yield bit-identical archives."""
     orch1 = EvolutionOrchestrator(
         protein=protein,
         surrogate=surrogate,
         config=config,
         structural_validator=structural_validator,
+        candidate_library=candidate_library,
     )
     rep1 = orch1.run()
 
@@ -1235,6 +1397,7 @@ def verify_deterministic_replay(
         surrogate=surrogate,
         config=config,
         structural_validator=structural_validator,
+        candidate_library=candidate_library,
     )
     rep2 = orch2.run()
 
@@ -1244,4 +1407,56 @@ def verify_deterministic_replay(
         hashes1 == hashes2
         and abs(rep1.final_hypervolume - rep2.final_hypervolume) < 1e-9
         and abs(rep1.best_uncertainty_adjusted_fitness - rep2.best_uncertainty_adjusted_fitness) < 1e-9
+    )
+
+
+def verify_checkpoint_recovery_equivalence(
+    protein: ProteinRecord,
+    surrogate: LandscapeSurrogate,
+    config: OrchestratorConfig,
+    interrupt_generation: int,
+    checkpoint_dir: Union[Path, str],
+    structural_validator: Optional[StructuralValidator] = None,
+    candidate_library: Optional[Sequence[Tuple[str, List[Mutation]]]] = None,
+) -> bool:
+    """Proves that interrupting mid-run, saving state, and resuming yields identical final archives."""
+    ckpt_path = Path(checkpoint_dir)
+    orch_full = EvolutionOrchestrator(
+        protein=protein,
+        surrogate=surrogate,
+        config=config,
+        structural_validator=structural_validator,
+        candidate_library=candidate_library,
+    )
+    rep_full = orch_full.run()
+
+    orch_part = EvolutionOrchestrator(
+        protein=protein,
+        surrogate=surrogate,
+        config=config,
+        structural_validator=structural_validator,
+        checkpoint_dir=ckpt_path,
+        candidate_library=candidate_library,
+    )
+    orch_part.run(stop_after_generation=interrupt_generation)
+    saved_ckpt = ckpt_path / f"checkpoint_gen_{orch_part.current_generation}.json"
+    if not saved_ckpt.exists():
+        return False
+
+    orch_resumed = EvolutionOrchestrator.from_checkpoint(
+        checkpoint_path=saved_ckpt,
+        protein=protein,
+        surrogate=surrogate,
+        structural_validator=structural_validator,
+        candidate_library=candidate_library,
+    )
+    rep_resumed = orch_resumed.run()
+
+    hashes_full = [c.sequence_hash for c in rep_full.validated_candidate_archive]
+    hashes_resumed = [c.sequence_hash for c in rep_resumed.validated_candidate_archive]
+    return (
+        hashes_full == hashes_resumed
+        and rep_full.total_unique_evaluations == rep_resumed.total_unique_evaluations
+        and abs(rep_full.final_hypervolume - rep_resumed.final_hypervolume) < 1e-9
+        and abs(rep_full.best_uncertainty_adjusted_fitness - rep_resumed.best_uncertainty_adjusted_fitness) < 1e-9
     )

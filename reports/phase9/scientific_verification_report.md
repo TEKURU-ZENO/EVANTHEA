@@ -1,34 +1,60 @@
-# Phase 9: Multi-Seed Scientific Verification & Surrogate Exploitation Audit
+# Phase 9.1: Locked Blind Multi-Mutant Experimental Discovery Verification
 
-Rigorous statistical comparison of **6 optimization algorithms** (`random`, `greedy`, `ga`, `nsga2`, `ppo`, and `adaptive_closed_loop`) across **5 independent random seeds** (`42, 101, 202, 303, 404`) under a strictly matched budget of **180 unique evaluations per run**:
+## Experimental Protocol & Scientific Safeguards
+- **Zero Search-Time Pseudo-Oracle**: `evaluate_true_oracle` removed permanently; optimizers observe only surrogate predictions, epistemic uncertainty, and live ESM-2 evolutionary log-odds.
+- **Locked Mutation-Order Partitioning**: Trained strictly on WT + single mutants (`order <= 1`); **100% of measured doubles, triples, and higher-order mutants** (`49,946` GFP multi-mutants; `535,917` GB1 double mutants) withheld during training and search.
+- **Frozen Archive Exact-Match Evaluation**: Candidate archives are frozen before lookup via `ExactMatchExperimentalEvaluator`; unmeasured sequences stay explicitly ``UNMEASURED``.
+- **Paired Statistical Rigor**: Exact Top-5% threshold (`np.quantile(..., 0.95)`), paired two-sided t-test (`ttest_rel`), Wilcoxon signed-rank, paired Cohen's $d_z$, and **Holm-Bonferroni** family-wise error correction across paired seeds (`42, 101, 202, 303, 404`).
+- **Honest Geometric Structural Screen**: Crystal templates (`1EMA`, `1PGA`) aligned via `Bio.Align.PairwiseAligner` and explicitly typed `EvidenceType.INFERRED` (steric screen, not de novo mutant fold prediction).
 
-## 1. Multi-Seed Optimization Performance (Mean ± 95% CI, 5 Seeds)
+## 1. Out-of-Distribution Generalization: Trained on Single Mutants -> Evaluated on Blind Multi-Mutants
 
-| Target | Algorithm | Oracle Top-1 (Mean ± 95% CI) | Oracle Top-10 (Mean ± 95% CI) | Pareto Hypervolume | Surrogate Exploitation Gap | Structural Pass Rate | Retrospective Top-5% Hit Rate | Statistical Comparison vs. EVANTHEA |
+| Target | Surrogate Backend | Val Single ρ | Blind Multi Tested ($k\ge 2$) | Blind Multi Spearman (ρ) | Blind Multi Pearson (r) | Uncertainty–Error ρ | ECE |
+|---|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| **GFP** | `TabularBootstrapSurrogate(substitution_pos_ensemble+BLOSUM62)` | 0.4146 | 1200 | **0.7384** | 0.7150 | 0.5595 | 0.5592 |
+| **GFP** | `PLMClosedLoopSurrogate(E2E_LoRA[facebook/esm2_t30_150M_UR50D]+ESM2_Conditional_LLR+Bootstrap)` | 0.5004 | 1200 | **0.7204** | 0.6968 | 0.5780 | 0.5873 |
+| **GB1** | `TabularBootstrapSurrogate(substitution_pos_ensemble+BLOSUM62)` | 0.7400 | 1200 | **0.9111** | 0.8661 | 0.3767 | 0.2649 |
+| **GB1** | `PLMClosedLoopSurrogate(E2E_LoRA[facebook/esm2_t30_150M_UR50D]+ESM2_Conditional_LLR+Bootstrap)` | 0.8432 | 1200 | **0.9087** | 0.8532 | 0.4954 | 0.2261 |
+
+## 2. Experiment 9.1A — Open-Ended De Novo Blind Discovery -> Exact-Match Audit
+
+| Target | Algorithm | Exact Measured Coverage | Exact Measured Top-1 (Mean ± CI95) | Exact Archive Mean (±CI95) | Top-5% Hit Rate (q95) | Beat Best Single | Screen Pass | Paired Holm $p$ vs EVANTHEA ($d_z$) |
 |---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **BLAT** | `random` | 2.0777 ± 0.3312 | 1.8200 ± 0.2688 | 36.485 ± 2.556 | 0.1876 | 100.0% | **100.0%** | $p = 2.61e-04$ ($d = 5.89$) |
-| **BLAT** | `greedy` | 3.9306 ± 0.5592 | 3.7220 ± 0.4727 | 81.062 ± 8.534 | 0.4214 | 100.0% | **100.0%** | $p = 9.67e-01$ ($d = -1.57$) |
-| **BLAT** | `ga` | 3.3734 ± 0.1544 | 3.3131 ± 0.1213 | 70.525 ± 7.250 | 0.3629 | 100.0% | **100.0%** | $p = 9.84e-01$ ($d = -1.81$) |
-| **BLAT** | `nsga2` | 2.8850 ± 0.2168 | 2.7280 ± 0.1790 | 57.973 ± 4.131 | 0.2826 | 100.0% | **100.0%** | $p = 5.26e-03$ ($d = 2.61$) |
-| **BLAT** | `ppo` | 1.8780 ± 0.1490 | 1.6468 ± 0.1347 | 33.070 ± 2.162 | 0.1551 | 100.0% | **98.0%** | $p = 2.16e-06$ ($d = 12.66$) |
-| **BLAT** | `adaptive_closed_loop` | **3.1530 ± 0.1536** | **3.1207 ± 0.0519** | 53.358 ± 1.303 | 0.3924 | 100.0% | **100.0%** | **Reference** |
-| **GFP** | `random` | 3.2005 ± 0.4033 | 3.0207 ± 0.1614 | 15.174 ± 1.038 | 0.9366 | 100.0% | **0.0%** | $p = 1.56e-04$ ($d = 6.89$) |
-| **GFP** | `greedy` | 2.6660 ± 0.1623 | 2.6533 ± 0.1945 | 22.909 ± 2.446 | 2.4399 | 100.0% | **0.0%** | $p = 8.97e-05$ ($d = 8.06$) |
-| **GFP** | `ga` | 2.4295 ± 0.1529 | 2.3650 ± 0.1780 | 20.810 ± 1.337 | 2.5843 | 100.0% | **0.0%** | $p = 2.63e-05$ ($d = 10.79$) |
-| **GFP** | `nsga2` | 2.3198 ± 0.3774 | 2.1810 ± 0.1478 | 18.345 ± 1.512 | 2.3611 | 100.0% | **0.0%** | $p = 6.81e-06$ ($d = 14.45$) |
-| **GFP** | `ppo` | 3.3145 ± 0.1039 | 3.2726 ± 0.0501 | 13.538 ± 0.986 | 0.6542 | 100.0% | **0.0%** | $p = 2.78e-07$ ($d = 14.53$) |
-| **GFP** | `adaptive_closed_loop` | **3.9462 ± 0.1258** | **3.9290 ± 0.0250** | 17.143 ± 0.173 | 0.1492 | 100.0% | **94.0%** | **Reference** |
-| **GB1_FireProtDB** | `random` | 2.6014 ± 0.4875 | 2.2331 ± 0.3853 | 24.542 ± 0.233 | 0.6006 | 100.0% | **96.0%** | $p = 3.77e-05$ ($d = 10.02$) |
-| **GB1_FireProtDB** | `greedy` | 2.8514 ± 0.6292 | 2.6306 ± 0.4798 | 37.612 ± 4.007 | 3.1269 | 100.0% | **100.0%** | $p = 1.66e-04$ ($d = 7.05$) |
-| **GB1_FireProtDB** | `ga` | 3.1181 ± 0.4353 | 2.8949 ± 0.4968 | 33.072 ± 3.809 | 1.7989 | 100.0% | **98.0%** | $p = 2.86e-04$ ($d = 6.15$) |
-| **GB1_FireProtDB** | `nsga2` | 2.8590 ± 1.1932 | 2.6440 ± 0.6225 | 28.934 ± 2.494 | 1.7438 | 100.0% | **100.0%** | $p = 4.85e-04$ ($d = 5.42$) |
-| **GB1_FireProtDB** | `ppo` | 1.6236 ± 0.7929 | 0.8024 ± 0.1055 | 18.438 ± 1.387 | 0.4405 | 100.0% | **52.0%** | $p = 5.70e-10$ ($d = 48.91$) |
-| **GB1_FireProtDB** | `adaptive_closed_loop` | **5.5692 ± 0.1246** | **5.3716 ± 0.0478** | 35.298 ± 1.357 | 0.7260 | 100.0% | **100.0%** | **Reference** |
+| **GFP** | `random` | 2.0% | 3.7336 ± 0.0000 | 3.7336 ± 0.0000 | **0.0%** | 0.0% | 100.0% | N/A (Unmeasured) |
+| **GFP** | `greedy` | 0.0% | UNMEASURED | UNMEASURED | **0.0%** | 0.0% | 100.0% | N/A (Unmeasured) |
+| **GFP** | `ga` | 0.0% | UNMEASURED | UNMEASURED | **0.0%** | 0.0% | 100.0% | N/A (Unmeasured) |
+| **GFP** | `nsga2` | 0.0% | UNMEASURED | UNMEASURED | **0.0%** | 0.0% | 100.0% | N/A (Unmeasured) |
+| **GFP** | `ppo` | 0.0% | UNMEASURED | UNMEASURED | **0.0%** | 0.0% | 100.0% | N/A (Unmeasured) |
+| **GFP** | `adaptive_closed_loop` | 0.0% | **UNMEASURED** | **UNMEASURED** | **0.0%** | 0.0% | 100.0% | **Reference** |
+| **GB1** | `random` | 36.0% | 1.6092 ± 0.0941 | 1.2861 ± 0.1255 | **28.0%** | 0.0% | 100.0% | $p_{holm}=5.88e-01$ ($d_z=0.45$) |
+| **GB1** | `greedy` | 54.0% | 1.8042 ± 0.2218 | 1.5330 ± 0.2314 | **50.0%** | 0.0% | 100.0% | $p_{holm}=5.88e-01$ ($d_z=-0.64$) |
+| **GB1** | `ga` | 76.0% | 2.0217 ± 0.1365 | 1.4903 ± 0.1750 | **62.0%** | 4.0% | 100.0% | $p_{holm}=5.88e-01$ ($d_z=-0.80$) |
+| **GB1** | `nsga2` | 74.0% | 1.8345 ± 0.2104 | 1.2426 ± 0.1019 | **50.0%** | 0.0% | 100.0% | $p_{holm}=1.76e-01$ ($d_z=1.40$) |
+| **GB1** | `ppo` | 70.0% | 1.7207 ± 0.1896 | 1.0155 ± 0.3923 | **32.0%** | 0.0% | 100.0% | $p_{holm}=5.88e-01$ ($d_z=0.72$) |
+| **GB1** | `adaptive_closed_loop` | 100.0% | **2.1653 ± 0.0000** | **1.3749 ± 0.0937** | **50.0%** | 10.0% | 100.0% | **Reference** |
 
-## 2. Surrogate Calibration, Epistemic Uncertainty & Exploitation Resistance Audit
+## 3. Experiment 9.1B — Blind Unlabeled Multi-Mutant Library Active Discovery -> Exact-Match Audit
 
-| Target | Held-Out Test Variants | Surrogate Spearman (ρ) | Surrogate Pearson (r) | Uncertainty–Error Spearman (ρ) | Expected Calibration Error (ECE) | Unregularized Exploitation Gap | EVANTHEA Regularized Gap | Exploitation Reduction |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **BLAT** | 1196 | **0.8175** | 0.8147 | **0.2017** | 0.4934 | 0.1764 | **0.1204** | **-31.8%** |
-| **GFP** | 1500 | **0.6403** | 0.8772 | **0.3127** | 0.4326 | 0.6821 | **0.6690** | **-1.9%** |
-| **GB1_FireProtDB** | 236 | **0.6067** | 0.6862 | **0.2363** | 0.6252 | 0.6348 | **0.4400** | **-30.7%** |
+| Target | Algorithm | Exact Measured Coverage | Exact Measured Top-1 (Mean ± CI95) | Exact Archive Mean (±CI95) | Top-5% Hit Rate (q95) | Beat Best Single | Screen Pass | Paired Holm $p$ vs EVANTHEA ($d_z$) |
+|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **GFP** | `random` | 100.0% | 3.8420 ± 0.0600 | 3.6535 ± 0.0363 | **14.0%** | 0.0% | 100.0% | $p_{holm}=3.30e-01$ ($d_z=1.10$) |
+| **GFP** | `greedy` | 100.0% | 3.8920 ± 0.0768 | 3.5946 ± 0.1314 | **18.0%** | 0.0% | 100.0% | $p_{holm}=3.30e-01$ ($d_z=0.76$) |
+| **GFP** | `ga` | 100.0% | 3.8220 ± 0.0866 | 3.5667 ± 0.1130 | **10.0%** | 0.0% | 100.0% | $p_{holm}=3.30e-01$ ($d_z=1.12$) |
+| **GFP** | `nsga2` | 100.0% | 3.8386 ± 0.1119 | 3.5795 ± 0.1633 | **24.0%** | 0.0% | 100.0% | $p_{holm}=3.30e-01$ ($d_z=0.81$) |
+| **GFP** | `ppo` | 100.0% | 3.8306 ± 0.0892 | 3.5054 ± 0.1862 | **14.0%** | 0.0% | 100.0% | $p_{holm}=3.30e-01$ ($d_z=0.95$) |
+| **GFP** | `adaptive_closed_loop` | 100.0% | **3.9618 ± 0.0720** | **3.7104 ± 0.0242** | **38.0%** | 0.0% | 100.0% | **Reference** |
+| **GB1** | `random` | 100.0% | 1.5143 ± 0.1675 | 0.8673 ± 0.2207 | **28.0%** | 0.0% | 100.0% | $p_{holm}=2.50e-01$ ($d_z=1.24$) |
+| **GB1** | `greedy` | 100.0% | 1.7679 ± 0.1250 | 1.3851 ± 0.1565 | **82.0%** | 0.0% | 100.0% | $p_{holm}=1.00e+00$ ($d_z=-0.03$) |
+| **GB1** | `ga` | 100.0% | 1.9367 ± 0.2425 | 1.5074 ± 0.2278 | **82.0%** | 0.0% | 100.0% | $p_{holm}=1.00e+00$ ($d_z=-0.30$) |
+| **GB1** | `nsga2` | 100.0% | 1.9657 ± 0.3171 | 1.3268 ± 0.5745 | **70.0%** | 4.0% | 100.0% | $p_{holm}=1.00e+00$ ($d_z=0.08$) |
+| **GB1** | `ppo` | 100.0% | 1.7752 ± 0.2741 | 1.1813 ± 0.0537 | **48.0%** | 0.0% | 100.0% | $p_{holm}=1.00e+00$ ($d_z=0.60$) |
+| **GB1** | `adaptive_closed_loop` | 100.0% | **1.9637 ± 0.2418** | **1.3768 ± 0.2512** | **76.0%** | 4.0% | 100.0% | **Reference** |
+
+## 4. Experiment 9.1C — Closed-Loop Ablation: Substitution-Only vs. Genuine PLM Integration
+
+| Target | Surrogate Variant | Exact Measured Top-1 | Exact Archive Mean | Top-5% Hit Rate (q95) | Beat Best Single |
+|---|---|:---:|:---:|:---:|:---:|
+| **GFP** | `TabularBootstrapSurrogate(substitution_pos_ensemble+BLOSUM62)` | 3.9302 ± 0.0444 | 3.7753 ± 0.0228 | **56.0%** | 0.0% |
+| **GFP** | `PLMClosedLoopSurrogate(E2E_LoRA[facebook/esm2_t30_150M_UR50D]+ESM2_Conditional_LLR+Bootstrap)` | 3.9618 ± 0.0720 | 3.7104 ± 0.0242 | **38.0%** | 0.0% |
+| **GB1** | `TabularBootstrapSurrogate(substitution_pos_ensemble+BLOSUM62)` | 2.0641 ± 0.1056 | 1.5200 ± 0.0450 | **90.0%** | 0.0% |
+| **GB1** | `PLMClosedLoopSurrogate(E2E_LoRA[facebook/esm2_t30_150M_UR50D]+ESM2_Conditional_LLR+Bootstrap)` | 1.9637 ± 0.2418 | 1.3768 ± 0.2512 | **76.0%** | 4.0% |

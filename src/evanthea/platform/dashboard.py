@@ -207,7 +207,7 @@ def generate_research_platform_html(
   <div class="main-grid">
     <div class="panel">
       <h2>
-        <span>3D Experimental Crystal Template & Variant Structure Viewer</span>
+        <span>3D Experimental Crystal Template Geometric Screen (INFERRED)</span>
         <span id="pdb-badge" class="badge badge-ev">PDB</span>
       </h2>
       <div id="mol-viewer">
@@ -223,8 +223,8 @@ def generate_research_platform_html(
 
     <div class="panel">
       <h2>
-        <span>Multi-Seed Algorithm Benchmark & Generational Convergence</span>
-        <span class="badge badge-pass">5 Seeds · Matched Budget</span>
+        <span>Phase 9.1 Blind Multi-Mutant Benchmark (Exact-Match Ground Truth)</span>
+        <span class="badge badge-pass">5 Paired Seeds · Holm-Bonferroni · Budget=180</span>
       </h2>
       <canvas id="traj-canvas" class="chart"></canvas>
       <div style="margin-top:14px;overflow-x:auto;">
@@ -232,12 +232,12 @@ def generate_research_platform_html(
           <thead>
             <tr>
               <th>Algorithm</th>
-              <th>Oracle Top-1 (Mean ± 95% CI)</th>
-              <th>Oracle Top-10 (Mean ± 95% CI)</th>
-              <th>Hypervolume</th>
-              <th>Exploitation Gap</th>
-              <th>Top-5% Hit Rate</th>
-              <th>p-value</th>
+              <th>Measured Coverage</th>
+              <th>Exact Measured Top-1</th>
+              <th>Exact Archive Mean</th>
+              <th>Top-5% Hit Rate (q95)</th>
+              <th>Beat Best Single</th>
+              <th>Holm p-value</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -249,7 +249,7 @@ def generate_research_platform_html(
   <div class="main-grid">
     <div class="panel">
       <h2>
-        <span>Pareto Front & Surrogate vs. Experimental Oracle Calibration</span>
+        <span>Blind Multi-Mutant Naturalness vs. Exact Experimental Fitness</span>
         <span id="calib-badge" class="badge badge-ev">ECE</span>
       </h2>
       <canvas id="pareto-canvas" class="chart"></canvas>
@@ -257,8 +257,8 @@ def generate_research_platform_html(
 
     <div class="panel">
       <h2>
-        <span>Evolutionary Lineage Tree & Experiment Configurator</span>
-        <span class="badge badge-ev">Deterministic Replay Verified</span>
+        <span>Evolutionary Lineage Tree & Reproducible Replay / Checkpoint Recovery</span>
+        <span class="badge badge-ev">Deterministic & Interrupt-Resumable</span>
       </h2>
       <div id="lineage-view" class="seq-track" style="max-height:145px;margin-bottom:12px;"></div>
       <div style="font-size:0.82rem;color:var(--muted);margin-bottom:6px;">Reproducible CLI Experiment Command:</div>
@@ -268,8 +268,8 @@ def generate_research_platform_html(
 
   <div class="panel">
     <h2>
-      <span>Structurally Validated Candidate Archive & Epistemic Evidence Provenance</span>
-      <span class="badge badge-pass">Hardened Quality Gate (Mock Structures Rejected)</span>
+      <span>Frozen Candidate Archive & Independent Exact-Match Experimental Audit</span>
+      <span class="badge badge-pass">Hardened Template Screen (Mock Rejected · Unmeasured Preserved)</span>
     </h2>
     <div style="overflow-x:auto;">
       <table id="archive-table">
@@ -280,14 +280,14 @@ def generate_research_platform_html(
             <th>Mutations</th>
             <th>Gen</th>
             <th>Parents</th>
-            <th>Adj Fitness (±Unc)</th>
-            <th>PLM Log-Odds</th>
-            <th>True Oracle</th>
-            <th>Structural Verdict</th>
+            <th>Adj Pred (±σ)</th>
+            <th>ESM-2 LLR</th>
+            <th>Exp Status</th>
+            <th>Exact Measured Fitness</th>
+            <th>Screen Verdict</th>
             <th>Evidence Provenance</th>
-            <th>pLDDT</th>
-            <th>RMSD (Å)</th>
-            <th>Contact Pres.</th>
+            <th>pLDDT Proxy</th>
+            <th>Template RMSD (Å)</th>
           </tr>
         </thead>
         <tbody></tbody>
@@ -325,20 +325,29 @@ def generate_research_platform_html(
       render3DStructure(PLATFORM_DATA.targets[currentTargetKey]);
     }}
 
+    function fmtOpt(val, digits = 4) {{
+      return (val === null || val === undefined) ? 'UNMEASURED' : Number(val).toFixed(digits);
+    }}
+
     function renderTarget(tKey) {{
       const t = PLATFORM_DATA.targets[tKey];
       const rep = t.adaptive_report;
       const audit = t.calibration_audit;
-      document.getElementById('pdb-badge').textContent = `Experimental Template: ${{t.pdb_id}} (INFERRED)`;
+      document.getElementById('pdb-badge').textContent = `Template Geometric Screen: ${{t.pdb_id}} (INFERRED, non-fold)`;
       document.getElementById('calib-badge').textContent =
-        `Surrogate ρ = ${{audit.surrogate_test_spearman.toFixed(3)}} · ECE = ${{audit.expected_calibration_error.toFixed(3)}} · Exploitation -${{audit.exploitation_reduction_pct.toFixed(1)}}%`;
+        `Blind Multi ρ = ${{audit.blind_multi_spearman.toFixed(3)}} · Val Single ρ = ${{audit.val_single_spearman.toFixed(3)}} · ECE = ${{audit.expected_calibration_error.toFixed(3)}}`;
+
+      const bestMeasStr = rep.best_measured_experimental_fitness !== null && rep.best_measured_experimental_fitness !== undefined
+        ? rep.best_measured_experimental_fitness.toFixed(4) : 'UNMEASURED';
+      const meanMeasStr = rep.mean_measured_archive_experimental_fitness !== null && rep.mean_measured_archive_experimental_fitness !== undefined
+        ? rep.mean_measured_archive_experimental_fitness.toFixed(4) : 'N/A';
 
       const kpis = [
-        {{ label: 'Best Evolved Oracle Fitness', val: rep.best_experimental_oracle_fitness.toFixed(4), sub: `Top-10 Mean: ${{rep.mean_top10_experimental_oracle_fitness.toFixed(4)}}` }},
-        {{ label: 'Pareto Hypervolume', val: rep.final_hypervolume.toFixed(3), sub: `Generations: ${{rep.total_generations_executed}} (${{rep.stopping_reason}})` }},
-        {{ label: 'Structural Viability Pass Rate', val: `${{(rep.structural_pass_rate * 100).toFixed(1)}}%`, sub: `Ref PDB ${{t.pdb_id}} Quality Gate` }},
+        {{ label: 'Best Exact Measured (Blind Multi)', val: bestMeasStr, sub: `Archive Measured Mean: ${{meanMeasStr}} (${{rep.measured_candidates_count}}/${{rep.validated_candidate_archive.length}})` }},
+        {{ label: 'Pareto Hypervolume (Pred)', val: rep.final_hypervolume.toFixed(3), sub: `Generations: ${{rep.total_generations_executed}} (${{rep.stopping_reason}})` }},
+        {{ label: 'Template Screen Pass Rate', val: `${{(rep.structural_pass_rate * 100).toFixed(1)}}%`, sub: `PDB ${{t.pdb_id}} INFERRED Steric Screen` }},
         {{ label: 'Memory Redundancy Saved', val: `${{rep.memory_evaluations_saved}} evals`, sub: `Unique Budget: ${{rep.total_unique_evaluations}}` }},
-        {{ label: 'Exploitation Reduction', val: `-${{audit.exploitation_reduction_pct.toFixed(1)}}%`, sub: `Unc-Error ρ = ${{audit.uncertainty_error_spearman.toFixed(3)}}` }},
+        {{ label: 'Blind Multi-Mutant Surrogate ρ', val: audit.blind_multi_spearman.toFixed(3), sub: `r = ${{audit.blind_multi_pearson.toFixed(3)}} · Unc-Err ρ = ${{audit.uncertainty_error_spearman.toFixed(3)}}` }},
       ];
       document.getElementById('kpi-container').innerHTML = kpis.map(k => `
         <div class="kpi-card">
@@ -353,12 +362,12 @@ def generate_research_platform_html(
       algoTbody.innerHTML = t.benchmark_stats.map(s => `
         <tr style="${{s.algorithm === 'adaptive_closed_loop' ? 'background:rgba(52,211,153,0.12);font-weight:600;' : ''}}">
           <td><code>${{s.algorithm}}</code></td>
-          <td>${{s.top1_oracle_mean.toFixed(4)}} ± ${{s.top1_oracle_ci95.toFixed(4)}}</td>
-          <td>${{s.top10_oracle_mean.toFixed(4)}} ± ${{s.top10_oracle_ci95.toFixed(4)}}</td>
-          <td>${{s.hypervolume_mean.toFixed(3)}} ± ${{s.hypervolume_ci95.toFixed(3)}}</td>
-          <td>${{s.surrogate_exploitation_gap_mean.toFixed(4)}}</td>
-          <td>${{(s.retrospective_top5pct_hit_rate * 100).toFixed(1)}}%</td>
-          <td>${{s.algorithm === 'adaptive_closed_loop' ? 'Ref (d=0.0)' : `p=${{s.p_value_vs_adaptive.toExponential(2)}} (d=${{s.cohens_d_vs_adaptive.toFixed(2)}})`}}</td>
+          <td>${{(s.exact_measured_archive_fraction * 100).toFixed(1)}}%</td>
+          <td>${{s.measured_top1_mean !== null ? `${{s.measured_top1_mean.toFixed(4)}} ± ${{s.measured_top1_ci95.toFixed(4)}}` : 'UNMEASURED'}}</td>
+          <td>${{s.measured_archive_mean !== null ? `${{s.measured_archive_mean.toFixed(4)}} ± ${{s.measured_archive_ci95.toFixed(4)}}` : 'UNMEASURED'}}</td>
+          <td>${{(s.top5pct_measured_hit_rate * 100).toFixed(1)}}%</td>
+          <td>${{(s.beats_best_single_rate * 100).toFixed(1)}}%</td>
+          <td>${{s.algorithm === 'adaptive_closed_loop' ? 'Ref (dz=0.0)' : (s.p_value_holm_corrected === null || s.p_value_holm_corrected === undefined ? 'N/A (Unmeasured)' : `p_holm=${{s.p_value_holm_corrected.toExponential(2)}} (dz=${{s.paired_cohens_dz.toFixed(2)}})`)}}</td>
         </tr>
       `).join('');
 
@@ -373,25 +382,25 @@ def generate_research_platform_html(
           <td><code>${{c.parent_ids.join(', ') || 'WT'}}</code></td>
           <td><strong>${{c.uncertainty_adjusted_fitness.toFixed(4)}}</strong> (±${{c.epistemic_uncertainty.toFixed(3)}})</td>
           <td>${{c.plm_naturalness_score.toFixed(3)}}</td>
-          <td><strong>${{c.experimental_oracle_fitness.toFixed(4)}}</strong></td>
+          <td><span class="badge ${{c.experimental_measurement_status === 'MEASURED' ? 'badge-pass' : 'badge-unknown'}}">${{c.experimental_measurement_status}}</span></td>
+          <td><strong>${{fmtOpt(c.experimental_measured_fitness, 4)}}</strong></td>
           <td><span class="badge badge-${{c.structural_verdict}}">${{c.structural_verdict}}</span></td>
           <td>
-            <span class="badge badge-ev">Fit:${{c.evidence_tags.fitness_score}}</span>
-            <span class="badge badge-ev">PLM:${{c.evidence_tags.naturalness_score}}</span>
-            <span class="badge badge-ev">3D:${{c.structural_evidence_type}}</span>
+            <span class="badge badge-ev">Fit:${{c.evidence_tags.fitness_prediction || 'predicted'}}</span>
+            <span class="badge badge-ev">PLM:${{c.evidence_tags.naturalness_score || 'plm_derived'}}</span>
+            <span class="badge badge-ev">Exp:${{c.evidence_tags.experimental_ground_truth || 'unknown'}}</span>
           </td>
-          <td>${{c.mean_plddt ? c.mean_plddt.toFixed(1) : 'N/A'}}</td>
+          <td>${{c.mean_plddt !== null ? c.mean_plddt.toFixed(1) : 'N/A'}}</td>
           <td>${{c.rmsd_to_reference !== null ? c.rmsd_to_reference.toFixed(2) : 'N/A'}}</td>
-          <td>${{c.contact_preservation !== null ? (c.contact_preservation * 100).toFixed(1) + '%' : 'N/A'}}</td>
         </tr>
       `).join('');
 
       // Lineage & CLI
       document.getElementById('lineage-view').innerHTML = rep.validated_candidate_archive.slice(0, 8).map(c =>
-        `<div>Gen ${{c.generation_discovered}} · <strong>${{c.mutation_string}}</strong> ← Parents: [${{c.parent_ids.join(', ') || 'WT'}}] · AdjFit=${{c.uncertainty_adjusted_fitness.toFixed(4)}} · Oracle=${{c.experimental_oracle_fitness.toFixed(4)}}</div>`
+        `<div>Gen ${{c.generation_discovered}} · <strong>${{c.mutation_string}}</strong> ← Parents: [${{c.parent_ids.join(', ') || 'WT'}}] · AdjPred=${{c.uncertainty_adjusted_fitness.toFixed(4)}} · Measured=${{fmtOpt(c.experimental_measured_fitness, 4)}}</div>`
       ).join('');
       document.getElementById('cli-command').textContent =
-        `python scripts/run_phase8_9_10_complete.py --target ${{tKey}} --algorithm adaptive_closed_loop --budget ${{rep.config.max_evaluations}} --seed ${{rep.seed}}`;
+        `.\\\\.venv\\\\Scripts\\\\python.exe scripts/run_phase8_9_10_complete.py`;
 
       renderSequenceTrack(t);
       render3DStructure(t);
@@ -534,7 +543,7 @@ def generate_research_platform_html(
       if (arch.length === 0) return;
 
       const xs = arch.map(c => c.plm_naturalness_score);
-      const ys = arch.map(c => c.experimental_oracle_fitness);
+      const ys = arch.map(c => (c.experimental_measured_fitness !== null && c.experimental_measured_fitness !== undefined) ? c.experimental_measured_fitness : c.predicted_fitness);
       const minX = Math.min(...xs) - 0.2, maxX = Math.max(...xs) + 0.2;
       const minY = Math.min(...ys) - 0.1, maxY = Math.max(...ys) + 0.1;
       const padL = 48, padR = 20, padT = 24, padB = 32;
@@ -549,11 +558,13 @@ def generate_research_platform_html(
       ctx.stroke();
 
       arch.forEach((c, idx) => {{
+        const yVal = (c.experimental_measured_fitness !== null && c.experimental_measured_fitness !== undefined) ? c.experimental_measured_fitness : c.predicted_fitness;
+        const isMeas = c.experimental_measurement_status === 'MEASURED';
         const x = padL + ((c.plm_naturalness_score - minX) / Math.max(maxX - minX, 1e-5)) * w;
-        const y = padT + h - ((c.experimental_oracle_fitness - minY) / Math.max(maxY - minY, 1e-5)) * h;
+        const y = padT + h - ((yVal - minY) / Math.max(maxY - minY, 1e-5)) * h;
         ctx.beginPath();
         ctx.arc(x, y, idx === selectedCandidateIdx ? 7 : 5, 0, Math.PI * 2);
-        ctx.fillStyle = c.is_structurally_viable ? '#34d399' : '#f87171';
+        ctx.fillStyle = isMeas ? '#34d399' : '#fbbf24';
         ctx.fill();
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = idx === selectedCandidateIdx ? 2 : 0.8;
@@ -562,12 +573,12 @@ def generate_research_platform_html(
 
       ctx.fillStyle = '#93a4c3';
       ctx.font = '11px sans-serif';
-      ctx.fillText('X: PLM Evolutionary Naturalness (ΔLLR) | Y: True Experimental Oracle Fitness (Green = Structurally Viable)', padL, cvs.height - 10);
+      ctx.fillText('X: ESM-2 Naturalness (ΔLLR) | Y: Exact Measured Fitness (Green) / Pred if Unmeasured (Amber)', padL, cvs.height - 10);
     }}
 
     function exportCurrentArchiveCSV() {{
       const arch = PLATFORM_DATA.targets[currentTargetKey].adaptive_report.validated_candidate_archive;
-      const headers = ['rank','variant_id','mutation_string','generation_discovered','uncertainty_adjusted_fitness','epistemic_uncertainty','plm_naturalness_score','experimental_oracle_fitness','structural_verdict','structural_evidence_type','mean_plddt','rmsd_to_reference','contact_preservation'];
+      const headers = ['rank','variant_id','mutation_string','generation_discovered','uncertainty_adjusted_fitness','epistemic_uncertainty','plm_naturalness_score','experimental_measurement_status','experimental_measured_fitness','structural_verdict','structural_evidence_type','mean_plddt','rmsd_to_reference','contact_preservation'];
       const rows = arch.map(c => headers.map(h => JSON.stringify(c[h] ?? '')).join(','));
       const blob = new Blob([[headers.join(',')].concat(rows).join('\\n')], {{ type: 'text/csv' }});
       const a = document.createElement('a');

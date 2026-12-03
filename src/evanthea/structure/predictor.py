@@ -335,11 +335,13 @@ class ReferencePDBLoader:
 
 
 class ExperimentalTemplateStructurePredictor(StructurePredictor):
-    """Template-based 3D structure predictor grounded in real experimental RCSB PDB crystal structures.
+    """Template-based 3D geometric screening backend grounded in experimental RCSB PDB coordinates.
 
-    Threads candidate mutations onto experimental wild-type crystal coordinates (e.g., 1BTL, 1EMA, 1PGA),
-    modeling steric side-chain volume perturbations, proline helix-breaker distortions, and local B-factor
-    confidence shifts with `evidence_type=EvidenceType.INFERRED` and `is_mock=False`.
+    Threads candidate mutations onto experimental wild-type crystal coordinates (e.g., 1BTL, 1EMA, 1PGA)
+    via global sequence alignment, modeling steric side-chain volume perturbations, proline helix-breaker
+    distortions, and local B-factor confidence shifts with `evidence_type=EvidenceType.INFERRED` and
+    `is_mock=False`. Note: This is a template-based geometric screening layer, not a de novo mutant fold
+    predictor or an experimentally solved mutant structure.
     """
 
     def __init__(
@@ -386,11 +388,41 @@ class ExperimentalTemplateStructurePredictor(StructurePredictor):
 
         self.template_seq = "".join(r["aa"] for r in self.template_residues)
         self.wildtype_sequence = wildtype_sequence or self.template_seq
-        # Determine sequence alignment offset of crystal template within full wildtype sequence
-        self.template_offset = 0
-        if len(self.template_seq) >= 12 and self.template_seq[:12] in self.wildtype_sequence:
-            self.template_offset = self.wildtype_sequence.index(self.template_seq[:12])
+        # Align wildtype_sequence onto crystal template using exact pairwise global alignment
+        self.wt_to_template_idx: Dict[int, int] = self._align_wt_to_template(
+            self.wildtype_sequence, self.template_seq
+        )
+        self.template_offset = min(self.wt_to_template_idx.keys()) if self.wt_to_template_idx else 0
         self.canonical_reference_pdb = self._build_canonical_pdb(self.wildtype_sequence, variant_id=f"{pdb_id}_WT")[0]
+
+    @staticmethod
+    def _align_wt_to_template(wt_seq: str, tmpl_seq: str) -> Dict[int, int]:
+        """Builds a 0-indexed mapping from wildtype_sequence indices to template residue indices."""
+        if wt_seq == tmpl_seq:
+            return {i: i for i in range(len(wt_seq))}
+        try:
+            from Bio.Align import PairwiseAligner
+
+            aligner = PairwiseAligner()
+            aligner.mode = "global"
+            aligner.match_score = 3.0
+            aligner.mismatch_score = -1.0
+            aligner.open_gap_score = -5.0
+            aligner.extend_gap_score = -0.5
+            # Allow free terminal overhangs on the longer wildtype sequence
+            aligner.end_insertion_score = 0.0
+            aligner.end_deletion_score = 0.0
+            alignment = next(iter(aligner.align(wt_seq, tmpl_seq)))
+            wt_blocks, tmpl_blocks = alignment.aligned
+            mapping: Dict[int, int] = {}
+            for (ws, we), (ts, te) in zip(wt_blocks, tmpl_blocks):
+                for offset in range(min(we - ws, te - ts)):
+                    mapping[int(ws + offset)] = int(ts + offset)
+            return mapping
+        except Exception:
+            offset = wt_seq.find(tmpl_seq[: min(12, len(tmpl_seq))])
+            offset = max(0, offset)
+            return {offset + i: i for i in range(len(tmpl_seq)) if offset + i < len(wt_seq)}
 
     def _build_canonical_pdb(
         self,
@@ -403,13 +435,13 @@ class ExperimentalTemplateStructurePredictor(StructurePredictor):
         centroid = ca_all.mean(axis=0)
         median_radius = float(np.median(np.linalg.norm(ca_all - centroid, axis=1)))
 
-        # Map mutations relative to wildtype_sequence onto template residue indices
+        # Map mutations relative to wildtype_sequence onto aligned template residue indices
         wt_seq = self.wildtype_sequence
         mut_map: Dict[int, Tuple[str, str]] = {}
         if len(target_seq) == len(wt_seq):
             for seq_idx in range(len(wt_seq)):
-                if target_seq[seq_idx] != wt_seq[seq_idx]:
-                    t_idx = (seq_idx - self.template_offset) % n_tmpl
+                if target_seq[seq_idx] != wt_seq[seq_idx] and seq_idx in self.wt_to_template_idx:
+                    t_idx = self.wt_to_template_idx[seq_idx]
                     mut_map[t_idx] = (wt_seq[seq_idx], target_seq[seq_idx])
         else:
             for t_idx in range(min(n_tmpl, len(target_seq))):

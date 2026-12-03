@@ -45,6 +45,13 @@ DATASET_REGISTRY: Dict[str, Dict[str, str]] = {
         "uniprot_accession": "P04637",
         "fasta_url": "https://rest.uniprot.org/uniprotkb/P04637.fasta",
     },
+    "gb1": {
+        "name": "Immunoglobulin G-binding Protein G / GB1 (Olson et al. 2014)",
+        "csv_filename": "SPG1_STRSG_Olson_2014.csv",
+        "csv_url": f"{PROTEINGYM_HF_BASE}/SPG1_STRSG_Olson_2014.csv",
+        "uniprot_accession": "P06654",
+        "fasta_url": "https://rest.uniprot.org/uniprotkb/P06654.fasta",
+    },
 }
 
 FIREPROTDB_URL = "https://huggingface.co/datasets/hazemessam/fireprot_db/resolve/main/fireprotdb_results.csv"

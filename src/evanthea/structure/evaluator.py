@@ -25,12 +25,15 @@ from evanthea.structure.schema import (
 
 
 class StructuralValidator:
-    """Coordinates 3D structure prediction, biophysical metric computation, and hardened quality gate auditing.
+    """Coordinates 3D template-based geometric screening / structure prediction and hardened quality gates.
 
     Scientific Hardening Features:
       - `reject_mock_structures=True`: Prevents synthetic mock structures from being accepted as real evidence.
       - `require_reference_comparison=True`: Marks incomplete evaluations lacking reference RMSD/contacts as `UNKNOWN`
         (and `is_structurally_viable=False`) rather than silently passing.
+      - Note: When backed by `ExperimentalTemplateStructurePredictor`, results have `EvidenceType.INFERRED`
+        and serve as a crystal-template steric/contact geometric screening layer rather than an independent
+        de novo mutant fold prediction or experimentally solved mutant structure.
     """
 
     def __init__(
