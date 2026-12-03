@@ -6,7 +6,7 @@ An Adaptive, Closed-Loop Framework for Protein Sequence Optimization Using Prote
 [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/downloads/release/python-3119/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.5+-ee4c2c.svg)](https://pytorch.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: 186 Passed](https://img.shields.io/badge/Tests-186%20Passed-brightgreen.svg)](tests/)
+[![Tests: 197 Passed](https://img.shields.io/badge/Tests-197%20Passed-brightgreen.svg)](tests/)
 
 ---
 
@@ -77,7 +77,7 @@ EVANTHEA formulates protein sequence design as a verifiable, closed-loop evoluti
 
 ## Core Modules & Implementation Reality
 
-Unlike conceptual frameworks that rely on placeholder marketing claims, EVANTHEA's codebase is fully implemented, strictly verified across 186 unit and integration tests, and benchmarked on real experimental datasets:
+Unlike conceptual frameworks that rely on placeholder marketing claims, EVANTHEA's codebase is fully implemented, strictly verified across 197 unit and integration tests, and benchmarked on real experimental datasets:
 
 ### 1. Data Ingestion & Sequence Intelligence (Phase 1)
 - **Rigid Amino Acid Validation**: Strict checks for canonical 20 amino acids, case normalization, and coordinate conversion (0-indexed internal representations vs 1-indexed biological coordinates).
@@ -431,63 +431,27 @@ To establish generalization boundaries across both **functional deep mutational 
 
 ---
 
-### Phase 9.1 — Locked Blind Multi-Mutant Experimental Discovery Verification
+### Phase 9.2 — 20-Seed Paired Blind Discovery Verification
 
-[`src/evanthea/verification.py`](src/evanthea/verification.py) and [`scripts/run_phase8_9_10_complete.py`](scripts/run_phase8_9_10_complete.py) evaluate blind multi-mutant discovery with zero pseudo-oracle leakage across **6 optimization algorithms** (`random`, `greedy`, `ga`, `nsga2`, `ppo`, and `adaptive_closed_loop`) over **5 paired random seeds** (`42, 101, 202, 303, 404`) at a strictly matched budget of **$N_{\text{eval}} = 180$** unique evaluations:
-- **Locked Single-vs-Multi Partitioning**: Surrogates train strictly on WT + single mutants (`order <= 1`: `919 train / 162 val` on GFP; `888 train / 157 val` on GB1). **100% of measured doubles, triples, and higher-order mutants** (`49,946` GFP multi-mutants; `535,917` GB1 doubles from Olson et al. 2014) are withheld during training and search.
-- **Frozen Archive Independent Exact-Match Evaluation (`ExactMatchExperimentalEvaluator`)**: Candidate archives are frozen prior to experimental lookup. Unmeasured sequences remain explicitly `UNMEASURED` (`None`). Exact Top-5% thresholds use exact `np.quantile(..., 0.95)`, paired seed-level comparisons (`ttest_rel`, paired Cohen's $d_z$), and **Holm-Bonferroni** family-wise error correction.
-
-#### 1. Out-of-Distribution Generalization (`WT + Single Mutants` $\to$ Blind Multi-Mutants $k \ge 2$)
-
-| Target | Surrogate Backend | Val Single $\rho$ | Blind Multi Tested ($k \ge 2$) | Blind Multi Spearman ($\rho$) | Blind Multi Pearson ($r$) | Uncertainty–Error $\rho$ | ECE |
-|---|---|:---:|:---:|:---:|:---:|:---:|:---:|
-| **GFP** | `TabularBootstrapSurrogate` | 0.4146 | 1,200 | **0.7384** | 0.7150 | 0.5595 | 0.5592 |
-| **GFP** | `PLMClosedLoopSurrogate` (`ESM2-150M LoRA`) | **0.5004** | 1,200 | 0.7204 | 0.6968 | **0.5780** | 0.5873 |
-| **GB1** | `TabularBootstrapSurrogate` | 0.7400 | 1,200 | **0.9111** | 0.8661 | 0.3767 | 0.2649 |
-| **GB1** | `PLMClosedLoopSurrogate` (`ESM2-150M LoRA`) | **0.8432** | 1,200 | 0.9087 | 0.8532 | **0.4954** | **0.2261** |
-
-#### 2. Experiment 9.1A — Open-Ended De Novo Blind Discovery $\to$ Exact-Match Audit (`PLMClosedLoopSurrogate`)
-
-| Target | Algorithm | Exact Measured Coverage | Exact Measured Top-1 (Mean ± 95% CI) | Exact Archive Mean (±95% CI) | Top-5% Hit Rate ($q_{95}$) | Beat Best Single | Screen Pass | Paired Holm $p$ vs. EVANTHEA ($d_z$) |
-|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **GFP** | `random` | 2.0% | 3.7336 ± 0.0000 | 3.7336 ± 0.0000 | 0.0% | 0.0% | 100.0% | N/A (Unmeasured) |
-| **GFP** | `greedy` / `ga` / `nsga2` / `ppo` / `adaptive_closed_loop` | 0.0% | UNMEASURED | UNMEASURED | 0.0% | 0.0% | 100.0% | N/A (Unmeasured) |
-| **GB1** | `random` | 36.0% | 1.6092 ± 0.0941 | 1.2861 ± 0.1255 | 28.0% | 0.0% | 100.0% | $p_{\text{holm}} = 0.588$ ($d_z = 0.45$) |
-| **GB1** | `greedy` | 54.0% | 1.8042 ± 0.2218 | **1.5330 ± 0.2314** | 50.0% | 0.0% | 100.0% | $p_{\text{holm}} = 0.588$ ($d_z = -0.64$) |
-| **GB1** | `ga` | 76.0% | 2.0217 ± 0.1365 | 1.4903 ± 0.1750 | **62.0%** | 4.0% | 100.0% | $p_{\text{holm}} = 0.588$ ($d_z = -0.80$) |
-| **GB1** | `nsga2` | 74.0% | 1.8345 ± 0.2104 | 1.2426 ± 0.1019 | 50.0% | 0.0% | 100.0% | $p_{\text{holm}} = 0.176$ ($d_z = 1.40$) |
-| **GB1** | `ppo` | 70.0% | 1.7207 ± 0.1896 | 1.0155 ± 0.3923 | 32.0% | 0.0% | 100.0% | $p_{\text{holm}} = 0.588$ ($d_z = 0.72$) |
-| **GB1** | **`adaptive_closed_loop`** | **100.0%** | **2.1653 ± 0.0000** | 1.3749 ± 0.0937 | 50.0% | **10.0%** | 100.0% | **Reference** |
-
-#### 3. Experiment 9.1B & 9.1C — Blind Multi-Mutant Library Screening (100% Exact Measured) & PLM Ablation
-
-| Experiment & Target | Algorithm / Surrogate Variant | Exact Measured Top-1 (Mean ± 95% CI) | Exact Archive Mean (±95% CI) | Top-5% Hit Rate ($q_{95}$) | Beat Best Single | Paired Holm $p$ vs. EVANTHEA ($d_z$) |
-|---|---|:---:|:---:|:---:|:---:|:---:|
-| **9.1B GFP** | `random` (`PLMClosedLoopSurrogate`) | 3.8420 ± 0.0600 | 3.6535 ± 0.0363 | 14.0% | 0.0% | $p_{\text{holm}} = 0.330$ ($d_z = 1.10$) |
-| **9.1B GFP** | `greedy` (`PLMClosedLoopSurrogate`) | 3.8920 ± 0.0768 | 3.5946 ± 0.1314 | 18.0% | 0.0% | $p_{\text{holm}} = 0.330$ ($d_z = 0.76$) |
-| **9.1B GFP** | `ga` (`PLMClosedLoopSurrogate`) | 3.8220 ± 0.0866 | 3.5667 ± 0.1130 | 10.0% | 0.0% | $p_{\text{holm}} = 0.330$ ($d_z = 1.12$) |
-| **9.1B GFP** | `nsga2` (`PLMClosedLoopSurrogate`) | 3.8386 ± 0.1119 | 3.5795 ± 0.1633 | 24.0% | 0.0% | $p_{\text{holm}} = 0.330$ ($d_z = 0.81$) |
-| **9.1B GFP** | `ppo` (`PLMClosedLoopSurrogate`) | 3.8306 ± 0.0892 | 3.5054 ± 0.1862 | 14.0% | 0.0% | $p_{\text{holm}} = 0.330$ ($d_z = 0.95$) |
-| **9.1B GFP** | **`adaptive_closed_loop` (`PLMClosedLoop`)** | **3.9618 ± 0.0720** | **3.7104 ± 0.0242** | **38.0%** | 0.0% | **Reference** |
-| **9.1B GB1** | `random` / `greedy` / `ga` / `nsga2` / `ppo` | 1.5143 – 1.9657 | 0.8673 – **1.5074** | 28.0% – **82.0%** | 0.0% – 4.0% | $p_{\text{holm}} \ge 0.250$ |
-| **9.1B GB1** | **`adaptive_closed_loop` (`PLMClosedLoop`)** | 1.9637 ± 0.2418 | 1.3768 ± 0.2512 | 76.0% | **4.0%** | **Reference** |
-| **9.1C Ablation (GFP)** | `TabularBootstrapSurrogate` vs. `PLMClosedLoop` | 3.9302 vs. **3.9618** | **3.7753** vs. 3.7104 | **56.0%** vs. 38.0% | 0.0% | Single-mutant Low-$N$ boundary |
-| **9.1C Ablation (GB1)** | `TabularBootstrapSurrogate` vs. `PLMClosedLoop` | **2.0641** vs. 1.9637 | **1.5200** vs. 1.3768 | **90.0%** vs. 76.0% | 0.0% vs. **4.0%** | Single-mutant Low-$N$ boundary |
-
-#### 4. Honest Scientific Conclusions & Scope Boundaries
-- **Blind De Novo Coverage vs. DMS Sparsity (Exp 9.1A)**: On GFP ($9.76\times 10^6$ possible 2-mutants, only 12,734 assayed = 0.13%), unconstrained de novo search proposes unassayed variants that remain strictly `UNMEASURED` (`0/50`). On GB1 (`535,917` assayed doubles covering 99.7% of pairwise mutations), `adaptive_closed_loop` discovers **100.0% exact measured double mutants**, achieves the **highest exact measured Top-1 (`2.1653`, exceeding the best single mutant `2.1612` in 10.0% of archives)**, and maintains $2.5\times$ tighter seed-to-seed variance than greedy/GA baselines.
-- **Statistical Conservatism Under Low-$N$ Single-Mutant Training (Exp 9.1B & 9.1C)**: While `adaptive_closed_loop` reaches the highest archive mean (`3.7104 ± 0.0242`) and Top-5% hit rate (`38.0%`) on the GFP blind multi-mutant pool (`49,946` variants), paired Holm-corrected comparisons across $N_{\text{seeds}}=5$ do not establish statistical superiority ($p_{\text{holm}} \ge 0.176$) at $N_{\text{eval}}=180$. Furthermore, consistent with EVANTHEA's Phase 2 scaling law ($N^* \approx 2,000–2,500$), fine-tuning a 150M-parameter transformer strictly on $<1,000$ single mutants (`val single` $\rho$ improves $+0.086$ to $+0.103$ and ECE/Unc–Err improves) still exhibits higher multi-mutant point error than empirical single-site tables, allowing `TabularBootstrapSurrogate` to achieve higher Top-5% mean enrichment in Low-$N$ pool screening (`56%–90%`).
+[`src/evanthea/verification.py`](src/evanthea/verification.py) and [`scripts/run_phase8_9_10_complete.py`](scripts/run_phase8_9_10_complete.py) evaluate blind multi-mutant discovery with zero search-time oracle access across **6 optimization algorithms** (`random`, `greedy`, `ga`, `nsga2`, `ppo`, `adaptive_closed_loop`) over **20 paired random seeds** (`42..365`) at a matched budget of $N_{\text{eval}} = 180$:
+- **Exhaustive Dataset Integrity & Replicate Grouping**: On `GFP_AEQVI_Sarkisyan_2016`, `51,714` rows were scanned and **`687` WT reference-residue mismatches were explicitly excluded** (`51,027` valid records: `1,081` singles / `49,946` multis). On `SPG1_STRSG_Olson_2014`, all `536,962` records passed (`0` mismatches: `1,045` singles / `535,917` multis).
+- **Target-Dependent Performance & Negative PLM Ablation**: On `GFP` blind-library screening (`9.2B`), `adaptive_closed_loop` achieves the highest archive mean (`3.7030`) and Top-5% hit rate (`32.5%`); on `GB1`, it trails `greedy` (`1.5253`; `81.0%`), `ga` (`1.5189`; `85.0%`), and `nsga2` (`1.5044`; `82.5%`) at `1.3377` (`72.5%`). In `9.2C`, `TabularBootstrapSurrogate` outperforms `PLMClosedLoopSurrogate` on both targets (`GFP`: `3.7420` vs `3.7030`; `GB1`: `1.4579` vs `1.3377`). Full tables and caveats live in [`reports/phase9_2/scientific_verification_report.md`](reports/phase9_2/scientific_verification_report.md).
 
 ---
 
-### Phase 10 — Interactive Scientific Research Platform
+### Phase 9.3 — Optional Prospective Validation & Blinding Harness
 
-[`src/evanthea/platform/dashboard.py`](src/evanthea/platform/dashboard.py) compiles experimental crystal templates, search-time trajectories, exact-match blind evaluations (`MEASURED` vs `UNMEASURED`), paired Holm-Bonferroni statistics, phylogenetic lineages, and evidence tags into [`reports/phase10/evanthea_research_platform.html`](reports/phase10/evanthea_research_platform.html).
+[`src/evanthea/prospective.py`](src/evanthea/prospective.py) and [`scripts/run_phase9_3_prospective.py`](scripts/run_phase9_3_prospective.py) provide an optional cryptographic freeze, algorithm-agnostic 96-well blinding/unblinding harness, three-endpoint evaluation (`prospective_validation`, `experimental_improvement`, `external_generalization`), and Round-2 dataset versioning ([`reports/phase9_3/protocol/phase9_3_protocol.md`](reports/phase9_3/protocol/phase9_3_protocol.md)). Physical wet-lab execution is not a prerequisite for EVANTHEA's computational milestones.
 
-*Reproduce Phases 8, 9.1, and 10 end-to-end with:*
-```powershell
-.\.venv\Scripts\python.exe scripts/run_phase8_9_10_complete.py
-```
+---
+
+### Phase 10 — External Computational Generalization (`YAP1_HUMAN_Araya_2012`) & Workbench
+
+[`src/evanthea/benchmark/external.py`](src/evanthea/benchmark/external.py), [`src/evanthea/benchmark/external_runner.py`](src/evanthea/benchmark/external_runner.py), and [`scripts/run_phase10_external.py`](scripts/run_phase10_external.py) evaluate zero-tuning computational generalization to the untouched **YAP1 WW domain** (`P46937`, `10,075` rows: `362` singles / `9,713` doubles, `0` WT mismatches, `0` exact overlap and unrelated fold to prior targets):
+- **Frozen Surrogates (`order=1 -> order=2`)**: On `1,500` matched blind doubles, `PLMClosedLoopSurrogate` achieves $\rho = 0.6676$ (`RMSE = 0.6728`, `NDCG@100 = 0.6696`), outperforming `TabularBootstrapSurrogate` ($\rho = 0.6562$), `Ridge(esm2_emb_diff)` ($\rho = 0.5934$), and `ESM2ZeroShotMasked` ($\rho = 0.4799$). Across all `9,713` blind doubles, `AdditiveSingleMutant` ($\rho = 0.6515$) and `TabularBootstrapSurrogate` ($\rho = 0.6476$) remain competitive.
+- **External Search (`N_eval = 180`, 10 paired seeds)**: In `blind_library_screening`, `adaptive_closed_loop` (`enable_memory=True`) reaches archive means of `3.2798 ± 0.1164` (`TabularBootstrap`, beating all 6 baselines at $p_{\text{holm}} \le 0.041$) and `3.3649 ± 0.0728` (`PLMClosedLoop`), outperforming its memory-free ablation (`2.5840` / `2.7526`), while exposing negative findings for `ppo`, cache-only `memory_nsga2`, weak YAP1 uncertainty calibration ($\rho_{\text{unc}} \approx 0.17$), and unconstrained de novo early convergence (`34.2` evals). Full report: [`reports/phase10/external_generalization_report.md`](reports/phase10/external_generalization_report.md).
+
+Interactive HTML workbench: [`src/evanthea/platform/dashboard.py`](src/evanthea/platform/dashboard.py) $\to$ [`reports/phase10/evanthea_research_platform.html`](reports/phase10/evanthea_research_platform.html).
 
 ---
 
@@ -545,9 +509,9 @@ from evanthea.predictors.surrogate import RidgeFitnessPredictor
 ```
 
 ### 4. Run the Full Test Suite
-Executes all 186 unit and integration tests across all phases:
+Executes all 197 unit and integration tests across all phases:
 ```powershell
-.\.venv\Scripts\pytest.exe
+.\.venv\Scripts\python.exe -m pytest tests/ -q
 ```
 
 ---
@@ -558,10 +522,11 @@ Executes all 186 unit and integration tests across all phases:
 |---|---|
 | **Reinforcement Learning** | ✅ **Implemented**: Native PyTorch Actor-Critic PPO (`src/evanthea/rl/ppo.py`, `environment.py`, `agent.py`) with GAE and action masking. No Ray dependency. |
 | **Vector Similarity Index** | ✅ **Implemented**: Pure NumPy exact vector similarity index (`src/evanthea/memory/vector_index.py`) with 100% exact Cosine & $L_2$ recall. Optional drop-in FAISS wrapper. |
-| **Template Geometric Screening** | ✅ **Implemented & Scoped (Phase 7)**: Modular pipeline (`src/evanthea/structure/`) computing vectorized Kabsch RMSD, C$\beta$ contacts, steric clashes, and SASA over `Bio.Align` crystal-template threading (`1EMA`, `1PGA`, `1BTL`, `EvidenceType.INFERRED`). Production guards (`reject_mock_structures=True`, `require_reference_comparison=True`, `allow_mock_fallback=False`) reject mock structures and report incomplete evaluations as `UNKNOWN`. Explicitly framed as a geometric template screen, not de novo mutant fold prediction. |
-| **Unified Closed-Loop Engine** | ✅ **Implemented (Phase 8)**: `EvolutionOrchestrator` (`src/evanthea/orchestrator.py`) + `PLMClosedLoopSurrogate` (`src/evanthea/predictors/closed_loop_plm.py`) connecting E2E ESM-2 LoRA, live ESM-2 conditional log-odds, adaptive UCB hotspot learning, full Markov-state checkpoint recovery equivalence, deterministic replay, and zero search-time pseudo-oracle. |
-| **Blind Discovery Verification** | ✅ **Implemented (Phase 9.1)**: Locked mutation-order partitioning (`WT + singles -> withheld >=2`), `ExactMatchExperimentalEvaluator` (`UNMEASURED` preserved), exact $q_{95}$ Top-5% threshold, paired seed-level statistics with Holm-Bonferroni correction across GFP (`49,946` multi-mutants) and GB1 (`535,917` doubles) (`reports/phase9/scientific_verification_report.md`). |
-| **Interactive Research Platform** | ✅ **Implemented (Phase 10)**: Self-contained HTML5/JS + 3Dmol.js interactive scientific research platform (`src/evanthea/platform/dashboard.py`, `reports/phase10/evanthea_research_platform.html`) with 3D crystal viewer, sequence hotspot explorer, exact-match/unmeasured provenance archive, and CSV/JSON export. |
+| **Template Geometric Screening** | ✅ **Implemented & Scoped (Phase 7–9.2)**: Modular pipeline (`src/evanthea/structure/`) computing vectorized Kabsch RMSD, C$\beta$ contacts, steric clashes, and SASA over `Bio.Align` crystal-template threading (`1EMA`, `1PGA`, `1BTL`, `EvidenceType.INFERRED`). Reports `mean_plddt=None` / `ptm_score=None` and `backbone_N_CA_C_O_plus_CB_only` scope warnings without pseudo-pLDDT. |
+| **Unified Closed-Loop Engine** | ✅ **Implemented (Phase 8)**: `EvolutionOrchestrator` (`src/evanthea/orchestrator.py`) + `PLMClosedLoopSurrogate` (`src/evanthea/predictors/closed_loop_plm.py`) connecting E2E ESM-2 LoRA, true masked-marginal/conditional ESM-2 log-odds, adaptive UCB hotspot learning, memory-free ablation (`enable_memory=False`), checkpoint recovery equivalence, and zero search-time pseudo-oracle. |
+| **Blind Discovery Verification** | ✅ **Implemented (Phase 9.2)**: Replicate-grouped order partitioning (`WT + singles -> withheld >=2`), `ExactMatchExperimentalEvaluator` (`UNMEASURED` preserved), 20 paired seeds with Holm-Bonferroni correction across GFP and GB1 (`reports/phase9_2/scientific_verification_report.md`). |
+| **Prospective Validation Harness** | ✅ **Implemented (Phase 9.3)**: Optional freeze/blinding/unblinding and Round-2 versioning pipeline (`src/evanthea/prospective.py`, `reports/phase9_3/`). |
+| **External Generalization** | ✅ **Implemented (Phase 10)**: Zero-tuning qualification, 8-check leakage audit, frozen baselines, and 10-seed search evaluation on untouched `YAP1_HUMAN_Araya_2012` (`src/evanthea/benchmark/external.py`, `external_runner.py`, `reports/phase10/external_generalization_report.md`). |
 
 ---
 
@@ -591,11 +556,16 @@ EVANTHEA/
 │       ├── memory/           # SQLite store, exact NumPy vector index, elitism injectors
 │       ├── rl/               # PyTorch Actor-Critic PPO, ProteinDesignEnv MDP, rewards
 │       ├── structure/        # Kabsch RMSD, contact maps, clash filters, SASA, quality gates
-│       └── evaluation/       # Benchmark metrics, Pareto hypervolume, rank correlations
+│       ├── evaluation/       # Benchmark metrics, Pareto hypervolume, rank correlations
+│       ├── benchmark/        # External target qualification, leakage audit, and runners
+│       ├── prospective.py    # Phase 9.3 freeze, blinding, unblinding, and Round-2 loop
+│       ├── verification.py   # Exact-match evaluator and multi-seed Holm statistics
+│       ├── orchestrator.py   # Unified closed-loop evolution orchestrator
+│       └── platform/         # Self-contained HTML research workbench generator
 ├── tests/
 │   ├── fixtures/             # Verified test fixtures (GFP, TEM-1)
 │   ├── integration/          # End-to-end multi-phase pipeline tests (6 suites)
-│   └── unit/                 # Exhaustive unit test coverage (162 tests)
+│   └── unit/                 # Exhaustive unit test coverage (191 unit tests; 197 total)
 └── pyproject.toml            # Project configuration and dependency specifications
 ```
 

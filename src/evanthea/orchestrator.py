@@ -81,6 +81,7 @@ class OrchestratorConfig:
     convergence_min_delta: float = 1e-4
     top_k_structural_validation: int = 15
     strict_structural_hardening: bool = True
+    enable_memory: bool = True
     seed: int = 42
 
 
@@ -497,17 +498,18 @@ class EvolutionOrchestrator:
             seed=self.config.seed,
         )
 
-        # Seed UCB priors from observed single-mutant training substitutions (or PLM zero-shot logits on WT)
-        obs_subs = getattr(
-            getattr(self.surrogate, "tabular", self.surrogate),
-            "observed_substitutions",
-            {},
-        )
-        for (pos, mut_aa), gain in obs_subs.items():
-            if pos in self.adaptive_operator.pos_rewards:
-                norm_g = gain / max(self.surrogate.score_std, 1e-4)
-                self.adaptive_operator.pos_rewards[pos].append(0.35 * norm_g)
-                self.adaptive_operator.sub_rewards.setdefault((pos, mut_aa), []).append(0.35 * norm_g)
+        # Seed UCB priors from observed single-mutant training substitutions (only when memory is enabled)
+        if self.config.enable_memory:
+            obs_subs = getattr(
+                getattr(self.surrogate, "tabular", self.surrogate),
+                "observed_substitutions",
+                {},
+            )
+            for (pos, mut_aa), gain in obs_subs.items():
+                if pos in self.adaptive_operator.pos_rewards:
+                    norm_g = gain / max(self.surrogate.score_std, 1e-4)
+                    self.adaptive_operator.pos_rewards[pos].append(0.35 * norm_g)
+                    self.adaptive_operator.sub_rewards.setdefault((pos, mut_aa), []).append(0.35 * norm_g)
 
         self.unique_evaluations: int = 0
         self.evaluated_cache: Dict[str, Dict[str, float]] = {}
@@ -533,12 +535,12 @@ class EvolutionOrchestrator:
             if ind.is_evaluated:
                 continue
             seq_hash = ind.sequence_hash
-            if seq_hash in self.evaluated_cache:
+            if self.config.enable_memory and seq_hash in self.evaluated_cache:
                 ind.objectives = dict(self.evaluated_cache[seq_hash])
                 self.memory.stats.cache_hits += 1
                 self.memory.stats.evaluations_saved += 1
                 continue
-            if seq_hash in seen_in_batch:
+            if self.config.enable_memory and seq_hash in seen_in_batch:
                 to_eval.append(ind)  # resolved in second pass after first unique eval
                 continue
             seen_in_batch[seq_hash] = ind
@@ -549,7 +551,7 @@ class EvolutionOrchestrator:
         unique_hashes: set[str] = set()
         for ind in to_eval:
             sh = ind.sequence_hash
-            if sh in unique_hashes:
+            if self.config.enable_memory and sh in unique_hashes:
                 continue
             if self.unique_evaluations + len(unique_to_run) < self.config.max_evaluations:
                 unique_to_run.append(ind)
@@ -580,18 +582,19 @@ class EvolutionOrchestrator:
                 }
                 sh = ind.sequence_hash
                 ind.objectives = obj_dict
-                self.evaluated_cache[sh] = dict(obj_dict)
                 self.all_discovered_individuals[sh] = ind
                 self.unique_evaluations += 1
-                self.memory.register_candidate(ind)
-                self.lineage_tracker.record_individual(ind)
+                if self.config.enable_memory:
+                    self.evaluated_cache[sh] = dict(obj_dict)
+                    self.memory.register_candidate(ind)
+                    self.lineage_tracker.record_individual(ind)
 
         # Hydrate duplicates within the same batch or overflow budget gracefully
         for ind in to_eval:
             if ind.is_evaluated:
                 continue
             sh = ind.sequence_hash
-            if sh in self.evaluated_cache:
+            if self.config.enable_memory and sh in self.evaluated_cache:
                 ind.objectives = dict(self.evaluated_cache[sh])
                 self.memory.stats.cache_hits += 1
                 self.memory.stats.evaluations_saved += 1
@@ -1109,7 +1112,7 @@ class EvolutionOrchestrator:
 
                 self._evaluate_individuals_batch(offspring, penalize_uncertainty=penalize_unc)
 
-                if algo == "adaptive_closed_loop" and offspring:
+                if self.config.enable_memory and algo == "adaptive_closed_loop" and offspring:
                     self.adaptive_operator.update_from_evaluated_individuals(
                         offspring,
                         baseline_fitness=self.surrogate.wt_baseline,
