@@ -1,0 +1,7 @@
+{
+  "total_unique_uniprot_ids": 228,
+  "validated_reference_proteins": 228,
+  "missing_sequence_uniprot_ids": [],
+  "conflicting_sequence_uniprot_ids": [],
+  "invalid_sequence_uniprot_ids": []
+}

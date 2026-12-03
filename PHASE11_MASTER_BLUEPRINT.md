@@ -264,17 +264,17 @@ As of `ac53fad`, `reports/` totals **43.2 MB** across **190 files** (`reports/ph
 
 ## 9. Definition of Done (All 14 Gates Required)
 
-- [ ] All five benchmark families (`GFP`, `GB1`, `YAP1`, `TEM-1`, `FireProtDB`) have explicit, schema-validated registry metadata.
-- [ ] `FireProtDB` produces separate $\Delta\Delta G$ and $\Delta T_m$ qualification reports (`source_audit.json`, `sequence_mapping_audit.json`, `ddg_qualification.json`, `dtm_qualification.json`, `qualified_targets.csv`, `excluded_records.csv`).
-- [ ] Raw scores and biological measurement semantics remain immutable across adapters and runners.
-- [ ] All adapters pass reference-residue, coordinate, and canonical sequence validation.
-- [ ] Replicates and duplicate variants are grouped prior to splitting; conflicting stability records are flagged.
-- [ ] Every split emits a reproducible, SHA-256-verified `BenchmarkSplitManifest`; `YAP1` is locked as `FROZEN_BENCHMARK_REFERENCE` (not misrepresented as untouched).
-- [ ] Every model declares supported protocols and emits explicit `UNSUPPORTED` records where incompatible.
-- [ ] Every model metric table reports prediction coverage (`n_valid / n_total`), regression, ranking, uncertainty calibration/PI coverage, and compute cost.
-- [ ] All search algorithms execute under matched `N_eval` budgets and paired seed schedules.
-- [ ] `blind_library_screening` and `unconstrained_de_novo` remain strictly separate endpoints and tables.
-- [ ] Cross-target synthesis quantifies heterogeneity and tests PLM vs. tabular transfer without pooling raw scores across assays.
-- [ ] Negative results (including weak uncertainty calibration or model/target failures) and unsupported configurations are preserved verbatim.
-- [ ] All existing (`197`) and newly added Phase 11 unit/integration tests pass without warning suppression.
-- [ ] Artifact-retention policy keeps heavy per-seed run archives out of Git while enabling full reproduction from committed manifests and scripts.
+- [x] All five benchmark families (`GFP`, `GB1`, `YAP1`, `TEM-1`, `FireProtDB`) have explicit, schema-validated registry metadata.
+- [x] `FireProtDB` produces separate $\Delta\Delta G$ and $\Delta T_m$ qualification reports (`source_audit.json`, `sequence_mapping_audit.json`, `ddg_qualification.json`, `dtm_qualification.json`, `qualified_targets.csv`, `excluded_records.csv`).
+- [x] Raw scores and biological measurement semantics remain immutable across adapters and runners.
+- [x] All adapters pass reference-residue, coordinate, and canonical sequence validation.
+- [x] Replicates and duplicate variants are grouped prior to splitting; conflicting stability records are flagged.
+- [x] Every split emits a reproducible, SHA-256-verified `BenchmarkSplitManifest`; `YAP1` is locked as `FROZEN_BENCHMARK_REFERENCE` (not misrepresented as untouched).
+- [x] Every model declares supported protocols and emits explicit `UNSUPPORTED` records where incompatible.
+- [x] Every model metric table reports prediction coverage (`n_valid / n_total`), regression, ranking, uncertainty calibration/PI coverage, and compute cost.
+- [x] All search algorithms execute under matched `N_eval` budgets and paired seed schedules.
+- [x] `blind_library_screening` and `unconstrained_de_novo` remain strictly separate endpoints and tables.
+- [x] Cross-target synthesis quantifies heterogeneity and tests PLM vs. tabular transfer without pooling raw scores across assays.
+- [x] Negative results (including weak uncertainty calibration or model/target failures) and unsupported configurations are preserved verbatim.
+- [x] All existing and newly added Phase 11 unit/integration tests (`211 passed`) pass without warning suppression.
+- [x] Artifact-retention policy keeps heavy per-seed run archives out of Git while enabling full reproduction from committed manifests and scripts.

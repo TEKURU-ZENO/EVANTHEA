@@ -1,0 +1,188 @@
+{
+  "checksum_reports": [
+    {
+      "dataset_id": "GFP_AEQVI_Sarkisyan_2016",
+      "source_family": "proteingym",
+      "benchmark_role": "established_dms",
+      "status": "ACTIVE",
+      "raw_csv_sha256_verified": true,
+      "fasta_sha256_verified": true,
+      "csv_columns_verified": true
+    },
+    {
+      "dataset_id": "SPG1_STRSG_Olson_2014",
+      "source_family": "proteingym",
+      "benchmark_role": "combinatorial_dms",
+      "status": "ACTIVE",
+      "raw_csv_sha256_verified": true,
+      "fasta_sha256_verified": true,
+      "csv_columns_verified": true
+    },
+    {
+      "dataset_id": "YAP1_HUMAN_Araya_2012",
+      "source_family": "proteingym",
+      "benchmark_role": "frozen_phase10_reference",
+      "status": "FROZEN_BENCHMARK_REFERENCE",
+      "raw_csv_sha256_verified": true,
+      "fasta_sha256_verified": true,
+      "csv_columns_verified": true
+    },
+    {
+      "dataset_id": "BLAT_ECOLX_Firnberg_2014",
+      "source_family": "proteingym",
+      "benchmark_role": "independent_dms",
+      "status": "ACTIVE",
+      "raw_csv_sha256_verified": true,
+      "fasta_sha256_verified": true,
+      "csv_columns_verified": true
+    },
+    {
+      "dataset_id": "FireProtDB_ddG_v2",
+      "source_family": "fireprotdb",
+      "benchmark_role": "stability_ddg",
+      "status": "ACTIVE",
+      "raw_csv_sha256_verified": true,
+      "fasta_sha256_verified": true,
+      "csv_columns_verified": true
+    },
+    {
+      "dataset_id": "FireProtDB_dTm_v2",
+      "source_family": "fireprotdb",
+      "benchmark_role": "stability_dtm",
+      "status": "ACTIVE",
+      "raw_csv_sha256_verified": true,
+      "fasta_sha256_verified": true,
+      "csv_columns_verified": true
+    }
+  ],
+  "proteingym": [
+    {
+      "dataset_id": "GFP_AEQVI_Sarkisyan_2016",
+      "version": "1.0",
+      "raw_data_sha256": "dcfe5eb754186eb9eb3a2fe7889d83d791640963a4512b55e91e3c3d4ac65eb2",
+      "reference_sequence_sha256": "44f2688342a00e4b01e82be5e655b26499f981515d5da9a6076315627355b403",
+      "validation_summary": {
+        "dataset_id": "GFP_AEQVI_Sarkisyan_2016",
+        "source_family": "proteingym",
+        "benchmark_role": "established_dms",
+        "status": "ACTIVE",
+        "materialized_records": 51027,
+        "scored_materialized_records": 51027,
+        "total_records_incl_indexed_multis": 51027,
+        "order_distribution": {
+          "1": 1081,
+          "2": 12734,
+          "3": 12250,
+          "4": 9272,
+          "5": 6685,
+          "6": 4167,
+          "7": 2450,
+          "8": 1319,
+          "9": 600,
+          "10": 288,
+          "11": 110,
+          "12": 43,
+          "13": 21,
+          "14": 5,
+          "15": 2
+        },
+        "score_semantics": {
+          "score_column": "DMS_score",
+          "property_name": "fluorescence",
+          "units": "log_fluorescence",
+          "direction": "higher_is_better",
+          "sign_convention": null,
+          "optimization_transform": "identity",
+          "notes": "Assay-specific log-fluorescence readout; raw values preserved verbatim."
+        }
+      },
+      "manifest_sha256": "6dcb0450d06325ecd93b694a1314e199b44efa63bf4f4459b7aaef20cc873e56"
+    },
+    {
+      "dataset_id": "SPG1_STRSG_Olson_2014",
+      "version": "1.0",
+      "raw_data_sha256": "c2bb6f5eafb99744d2901d9ba9bfcb19bc41a67896ba27504060a73e1a280210",
+      "reference_sequence_sha256": "296c9ffb8add18b7266735007286ea2d58f4fa839c762d10a45b3ea72405d9f2",
+      "validation_summary": {
+        "dataset_id": "SPG1_STRSG_Olson_2014",
+        "source_family": "proteingym",
+        "benchmark_role": "combinatorial_dms",
+        "status": "ACTIVE",
+        "materialized_records": 1045,
+        "scored_materialized_records": 1045,
+        "total_records_incl_indexed_multis": 536962,
+        "order_distribution": {
+          "1": 1045,
+          "2": 535917
+        },
+        "score_semantics": {
+          "score_column": "DMS_score",
+          "property_name": "binding_enrichment",
+          "units": "log_enrichment",
+          "direction": "higher_is_better",
+          "sign_convention": null,
+          "optimization_transform": "identity",
+          "notes": "Assay-specific log-enrichment fitness relative to WT GB1."
+        }
+      },
+      "manifest_sha256": "60e7d292df7ce5db15628ed928d7d97d9a164df838f986abedaf98575cf6aeaa"
+    },
+    {
+      "dataset_id": "YAP1_HUMAN_Araya_2012",
+      "version": "1.0",
+      "raw_data_sha256": "75c112e632af3ee0ae32b47e71777a16dddb2bc9bdc15b149a68fe797dbe45bc",
+      "reference_sequence_sha256": "1f9731060cb9348220b6f678ebb8f028cd0e938c846a3d0eee6bc3ee788d8bc4",
+      "validation_summary": {
+        "dataset_id": "YAP1_HUMAN_Araya_2012",
+        "source_family": "proteingym",
+        "benchmark_role": "frozen_phase10_reference",
+        "status": "FROZEN_BENCHMARK_REFERENCE",
+        "materialized_records": 10075,
+        "scored_materialized_records": 10075,
+        "total_records_incl_indexed_multis": 10075,
+        "order_distribution": {
+          "1": 362,
+          "2": 9713
+        },
+        "score_semantics": {
+          "score_column": "DMS_score",
+          "property_name": "binding_activity",
+          "units": "enrichment_ratio",
+          "direction": "higher_is_better",
+          "sign_convention": null,
+          "optimization_transform": "identity",
+          "notes": "Frozen Phase 10 external reference; must not be treated as untouched external target after Phase 10."
+        }
+      },
+      "manifest_sha256": "ec3b120532d4f6884f486479f16f0792b23b642d15bb7b536feca2585fd1a509"
+    },
+    {
+      "dataset_id": "BLAT_ECOLX_Firnberg_2014",
+      "version": "1.0",
+      "raw_data_sha256": "0a78280236c2694541e6bb121ca6d250241b95640bdad026ef9be41ac2deaf7c",
+      "reference_sequence_sha256": "c9c4ef97b0e66cb20b51ba90e5889a0467f8155ef356c7a5a74914f06b91d468",
+      "validation_summary": {
+        "dataset_id": "BLAT_ECOLX_Firnberg_2014",
+        "source_family": "proteingym",
+        "benchmark_role": "independent_dms",
+        "status": "ACTIVE",
+        "materialized_records": 4783,
+        "scored_materialized_records": 4783,
+        "total_records_incl_indexed_multis": 4783,
+        "order_distribution": {
+          "1": 4783
+        },
+        "score_semantics": {
+          "score_column": "DMS_score",
+          "property_name": "antibiotic_resistance",
+          "units": "relative_fitness",
+          "direction": "higher_is_better",
+          "sign_convention": null,
+          "optimization_transform": "identity",
+          "notes": "Single-mutant-only DMS (4,783 variants); mutation_order and multi-mutant search explicitly UNSUPPORTED."
+        }
+      },
+      "manifest_sha256": "69f0b985d2ba3070f3b9599e69420fd56266e61cbc56a89d7d5238bd17d59bb3"
+    }
+  ]
+}

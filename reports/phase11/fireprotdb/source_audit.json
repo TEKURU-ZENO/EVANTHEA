@@ -1,0 +1,20 @@
+{
+  "source_csv": "data/raw/fireprotdb/fireprotdb_results.csv",
+  "source_csv_sha256": "f24c84e02bd39f6941d6cf0a78a174f2b85a96cc0f7441ca85d2cc23994e36be",
+  "total_rows": 53445,
+  "unique_uniprot_ids": 228,
+  "ddg_non_null_rows": 39177,
+  "ddg_curated_rows": 20179,
+  "ddg_uncurated_rows": 18998,
+  "dtm_non_null_rows": 14289,
+  "dtm_curated_rows": 14289,
+  "dtm_uncurated_rows": 0,
+  "both_ddg_and_dtm_rows": 55,
+  "neither_ddg_nor_dtm_rows": 34,
+  "is_curated_true_rows": 34447,
+  "is_curated_false_rows": 18998,
+  "type_non_null_rows": 0,
+  "derived_type_non_null_rows": 0,
+  "tm_baseline_non_null_rows": 25632,
+  "ph_non_null_rows": 42965
+}

@@ -1,0 +1,10 @@
+dropped_dataset,top1_model_without_dataset,top1_mean_rank,top2_model_without_dataset,ranking_order
+BLAT_ECOLX_Firnberg_2014,PLMClosedLoopSurrogate,1.5,AdditiveSingleMutant,PLMClosedLoopSurrogate > AdditiveSingleMutant > TabularBootstrapSurrogate > HistGradientBoosting > Ridge
+FireProtDB_dTm_v2,PLMClosedLoopSurrogate,1.4444444444444444,AdditiveSingleMutant,PLMClosedLoopSurrogate > AdditiveSingleMutant > TabularBootstrapSurrogate > HistGradientBoosting > RandomForest
+FireProtDB_dTm_v2__P00720,PLMClosedLoopSurrogate,1.25,AdditiveSingleMutant,PLMClosedLoopSurrogate > AdditiveSingleMutant > TabularBootstrapSurrogate > HistGradientBoosting > Ridge
+FireProtDB_ddG_v2,PLMClosedLoopSurrogate,1.4444444444444444,AdditiveSingleMutant,PLMClosedLoopSurrogate > AdditiveSingleMutant > TabularBootstrapSurrogate > HistGradientBoosting > RandomForest
+FireProtDB_ddG_v2__P00644,PLMClosedLoopSurrogate,1.4375,AdditiveSingleMutant,PLMClosedLoopSurrogate > AdditiveSingleMutant > TabularBootstrapSurrogate > Ridge > HistGradientBoosting
+FireProtDB_ddG_v2__P06654,PLMClosedLoopSurrogate,1.5,AdditiveSingleMutant,PLMClosedLoopSurrogate > AdditiveSingleMutant > TabularBootstrapSurrogate > HistGradientBoosting > RandomForest
+GFP_AEQVI_Sarkisyan_2016,PLMClosedLoopSurrogate,1.4,AdditiveSingleMutant,PLMClosedLoopSurrogate > AdditiveSingleMutant > HistGradientBoosting > TabularBootstrapSurrogate > RandomForest
+SPG1_STRSG_Olson_2014,PLMClosedLoopSurrogate,1.5333333333333334,AdditiveSingleMutant,PLMClosedLoopSurrogate > AdditiveSingleMutant > HistGradientBoosting > TabularBootstrapSurrogate > Ridge
+YAP1_HUMAN_Araya_2012,PLMClosedLoopSurrogate,1.5,HistGradientBoosting,PLMClosedLoopSurrogate > HistGradientBoosting > RandomForest > AdditiveSingleMutant > TabularBootstrapSurrogate

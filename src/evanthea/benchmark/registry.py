@@ -180,3 +180,19 @@ class DatasetRegistry:
                 }
             )
         return rows
+
+    def load_dataset(
+        self,
+        dataset_id: str,
+        repo_root: Path = Path("."),
+        **adapter_kwargs: Any,
+    ):
+        """Loads a registered dataset through its canonical source adapter."""
+        from evanthea.benchmark.adapters import FireProtDBAdapter, ProteinGymAdapter
+
+        entry = self.get(dataset_id)
+        if entry.source_family == "proteingym":
+            return ProteinGymAdapter().load(entry, repo_root=repo_root, **adapter_kwargs)
+        if entry.source_family == "fireprotdb":
+            return FireProtDBAdapter().load(entry, repo_root=repo_root, **adapter_kwargs)
+        raise ValueError(f"Unsupported source_family '{entry.source_family}' for '{dataset_id}'.")

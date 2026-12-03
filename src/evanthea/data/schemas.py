@@ -71,6 +71,17 @@ class VariantRecord(BaseModel):
     num_mutations: int = Field(0, ge=0, description="Count of substitutions")
     metadata: Dict[str, Any] = Field(default_factory=dict, description="Additional assay metadata")
 
+    @model_validator(mode="before")
+    @classmethod
+    def sync_mutation_count(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            muts = data.get("mutations")
+            if muts is not None and "num_mutations" not in data:
+                data["num_mutations"] = len(muts)
+            if muts is not None and "is_wildtype" not in data:
+                data["is_wildtype"] = len(muts) == 0
+        return data
+
     @property
     def mutation_string(self) -> str:
         """Returns standard colon-separated representation e.g. 'M1A:G2C' or 'WT'."""

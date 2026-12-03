@@ -1,0 +1,14 @@
+{
+  "endpoint": "ddG",
+  "source_csv_sha256": "f24c84e02bd39f6941d6cf0a78a174f2b85a96cc0f7441ca85d2cc23994e36be",
+  "total_rows_with_endpoint": 39177,
+  "curated_rows": 20179,
+  "uncurated_rows": 18998,
+  "valid_mapped_rows": 20169,
+  "excluded_rows": 19008,
+  "unique_proteins_total": 135,
+  "qualified_proteins_count": 6,
+  "conflicting_variant_groups": 202,
+  "sign_convention": "ddg_negative_stabilizing",
+  "units": "kcal/mol"
+}

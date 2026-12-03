@@ -442,6 +442,8 @@ def audit_and_index_dms_exhaustive(
                 mutations=muts,
                 mutated_sequence=mut_seq,
                 raw_score=float(np.mean(sc_list)),
+                is_wildtype=(len(muts) == 0),
+                num_mutations=len(muts),
                 metadata={"replicate_count": len(sc_list)},
             )
         )

@@ -1,0 +1,14 @@
+{
+  "endpoint": "dTm",
+  "source_csv_sha256": "f24c84e02bd39f6941d6cf0a78a174f2b85a96cc0f7441ca85d2cc23994e36be",
+  "total_rows_with_endpoint": 14289,
+  "curated_rows": 14289,
+  "uncurated_rows": 0,
+  "valid_mapped_rows": 11865,
+  "excluded_rows": 2424,
+  "unique_proteins_total": 133,
+  "qualified_proteins_count": 5,
+  "conflicting_variant_groups": 118,
+  "sign_convention": "dtm_positive_stabilizing",
+  "units": "celsius"
+}

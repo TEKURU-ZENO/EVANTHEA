@@ -6,7 +6,7 @@ An Adaptive, Closed-Loop Framework for Protein Sequence Optimization Using Prote
 [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/downloads/release/python-3119/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.5+-ee4c2c.svg)](https://pytorch.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: 197 Passed](https://img.shields.io/badge/Tests-197%20Passed-brightgreen.svg)](tests/)
+[![Tests: 211 Passed](https://img.shields.io/badge/Tests-211%20Passed-brightgreen.svg)](tests/)
 
 ---
 
@@ -77,7 +77,7 @@ EVANTHEA formulates protein sequence design as a verifiable, closed-loop evoluti
 
 ## Core Modules & Implementation Reality
 
-Unlike conceptual frameworks that rely on placeholder marketing claims, EVANTHEA's codebase is fully implemented, strictly verified across 197 unit and integration tests, and benchmarked on real experimental datasets:
+Unlike conceptual frameworks that rely on placeholder marketing claims, EVANTHEA's codebase is fully implemented, strictly verified across 211 unit and integration tests, and benchmarked on real experimental datasets:
 
 ### 1. Data Ingestion & Sequence Intelligence (Phase 1)
 - **Rigid Amino Acid Validation**: Strict checks for canonical 20 amino acids, case normalization, and coordinate conversion (0-indexed internal representations vs 1-indexed biological coordinates).
@@ -455,6 +455,15 @@ Interactive HTML workbench: [`src/evanthea/platform/dashboard.py`](src/evanthea/
 
 ---
 
+### Phase 11 — Unified Multi-Protein Dataset Registry & Standardized Benchmark Engine
+
+[`src/evanthea/benchmark/`](src/evanthea/benchmark/) standardizes cross-protein evaluation across five benchmark families (`GFP`, `GB1`, frozen `YAP1` Phase 10 reference, `TEM-1`, and `FireProtDB` $\Delta\Delta G$ vs. $\Delta T_m$ separated) while preserving raw biological units and sign conventions ([`PHASE11_MASTER_BLUEPRINT.md`](PHASE11_MASTER_BLUEPRINT.md)):
+- **Registry, Adapters & Qualification**: Unified YAML/Pydantic contracts (`configs/datasets/**/*.yaml`), reference-residue validation, replicate aggregation, `ddG` vs. `dTm` endpoint separation (6/135 `ddG` UniProt targets with $\ge 100$ variants; 5/133 `dTm` targets; 202 `ddG` and 118 `dTm` cross-record conflicts flagged), and SHA-256 leakage-verified split manifests across `mutation_order`, `position_held_out`, `replicate_grouped`, `external_frozen_reference`, and `family_held_out` protocols.
+- **Cross-Target Predictors (`192` benchmark rows)**: Across 18 completed single-protein evaluations, `PLMClosedLoopSurrogate` achieves mean within-target rank **`1.44`** (mean Spearman $\rho = 0.7016$, `NDCG@100 = 0.8736`, `100.0%` coverage), topping all 9 Leave-One-Target-Out checks and outperforming `TabularBootstrapSurrogate` on `position_held_out` splits ($\Delta\rho = +0.1916$ to $+0.8658$). Simultaneously, heterogeneous outcomes are preserved verbatim: `TabularBootstrapSurrogate` slightly leads on `GFP` `mutation_order` ($\rho = 0.7474$ vs. $0.7246$), `PLMClosedLoopSurrogate` trails `HistGradientBoosting` on `FireProtDB_dTm P00720` `position_held_out` ($0.1628$ vs. $0.6579$), `TEM-1` `mutation_order` and cross-family single-protein predictors explicitly report `UNSUPPORTED`, and uncertainty calibration remains moderate/target-dependent (mean unc–err $\rho = 0.2515$).
+- **Matched-Budget Search (`N_eval = 180`, 10 paired seeds, `88` records)**: Under `blind_library_screening`, `adaptive_closed_loop` leads on `GFP` (`3.7488 ± 0.0318` Tabular; `3.6908 ± 0.0232` PLM) and `YAP1` (`3.2798 ± 0.1164` Tabular; `3.3410 ± 0.1029` PLM), whereas `greedy` outperforms `adaptive_closed_loop` on `GB1` (`1.9118 ± 0.1200` vs. `1.5743 ± 0.0811` Tabular, $p_{\text{holm}} = 3.97\text{e-}03$). `unconstrained_de_novo` is exported separately (`conditional_partial_coverage`, `0–3%` on `GFP`). Full synthesis: [`reports/phase11/phase11_final_report.md`](reports/phase11/phase11_final_report.md).
+
+---
+
 ## Installation & Setup
 
 EVANTHEA requires **Python 3.11**.
@@ -509,7 +518,7 @@ from evanthea.predictors.surrogate import RidgeFitnessPredictor
 ```
 
 ### 4. Run the Full Test Suite
-Executes all 197 unit and integration tests across all phases:
+Executes all 211 unit and integration tests across all phases:
 ```powershell
 .\.venv\Scripts\python.exe -m pytest tests/ -q
 ```
@@ -526,7 +535,8 @@ Executes all 197 unit and integration tests across all phases:
 | **Unified Closed-Loop Engine** | ✅ **Implemented (Phase 8)**: `EvolutionOrchestrator` (`src/evanthea/orchestrator.py`) + `PLMClosedLoopSurrogate` (`src/evanthea/predictors/closed_loop_plm.py`) connecting E2E ESM-2 LoRA, true masked-marginal/conditional ESM-2 log-odds, adaptive UCB hotspot learning, memory-free ablation (`enable_memory=False`), checkpoint recovery equivalence, and zero search-time pseudo-oracle. |
 | **Blind Discovery Verification** | ✅ **Implemented (Phase 9.2)**: Replicate-grouped order partitioning (`WT + singles -> withheld >=2`), `ExactMatchExperimentalEvaluator` (`UNMEASURED` preserved), 20 paired seeds with Holm-Bonferroni correction across GFP and GB1 (`reports/phase9_2/scientific_verification_report.md`). |
 | **Prospective Validation Harness** | ✅ **Implemented (Phase 9.3)**: Optional freeze/blinding/unblinding and Round-2 versioning pipeline (`src/evanthea/prospective.py`, `reports/phase9_3/`). |
-| **External Generalization** | ✅ **Implemented (Phase 10)**: Zero-tuning qualification, 8-check leakage audit, frozen baselines, and 10-seed search evaluation on untouched `YAP1_HUMAN_Araya_2012` (`src/evanthea/benchmark/external.py`, `external_runner.py`, `reports/phase10/external_generalization_report.md`). |
+| **External Generalization** | ✅ **Implemented (Phase 10)**: Zero-tuning qualification, 8-check leakage audit, frozen baselines, and 10-seed search evaluation on `YAP1_HUMAN_Araya_2012` (`src/evanthea/benchmark/external.py`, `external_runner.py`, `reports/phase10/external_generalization_report.md`). |
+| **Multi-Protein Benchmark Engine** | ✅ **Implemented (Phase 11)**: Unified YAML dataset registry (`configs/datasets/`), ProteinGym & FireProtDB adapters (`ddG`/`dTm` separated), leakage-verified split protocols, capability-gated model/search runners, and cross-target statistical synthesis (`src/evanthea/benchmark/`, `reports/phase11/phase11_final_report.md`). |
 
 ---
 
@@ -557,15 +567,15 @@ EVANTHEA/
 │       ├── rl/               # PyTorch Actor-Critic PPO, ProteinDesignEnv MDP, rewards
 │       ├── structure/        # Kabsch RMSD, contact maps, clash filters, SASA, quality gates
 │       ├── evaluation/       # Benchmark metrics, Pareto hypervolume, rank correlations
-│       ├── benchmark/        # External target qualification, leakage audit, and runners
+│       ├── benchmark/        # Unified dataset registry, adapters, split engine, runners & cross-target synthesis
 │       ├── prospective.py    # Phase 9.3 freeze, blinding, unblinding, and Round-2 loop
 │       ├── verification.py   # Exact-match evaluator and multi-seed Holm statistics
 │       ├── orchestrator.py   # Unified closed-loop evolution orchestrator
 │       └── platform/         # Self-contained HTML research workbench generator
 ├── tests/
 │   ├── fixtures/             # Verified test fixtures (GFP, TEM-1)
-│   ├── integration/          # End-to-end multi-phase pipeline tests (6 suites)
-│   └── unit/                 # Exhaustive unit test coverage (191 unit tests; 197 total)
+│   ├── integration/          # End-to-end multi-phase pipeline tests (7 suites, 8 tests)
+│   └── unit/                 # Exhaustive unit test coverage (203 unit tests; 211 total)
 └── pyproject.toml            # Project configuration and dependency specifications
 ```
 

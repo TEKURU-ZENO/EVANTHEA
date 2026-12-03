@@ -48,6 +48,7 @@ htmlcov/
 mlruns/
 outputs/
 wandb/
+reports/phase11/run_archives/
 
 # Data directories (per repository rules: Keep data out of Git)
 data/raw/
