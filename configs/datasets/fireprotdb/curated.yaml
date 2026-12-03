@@ -1,0 +1,131 @@
+datasets:
+  - dataset_id: "FireProtDB_ddG_v2"
+    version: "2.0"
+    source_family: "fireprotdb"
+    benchmark_role: "stability_ddg"
+    protein_name: "FireProtDB Multi-Protein Folding Free Energy (ddG)"
+    uniprot_accession: null
+    organism: "Multi-species"
+    leakage_group: "fireprotdb_stability_ddg"
+    reference_fasta_path: null
+    reference_sequence_sha256: null
+    raw_data_path: "data/raw/fireprotdb/fireprotdb_results.csv"
+    processed_data_path: null
+    raw_data_sha256: "f24c84e02bd39f6941d6cf0a78a174f2b85a96cc0f7441ca85d2cc23994e36be"
+    publication: "Stourac et al. (2021), Nucleic Acids Research 49(D1):D319-D324 — FireProtDB: database of manually curated protein stability data."
+    dataset_url: "https://huggingface.co/datasets/hazemessam/fireprot_db/resolve/main/fireprotdb_results.csv"
+    license: "FireProtDB academic/public curation (Masaryk University)"
+    assay_name: "Experimental folding free energy change (ddG)"
+    experimental_conditions:
+      ph_column: "pH"
+      baseline_tm_column: "tm"
+      method_column: "method"
+      technique_column: "technique"
+      curation_column: "is_curated"
+    column_mapping:
+      uniprot_id: "uniprot_id"
+      wild_type: "wild_type"
+      position: "position"
+      mutation: "mutation"
+      score: "ddG"
+      sequence: "sequence"
+      is_curated: "is_curated"
+      type: "type"
+      derived_type: "derived_type"
+      method: "method"
+      technique: "technique"
+      ph: "pH"
+      tm: "tm"
+      publication_doi: "publication_doi"
+    mutation_notation: "uniprot_wt_position_mut_reconciled"
+    coordinate_mapping: "per_uniprot_sequence_1based"
+    score_semantics:
+      score_column: "ddG"
+      property_name: "thermodynamic_stability_ddg"
+      units: "kcal/mol"
+      direction: "lower_is_better"
+      sign_convention: "ddg_negative_stabilizing"
+      optimization_transform: "negate"
+      notes: "Raw ddG in kcal/mol preserved verbatim; negative values are stabilizing."
+    replicate_policy: "median_by_canonical_mutation"
+    validation_policy:
+      exclude_wt_mismatches: true
+      exclude_out_of_bounds: true
+      require_curated_only: true
+      conflict_spread_threshold: 1.5
+      flag_sign_conflicts: true
+    supported_split_protocols:
+      - "random"
+      - "replicate_grouped"
+      - "position_held_out"
+      - "family_held_out"
+    exclusions:
+      - "Excludes rows missing ddG, uncurated rows (is_curated=False) under strict curated mode, and WT/OOB sequence mismatches."
+    prior_phase_exposure:
+      - "Phase 2 (P06654 and P00644 ddG subset)"
+    status: "ACTIVE"
+
+  - dataset_id: "FireProtDB_dTm_v2"
+    version: "2.0"
+    source_family: "fireprotdb"
+    benchmark_role: "stability_dtm"
+    protein_name: "FireProtDB Multi-Protein Thermal Stability Shift (dTm)"
+    uniprot_accession: null
+    organism: "Multi-species"
+    leakage_group: "fireprotdb_stability_dtm"
+    reference_fasta_path: null
+    reference_sequence_sha256: null
+    raw_data_path: "data/raw/fireprotdb/fireprotdb_results.csv"
+    processed_data_path: null
+    raw_data_sha256: "f24c84e02bd39f6941d6cf0a78a174f2b85a96cc0f7441ca85d2cc23994e36be"
+    publication: "Stourac et al. (2021), Nucleic Acids Research 49(D1):D319-D324 — FireProtDB: database of manually curated protein stability data."
+    dataset_url: "https://huggingface.co/datasets/hazemessam/fireprot_db/resolve/main/fireprotdb_results.csv"
+    license: "FireProtDB academic/public curation (Masaryk University)"
+    assay_name: "Experimental melting temperature shift (dTm)"
+    experimental_conditions:
+      ph_column: "pH"
+      baseline_tm_column: "tm"
+      method_column: "method"
+      technique_column: "technique"
+      curation_column: "is_curated"
+    column_mapping:
+      uniprot_id: "uniprot_id"
+      wild_type: "wild_type"
+      position: "position"
+      mutation: "mutation"
+      score: "dTm"
+      sequence: "sequence"
+      is_curated: "is_curated"
+      type: "type"
+      derived_type: "derived_type"
+      method: "method"
+      technique: "technique"
+      ph: "pH"
+      tm: "tm"
+      publication_doi: "publication_doi"
+    mutation_notation: "uniprot_wt_position_mut_reconciled"
+    coordinate_mapping: "per_uniprot_sequence_1based"
+    score_semantics:
+      score_column: "dTm"
+      property_name: "thermal_stability_dtm"
+      units: "celsius"
+      direction: "higher_is_better"
+      sign_convention: "dtm_positive_stabilizing"
+      optimization_transform: "identity"
+      notes: "Separate endpoint from ddG; positive dTm indicates thermal stabilization."
+    replicate_policy: "median_by_canonical_mutation"
+    validation_policy:
+      exclude_wt_mismatches: true
+      exclude_out_of_bounds: true
+      require_curated_only: true
+      conflict_spread_threshold: 5.0
+      flag_sign_conflicts: true
+    supported_split_protocols:
+      - "random"
+      - "replicate_grouped"
+      - "position_held_out"
+      - "family_held_out"
+    exclusions:
+      - "Excludes rows missing dTm and WT/OOB sequence mismatches."
+    prior_phase_exposure: []
+    status: "ACTIVE"

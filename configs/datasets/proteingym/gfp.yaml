@@ -1,0 +1,54 @@
+dataset_id: "GFP_AEQVI_Sarkisyan_2016"
+version: "1.0"
+source_family: "proteingym"
+benchmark_role: "established_dms"
+protein_name: "Green Fluorescent Protein (avGFP)"
+uniprot_accession: "P42212"
+organism: "Aequorea victoria"
+leakage_group: "gfp_beta_barrel"
+reference_fasta_path: "data/raw/uniprot/P42212.fasta"
+reference_sequence_sha256: "44f2688342a00e4b01e82be5e655b26499f981515d5da9a6076315627355b403"
+raw_data_path: "data/raw/proteingym/GFP_AEQVI_Sarkisyan_2016.csv"
+processed_data_path: null
+raw_data_sha256: "dcfe5eb754186eb9eb3a2fe7889d83d791640963a4512b55e91e3c3d4ac65eb2"
+publication: "Sarkisyan et al. (2016), Nature 533:397-401 — Local fitness landscape of the green fluorescent protein."
+dataset_url: "https://huggingface.co/datasets/ICML2022/ProteinGym/resolve/main/ProteinGym_substitutions/GFP_AEQVI_Sarkisyan_2016.csv"
+license: "ProteinGym curation (MIT); original data CC BY 4.0 / Nature 2016"
+assay_name: "FACS-seq brightness / fluorescence intensity"
+experimental_conditions:
+  host: "Escherichia coli"
+  readout: "Fluorescence-activated cell sorting (log10 brightness)"
+column_mapping:
+  mutant: "mutant"
+  score: "DMS_score"
+  score_bin: "DMS_score_bin"
+mutation_notation: "HGVS_1based_colon_separated"
+coordinate_mapping: "uniprot_P42212_1based"
+score_semantics:
+  score_column: "DMS_score"
+  property_name: "fluorescence"
+  units: "log_fluorescence"
+  direction: "higher_is_better"
+  sign_convention: null
+  optimization_transform: "identity"
+  notes: "Assay-specific log-fluorescence readout; raw values preserved verbatim."
+replicate_policy: "mean_by_canonical_mutation"
+validation_policy:
+  exclude_wt_mismatches: true
+  exclude_out_of_bounds: true
+  require_canonical_amino_acids: true
+supported_split_protocols:
+  - "random"
+  - "replicate_grouped"
+  - "mutation_order"
+  - "position_held_out"
+  - "family_held_out"
+exclusions:
+  - "687 CSV rows failing canonical P42212 WT reference-residue verification (leaving 51,027 valid records)."
+prior_phase_exposure:
+  - "Phase 1"
+  - "Phase 2"
+  - "Phase 8"
+  - "Phase 9.1"
+  - "Phase 9.2"
+status: "ACTIVE"

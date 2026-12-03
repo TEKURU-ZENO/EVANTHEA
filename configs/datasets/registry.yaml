@@ -1,0 +1,20 @@
+registry_version: "1.0"
+artifact_retention_policy:
+  committed_in_git:
+    - "configs/datasets/**/*.yaml"
+    - "reports/phase11/qualification/*"
+    - "reports/phase11/fireprotdb/*"
+    - "reports/phase11/manifests/*"
+    - "reports/phase11/benchmarks/*.csv"
+    - "reports/phase11/cross_target/*"
+    - "reports/phase11/phase11_final_report.md"
+  excluded_from_git:
+    - "reports/phase11/run_archives/*"
+    - "data/raw/*"
+    - "data/processed/*"
+dataset_files:
+  - "proteingym/gfp.yaml"
+  - "proteingym/gb1.yaml"
+  - "proteingym/yap1.yaml"
+  - "proteingym/tem1.yaml"
+  - "fireprotdb/curated.yaml"

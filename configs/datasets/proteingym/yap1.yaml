@@ -1,0 +1,51 @@
+dataset_id: "YAP1_HUMAN_Araya_2012"
+version: "1.0"
+source_family: "proteingym"
+benchmark_role: "frozen_phase10_reference"
+protein_name: "Transcriptional coactivator YAP1 (WW1 domain)"
+uniprot_accession: "P46937"
+organism: "Homo sapiens"
+leakage_group: "ww_domain_triple_beta_sheet"
+reference_fasta_path: "data/raw/uniprot/P46937.fasta"
+reference_sequence_sha256: "1f9731060cb9348220b6f678ebb8f028cd0e938c846a3d0eee6bc3ee788d8bc4"
+raw_data_path: "data/raw/proteingym/YAP1_HUMAN_Araya_2012.csv"
+processed_data_path: null
+raw_data_sha256: "75c112e632af3ee0ae32b47e71777a16dddb2bc9bdc15b149a68fe797dbe45bc"
+publication: "Araya et al. (2012), PNAS 109(42):16858-16863 — A fundamental protein property, thermodynamic stability, revealed solely from large-scale measurements of protein function."
+dataset_url: "https://huggingface.co/datasets/ICML2022/ProteinGym/resolve/main/ProteinGym_substitutions/YAP1_HUMAN_Araya_2012.csv"
+license: "ProteinGym curation (MIT); original data PNAS 2012"
+assay_name: "Phage-display WW-domain peptide-ligand binding"
+experimental_conditions:
+  mutated_region: "WW1 domain positions 170..203 within 504-aa P46937"
+  readout: "Phage-display ligand binding enrichment"
+column_mapping:
+  mutant: "mutant"
+  score: "DMS_score"
+  score_bin: "DMS_score_bin"
+mutation_notation: "HGVS_1based_colon_separated"
+coordinate_mapping: "uniprot_P46937_1based"
+score_semantics:
+  score_column: "DMS_score"
+  property_name: "binding_activity"
+  units: "enrichment_ratio"
+  direction: "higher_is_better"
+  sign_convention: null
+  optimization_transform: "identity"
+  notes: "Frozen Phase 10 external reference; must not be treated as untouched external target after Phase 10."
+replicate_policy: "mean_by_canonical_mutation"
+validation_policy:
+  exclude_wt_mismatches: true
+  exclude_out_of_bounds: true
+  require_canonical_amino_acids: true
+supported_split_protocols:
+  - "random"
+  - "replicate_grouped"
+  - "mutation_order"
+  - "position_held_out"
+  - "family_held_out"
+  - "external_frozen_reference"
+exclusions:
+  - "None (all 10,075 rows pass canonical P46937 reference verification)."
+prior_phase_exposure:
+  - "Phase 10"
+status: "FROZEN_BENCHMARK_REFERENCE"

@@ -1,0 +1,49 @@
+dataset_id: "BLAT_ECOLX_Firnberg_2014"
+version: "1.0"
+source_family: "proteingym"
+benchmark_role: "independent_dms"
+protein_name: "Beta-lactamase TEM-1"
+uniprot_accession: "P62593"
+organism: "Escherichia coli"
+leakage_group: "class_a_beta_lactamase"
+reference_fasta_path: "data/raw/uniprot/P62593.fasta"
+reference_sequence_sha256: "c9c4ef97b0e66cb20b51ba90e5889a0467f8155ef356c7a5a74914f06b91d468"
+raw_data_path: "data/raw/proteingym/BLAT_ECOLX_Firnberg_2014.csv"
+processed_data_path: null
+raw_data_sha256: "0a78280236c2694541e6bb121ca6d250241b95640bdad026ef9be41ac2deaf7c"
+publication: "Firnberg et al. (2014), Molecular Biology and Evolution 31(6):1581-1595 — A comprehensive, high-resolution map of a gene's fitness landscape."
+dataset_url: "https://huggingface.co/datasets/ICML2022/ProteinGym/resolve/main/ProteinGym_substitutions/BLAT_ECOLX_Firnberg_2014.csv"
+license: "ProteinGym curation (MIT); original data Oxford University Press / MBE 2014"
+assay_name: "Ampicillin resistance fitness assay"
+experimental_conditions:
+  selection_agent: "Ampicillin"
+  mutation_order_max: 1
+column_mapping:
+  mutant: "mutant"
+  score: "DMS_score"
+  score_bin: "DMS_score_bin"
+mutation_notation: "HGVS_1based_colon_separated"
+coordinate_mapping: "uniprot_P62593_1based"
+score_semantics:
+  score_column: "DMS_score"
+  property_name: "antibiotic_resistance"
+  units: "relative_fitness"
+  direction: "higher_is_better"
+  sign_convention: null
+  optimization_transform: "identity"
+  notes: "Single-mutant-only DMS (4,783 variants); mutation_order and multi-mutant search explicitly UNSUPPORTED."
+replicate_policy: "mean_by_canonical_mutation"
+validation_policy:
+  exclude_wt_mismatches: true
+  exclude_out_of_bounds: true
+  require_canonical_amino_acids: true
+supported_split_protocols:
+  - "random"
+  - "replicate_grouped"
+  - "position_held_out"
+  - "family_held_out"
+exclusions:
+  - "Mutation-order multi-mutant split unsupported (dataset contains order=1 single mutants only)."
+prior_phase_exposure:
+  - "Phase 2"
+status: "ACTIVE"
