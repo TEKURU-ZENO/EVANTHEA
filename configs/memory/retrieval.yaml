@@ -1,0 +1,9 @@
+# Explainable Provenance-Aware Semantic Retrieval Settings
+top_k_mutation_evidence: 8
+top_k_interaction_evidence: 8
+top_k_lineage_trajectories: 5
+top_k_landscape_regions: 5
+uncertainty_discount_alpha: 0.30
+recency_decay: 0.98
+require_target_match: true
+allow_cross_target_transfer: false

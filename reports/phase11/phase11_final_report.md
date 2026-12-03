@@ -3,20 +3,48 @@
 > [!IMPORTANT]
 > Every dataset preserves its biological units and sign convention (`ddG` in `kcal/mol` `lower_is_better`; `dTm` in `°C` `higher_is_better`; ProteinGym DMS scores unpooled).
 > `YAP1_HUMAN_Araya_2012` is evaluated as a **Frozen Phase 10 Benchmark Reference**, not an untouched external target.
+> `YAP1` `external_frozen_reference` (`seed=42`, `val=0.15`, `max_test_eval=1500`) resolves to the exact same train/val/test split SHA-256 as `YAP1` `mutation_order` (`seed=42`); correlated tasks and duplicate splits are explicitly collapsed in `unique_split_tasks` and `cluster_weighted_*` columns below.
 > `blind_library_screening` and `unconstrained_de_novo` remain strictly separated.
 
-## 1. Cross-Target Model Summary (Within-Target Standardized Ranks)
+## 1. Cross-Target Model Summary (Raw & Cluster/Split-Deduplicated Ranks)
 
-| Model | Completed Tasks | Unsupported | Mean Rank | Mean Spearman ρ | Heterogeneity (SD ρ) | Mean NDCG@100 | Mean Coverage | Mean Unc-Err ρ |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **PLMClosedLoopSurrogate** | 18 | 6 | **1.44** | 0.7016 | 0.1813 | 0.8736 | 100.0% | 0.2515 |
-| **AdditiveSingleMutant** | 6 | 13 | **3.00** | 0.6155 | 0.2211 | 0.7094 | 100.0% | N/A |
-| **TabularBootstrapSurrogate** | 18 | 6 | **3.67** | 0.4656 | 0.3330 | 0.8096 | 100.0% | 0.1546 |
-| **HistGradientBoosting** | 20 | 4 | **3.80** | 0.3866 | 0.1640 | 0.7470 | 100.0% | N/A |
-| **RandomForest** | 20 | 4 | **4.00** | 0.3887 | 0.1540 | 0.7613 | 100.0% | N/A |
-| **Ridge** | 20 | 4 | **4.05** | 0.3932 | 0.1315 | 0.7468 | 100.0% | N/A |
-| **ESM2ZeroShot** | 20 | 4 | **4.65** | 0.3471 | 0.1986 | 0.7067 | 100.0% | N/A |
-| **RandomBaseline** | 20 | 4 | **7.10** | -0.0229 | 0.0776 | 0.6066 | 100.0% | N/A |
+| Model | Raw Tasks | Unique Splits | Protein Clusters | Unsupported | Raw Mean Rank | Cluster-Weighted Rank | Raw Mean ρ | Cluster-Weighted ρ | Heterogeneity (SD ρ) | Mean NDCG@100 | Mean Coverage | Mean Unc-Err ρ |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **PLMClosedLoopSurrogate** | 18 | 17 | 6 | 6 | 1.44 | **1.58** | 0.7016 | **0.6923** | 0.1813 | 0.8736 | 100.0% | 0.2515 |
+| **AdditiveSingleMutant** | 6 | 5 | 3 | 13 | 3.00 | **3.17** | 0.6155 | **0.6523** | 0.2211 | 0.7094 | 100.0% | N/A |
+| **HistGradientBoosting** | 20 | 19 | 8 | 4 | 3.80 | **3.18** | 0.3866 | **0.3944** | 0.1640 | 0.7470 | 100.0% | N/A |
+| **Ridge** | 20 | 19 | 8 | 4 | 4.05 | **3.73** | 0.3932 | **0.3952** | 0.1315 | 0.7468 | 100.0% | N/A |
+| **TabularBootstrapSurrogate** | 18 | 17 | 6 | 6 | 3.67 | **3.82** | 0.4656 | **0.4262** | 0.3330 | 0.8096 | 100.0% | 0.1546 |
+| **RandomForest** | 20 | 19 | 8 | 4 | 4.00 | **3.83** | 0.3887 | **0.3872** | 0.1540 | 0.7613 | 100.0% | N/A |
+| **ESM2ZeroShot** | 20 | 19 | 8 | 4 | 4.65 | **4.18** | 0.3471 | **0.3552** | 0.1986 | 0.7067 | 100.0% | N/A |
+| **RandomBaseline** | 20 | 19 | 8 | 4 | 7.10 | **6.69** | -0.0229 | **-0.0220** | 0.0776 | 0.6066 | 100.0% | N/A |
+
+## 1B. Correlated Benchmark Task & Split-Overlap Audit
+
+Multiple split protocols over the same protein (or single-protein FireProtDB subsets alongside `SPG1_STRSG_Olson_2014`) are **not** independent targets. Specifically, `YAP1_HUMAN_Araya_2012` `external_frozen_reference` and `mutation_order` share identical `train/val/test` SHA-256 hashes under `seed=42`, so deduplicated unique splits count them once and protein clusters group views by biological family:
+
+| Dataset | Protocol | Biological Cluster | Split Uniqueness |
+|---|---|---|---|
+| `BLAT_ECOLX_Firnberg_2014` | `position_held_out` | `cluster_tem1_p62593` | `UNIQUE` |
+| `BLAT_ECOLX_Firnberg_2014` | `replicate_grouped` | `cluster_tem1_p62593` | `UNIQUE` |
+| `FireProtDB_dTm_v2` | `family_held_out` | `cluster_fireprot_multi_dtm` | `UNIQUE` |
+| `FireProtDB_dTm_v2__P00720` | `position_held_out` | `cluster_t4lysozyme_p00720` | `UNIQUE` |
+| `FireProtDB_dTm_v2__P00720` | `replicate_grouped` | `cluster_t4lysozyme_p00720` | `UNIQUE` |
+| `FireProtDB_ddG_v2` | `family_held_out` | `cluster_fireprot_multi_ddg` | `UNIQUE` |
+| `FireProtDB_ddG_v2__P00644` | `position_held_out` | `cluster_barnase_p00644` | `UNIQUE` |
+| `FireProtDB_ddG_v2__P00644` | `replicate_grouped` | `cluster_barnase_p00644` | `UNIQUE` |
+| `FireProtDB_ddG_v2__P06654` | `position_held_out` | `cluster_gb1_p06654` | `UNIQUE` |
+| `FireProtDB_ddG_v2__P06654` | `replicate_grouped` | `cluster_gb1_p06654` | `UNIQUE` |
+| `GFP_AEQVI_Sarkisyan_2016` | `mutation_order` | `cluster_gfp_p42212` | `UNIQUE` |
+| `GFP_AEQVI_Sarkisyan_2016` | `position_held_out` | `cluster_gfp_p42212` | `UNIQUE` |
+| `GFP_AEQVI_Sarkisyan_2016` | `replicate_grouped` | `cluster_gfp_p42212` | `UNIQUE` |
+| `SPG1_STRSG_Olson_2014` | `mutation_order` | `cluster_gb1_p06654` | `UNIQUE` |
+| `SPG1_STRSG_Olson_2014` | `position_held_out` | `cluster_gb1_p06654` | `UNIQUE` |
+| `SPG1_STRSG_Olson_2014` | `replicate_grouped` | `cluster_gb1_p06654` | `UNIQUE` |
+| `YAP1_HUMAN_Araya_2012` | `external_frozen_reference` | `cluster_yap1_p46937` | `UNIQUE` |
+| `YAP1_HUMAN_Araya_2012` | `mutation_order` | `cluster_yap1_p46937` | `YAP1_HUMAN_Araya_2012::external_frozen_reference` |
+| `YAP1_HUMAN_Araya_2012` | `position_held_out` | `cluster_yap1_p46937` | `UNIQUE` |
+| `YAP1_HUMAN_Araya_2012` | `replicate_grouped` | `cluster_yap1_p46937` | `UNIQUE` |
 
 ## 2. Generalization Test: `PLMClosedLoopSurrogate` vs. `TabularBootstrapSurrogate`
 
@@ -349,3 +377,13 @@
 | `BLAT_ECOLX_Firnberg_2014` | `TabularBootstrapSurrogate` | `ppo` | `True` | `UNSUPPORTED` | N/A | N/A | N/A | N/A | `Dataset 'BLAT_ECOLX_Firnberg_2014' does not support multi-mutant combinatorial search.` |
 | `BLAT_ECOLX_Firnberg_2014` | `TabularBootstrapSurrogate` | `adaptive_closed_loop_memory_free` | `False` | `UNSUPPORTED` | N/A | N/A | N/A | N/A | `Dataset 'BLAT_ECOLX_Firnberg_2014' does not support multi-mutant combinatorial search.` |
 | `BLAT_ECOLX_Firnberg_2014` | `TabularBootstrapSurrogate` | `adaptive_closed_loop` | `True` | `UNSUPPORTED` | N/A | N/A | N/A | N/A | `Dataset 'BLAT_ECOLX_Firnberg_2014' does not support multi-mutant combinatorial search.` |
+
+## 6. Frozen Artifact Hygiene & Deterministic Regeneration
+
+- **Compact Split Manifests (`reports/phase11/manifests/`)**: Git tracks compact split manifests containing `dataset_sha256`, `train_ids_sha256`, `validation_ids_sha256`, `test_ids_sha256`, split sizes, protocol versions, and leakage checks. Full per-variant ID lists are stored under ignored `reports/phase11/split_assignments/`.
+- **FireProtDB Exclusions (`reports/phase11/fireprotdb/excluded_records.csv`)**: Git tracks the aggregated summary by `(endpoint, reason, uniprot_id)`. Full row-level exclusions are written to ignored `excluded_records_full.csv` with its SHA-256 recorded in `source_audit.json`.
+- **Search Run Archives (`reports/phase11/run_archives/`)**: Ignored by Git and deterministically regenerable via:
+  - `python scripts/run_phase11_qualification.py`
+  - `python scripts/run_phase11_benchmarks.py`
+  - `python scripts/run_phase11_search.py`
+  - `python scripts/analyze_phase11_results.py`

@@ -20,7 +20,11 @@ import json
 import logging
 import math
 from pathlib import Path
-from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple, Union
+import time
+from typing import TYPE_CHECKING, Any, Dict, List, Literal, Optional, Sequence, Tuple, Union
+
+if TYPE_CHECKING:
+    from evanthea.memory.semantic.memory_orchestrator import SemanticMemoryOrchestrator
 import numpy as np
 
 from evanthea.constants import STANDARD_AMINO_ACIDS
@@ -169,6 +173,11 @@ class EvolutionExperimentReport:
     unmeasured_candidates_count: int = 0
     best_measured_experimental_fitness: Optional[float] = None
     mean_measured_archive_experimental_fitness: Optional[float] = None
+    total_proposals: int = 0
+    model_eval_time_sec: float = 0.0
+    retrieval_time_sec: float = 0.0
+    total_runtime_sec: float = 0.0
+    semantic_telemetry: Optional[Dict[str, Any]] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -454,6 +463,7 @@ class EvolutionOrchestrator:
         allowed_positions_1based: Optional[Sequence[int]] = None,
         checkpoint_dir: Optional[Union[Path, str]] = None,
         candidate_library: Optional[Sequence[Tuple[str, List[Mutation]]]] = None,
+        semantic_memory: Optional["SemanticMemoryOrchestrator"] = None,
     ) -> None:
         self.protein = protein
         self.surrogate = surrogate
@@ -461,6 +471,7 @@ class EvolutionOrchestrator:
         self.constraint_pipeline = constraint_pipeline
         self.structural_validator = structural_validator
         self.memory = memory or EvolutionaryMemory()
+        self.semantic_memory = semantic_memory
         self.allowed_positions = (
             list(allowed_positions_1based)
             if allowed_positions_1based
@@ -498,8 +509,15 @@ class EvolutionOrchestrator:
             seed=self.config.seed,
         )
 
-        # Seed UCB priors from observed single-mutant training substitutions (only when memory is enabled)
-        if self.config.enable_memory:
+        # Seed UCB priors from observed single-mutant training substitutions (only when enabled & not in control mode)
+        seed_ucb = self.config.enable_memory and (
+            self.semantic_memory is None
+            or (
+                self.semantic_memory.config.enable_mutation_memory
+                and self.semantic_memory.config.control_mode == "none"
+            )
+        )
+        if seed_ucb:
             obs_subs = getattr(
                 getattr(self.surrogate, "tabular", self.surrogate),
                 "observed_substitutions",
@@ -512,8 +530,12 @@ class EvolutionOrchestrator:
                     self.adaptive_operator.sub_rewards.setdefault((pos, mut_aa), []).append(0.35 * norm_g)
 
         self.unique_evaluations: int = 0
+        self.total_proposals: int = 0
+        self.model_eval_time_sec: float = 0.0
+        self._run_start_time: float = time.perf_counter()
         self.evaluated_cache: Dict[str, Dict[str, float]] = {}
         self.all_discovered_individuals: Dict[str, Individual] = {}
+        self.by_id_individuals: Dict[str, Individual] = {}
         self.telemetry: List[GenerationTelemetry] = []
         self.current_population: Optional[Population] = None
         self.current_generation: int = -1
@@ -521,6 +543,26 @@ class EvolutionOrchestrator:
         self.stagnant_gens: int = 0
         self.converged_early: bool = False
         self.stopping_reason: str = "max_generations_reached"
+
+    def _use_exact_cache(self) -> bool:
+        if self.semantic_memory is not None:
+            return bool(self.config.enable_memory and self.semantic_memory.config.enable_exact_cache)
+        return bool(self.config.enable_memory)
+
+    def _use_semantic_guidance(self) -> bool:
+        if self.semantic_memory is None:
+            return True
+        return self.semantic_memory.config.mode_label not in {"M0_no_memory", "M1_exact_cache_only"}
+
+    def _use_online_ucb_updates(self) -> bool:
+        if self.semantic_memory is None:
+            return bool(self.config.enable_memory)
+        return bool(
+            self.config.enable_memory
+            and self.semantic_memory.config.enable_mutation_memory
+            and self.semantic_memory.config.online_updates
+            and self.semantic_memory.config.control_mode == "none"
+        )
 
     def _evaluate_individuals_batch(
         self,
@@ -530,17 +572,21 @@ class EvolutionOrchestrator:
         """Evaluates individuals through memory deduplication + batched surrogate/PLM inference."""
         to_eval: List[Individual] = []
         seen_in_batch: Dict[str, Individual] = {}
+        use_cache = self._use_exact_cache()
 
         for ind in individuals:
+            self.by_id_individuals[ind.id] = ind
             if ind.is_evaluated:
                 continue
+            self.total_proposals += 1
             seq_hash = ind.sequence_hash
-            if self.config.enable_memory and seq_hash in self.evaluated_cache:
+            if use_cache and seq_hash in self.evaluated_cache:
                 ind.objectives = dict(self.evaluated_cache[seq_hash])
+                self.memory.stats.total_proposals += 1
                 self.memory.stats.cache_hits += 1
                 self.memory.stats.evaluations_saved += 1
                 continue
-            if self.config.enable_memory and seq_hash in seen_in_batch:
+            if use_cache and seq_hash in seen_in_batch:
                 to_eval.append(ind)  # resolved in second pass after first unique eval
                 continue
             seen_in_batch[seq_hash] = ind
@@ -551,7 +597,7 @@ class EvolutionOrchestrator:
         unique_hashes: set[str] = set()
         for ind in to_eval:
             sh = ind.sequence_hash
-            if self.config.enable_memory and sh in unique_hashes:
+            if use_cache and sh in unique_hashes:
                 continue
             if self.unique_evaluations + len(unique_to_run) < self.config.max_evaluations:
                 unique_to_run.append(ind)
@@ -559,8 +605,10 @@ class EvolutionOrchestrator:
 
         if unique_to_run:
             items = [(ind.sequence, ind.mutations) for ind in unique_to_run]
+            t_eval0 = time.perf_counter()
             pred_means, pred_stds = self.surrogate.predict_batch_with_uncertainty(items)
             plm_nats = self.surrogate.compute_plm_naturalness_batch(items)
+            self.model_eval_time_sec += time.perf_counter() - t_eval0
 
             for idx, ind in enumerate(unique_to_run):
                 pred_fit = float(pred_means[idx])
@@ -584,18 +632,29 @@ class EvolutionOrchestrator:
                 ind.objectives = obj_dict
                 self.all_discovered_individuals[sh] = ind
                 self.unique_evaluations += 1
-                if self.config.enable_memory:
+                if use_cache:
                     self.evaluated_cache[sh] = dict(obj_dict)
                     self.memory.register_candidate(ind)
                     self.lineage_tracker.record_individual(ind)
+
+            if self.semantic_memory is not None:
+                self.semantic_memory.observe_evaluated_batch(
+                    individuals=unique_to_run,
+                    parent_lookup=self.by_id_individuals,
+                    baseline_fitness=self.surrogate.wt_baseline,
+                    scale_std=self.surrogate.score_std,
+                    generation=max(self.current_generation + 1, 0),
+                    budget_used=self.unique_evaluations,
+                )
 
         # Hydrate duplicates within the same batch or overflow budget gracefully
         for ind in to_eval:
             if ind.is_evaluated:
                 continue
             sh = ind.sequence_hash
-            if self.config.enable_memory and sh in self.evaluated_cache:
+            if use_cache and sh in self.evaluated_cache:
                 ind.objectives = dict(self.evaluated_cache[sh])
+                self.memory.stats.total_proposals += 1
                 self.memory.stats.cache_hits += 1
                 self.memory.stats.evaluations_saved += 1
             else:
@@ -676,21 +735,26 @@ class EvolutionOrchestrator:
                 for m in parent.mutations:
                     neighbor_pool.extend(self._library_by_pos.get(m.position_1based, []))
 
-            # In adaptive mode, also pull candidates from learned top UCB hotspots/substitutions
+            # In adaptive mode, also pull candidates from learned top hotspots/substitutions
             if strategy == "adaptive":
-                for pos in self.adaptive_operator.get_top_hotspot_positions(10):
-                    # Pick best substitution at hotspot
-                    sub_cands = [
-                        (pos, aa, float(np.max(vals)))
-                        for (p, aa), vals in self.adaptive_operator.sub_rewards.items()
-                        if p == pos and vals
-                    ]
-                    if sub_cands:
-                        sub_cands.sort(key=lambda x: x[2], reverse=True)
-                        for p, aa, _ in sub_cands[:2]:
-                            neighbor_pool.extend(self._library_by_pos_aa.get((p, aa), []))
-                    else:
+                if self.semantic_memory is not None:
+                    hotspot_positions = self.semantic_memory.get_top_hotspot_positions(10)
+                    for pos in hotspot_positions:
                         neighbor_pool.extend(self._library_by_pos.get(pos, []))
+                else:
+                    for pos in self.adaptive_operator.get_top_hotspot_positions(10):
+                        # Pick best substitution at hotspot
+                        sub_cands = [
+                            (pos, aa, float(np.max(vals)))
+                            for (p, aa), vals in self.adaptive_operator.sub_rewards.items()
+                            if p == pos and vals
+                        ]
+                        if sub_cands:
+                            sub_cands.sort(key=lambda x: x[2], reverse=True)
+                            for p, aa, _ in sub_cands[:2]:
+                                neighbor_pool.extend(self._library_by_pos_aa.get((p, aa), []))
+                        else:
+                            neighbor_pool.extend(self._library_by_pos.get(pos, []))
 
             # Deduplicate and filter to unvisited
             if neighbor_pool:
@@ -699,12 +763,24 @@ class EvolutionOrchestrator:
                 unvis = [int(i) for i in sampled_indices if unvisited_fn(int(i))]
                 if unvis:
                     if strategy == "adaptive":
-                        # Rank sampled library neighbors using learned UCB posterior scores
-                        scored_unvis = sorted(
-                            unvis,
-                            key=lambda idx: self.adaptive_operator.score_mutations_ucb(self.candidate_library[idx][1]),
-                            reverse=True,
-                        )
+                        if self.semantic_memory is not None:
+                            parent_bg = parent.mutations if parent is not None else ()
+                            scored_unvis = sorted(
+                                unvis,
+                                key=lambda idx: self.semantic_memory.score_candidate_proposal(
+                                    self.candidate_library[idx][1],
+                                    parent_background=parent_bg,
+                                    candidate_sequence=self.candidate_library[idx][0],
+                                ),
+                                reverse=True,
+                            )
+                        else:
+                            # Rank sampled library neighbors using learned UCB posterior scores
+                            scored_unvis = sorted(
+                                unvis,
+                                key=lambda idx: self.adaptive_operator.score_mutations_ucb(self.candidate_library[idx][1]),
+                                reverse=True,
+                            )
                         top_m = min(6, len(scored_unvis))
                         chosen_idx = int(scored_unvis[int(self.rng.integers(0, top_m))])
                     else:
@@ -857,7 +933,7 @@ class EvolutionOrchestrator:
 
             while len(gen0_individuals) < pop_size:
                 if lib_mode:
-                    strat = "adaptive" if algo == "adaptive_closed_loop" else "random"
+                    strat = "adaptive" if (algo == "adaptive_closed_loop" and self._use_semantic_guidance()) else "random"
                     ind = self._propose_from_library(None, strat, generation=0, origin=f"{algo}_init")
                     assert ind is not None
                     # Avoid duplicate proposals in initial batch before evaluation
@@ -865,7 +941,7 @@ class EvolutionOrchestrator:
                         strat = "random"
                         ind = self._propose_from_library(None, strat, generation=0, origin=f"{algo}_init")
                         assert ind is not None
-                elif algo == "adaptive_closed_loop":
+                elif algo == "adaptive_closed_loop" and self._use_semantic_guidance():
                     props = self.adaptive_operator.propose(
                         wt_seq, n_candidates=1, max_mutations=self.config.max_mutations_per_variant
                     )
@@ -886,7 +962,7 @@ class EvolutionOrchestrator:
 
             self._evaluate_individuals_batch(gen0_individuals, penalize_uncertainty=penalize_unc)
 
-            if algo == "adaptive_closed_loop":
+            if algo == "adaptive_closed_loop" and self._use_online_ucb_updates():
                 self.adaptive_operator.update_from_evaluated_individuals(
                     gen0_individuals,
                     baseline_fitness=self.surrogate.wt_baseline,
@@ -1063,11 +1139,11 @@ class EvolutionOrchestrator:
                 for _ in range(target_batch):
                     parent = top_parents[int(self.rng.integers(0, len(top_parents)))]
                     if lib_mode:
-                        strat = "adaptive" if algo == "adaptive_closed_loop" else "nsga2"
+                        strat = "adaptive" if (algo == "adaptive_closed_loop" and self._use_semantic_guidance()) else "nsga2"
                         ind = self._propose_from_library(parent, strat, generation=gen, origin=algo)
                         assert ind is not None
                         offspring.append(ind)
-                    elif algo == "adaptive_closed_loop":
+                    elif algo == "adaptive_closed_loop" and self._use_semantic_guidance():
                         if len(top_parents) >= 2 and self.rng.random() < self.config.crossover_rate:
                             p2 = top_parents[int(self.rng.integers(0, len(top_parents)))]
                             combined_pos: Dict[int, Mutation] = {m.position_1based: m for m in parent.mutations}
@@ -1079,19 +1155,29 @@ class EvolutionOrchestrator:
                                     combined_pos[m.position_1based] = m
                             rec_muts = sorted(combined_pos.values(), key=lambda m: m.position_1based)
                             rec_seq = apply_mutations(wt_seq, rec_muts)
+                            n_prop = 6 if self.semantic_memory is not None else 1
                             props = self.adaptive_operator.propose(
-                                rec_seq, n_candidates=1, max_mutations=self.config.max_mutations_per_variant
+                                rec_seq, n_candidates=n_prop, max_mutations=self.config.max_mutations_per_variant
                             )
                             parent_ids = [parent.id, p2.id]
                         else:
+                            n_prop = 6 if self.semantic_memory is not None else 1
                             props = self.adaptive_operator.propose(
-                                parent.sequence, n_candidates=1, max_mutations=self.config.max_mutations_per_variant
+                                parent.sequence, n_candidates=n_prop, max_mutations=self.config.max_mutations_per_variant
                             )
                             parent_ids = [parent.id]
 
                         if not props:
                             continue
-                        seq, muts = props[0]
+                        if self.semantic_memory is not None and len(props) > 1:
+                            seq, muts = max(
+                                props,
+                                key=lambda sm: self.semantic_memory.score_candidate_proposal(
+                                    sm[1], parent_background=parent.mutations, candidate_sequence=sm[0]
+                                ),
+                            )
+                        else:
+                            seq, muts = props[0]
                         if self.constraint_pipeline is not None:
                             valid_c, _ = self.constraint_pipeline.validate_all(wt_seq, seq, muts)
                             if not valid_c:
@@ -1112,7 +1198,7 @@ class EvolutionOrchestrator:
 
                 self._evaluate_individuals_batch(offspring, penalize_uncertainty=penalize_unc)
 
-                if self.config.enable_memory and algo == "adaptive_closed_loop" and offspring:
+                if self._use_online_ucb_updates() and algo == "adaptive_closed_loop" and offspring:
                     self.adaptive_operator.update_from_evaluated_individuals(
                         offspring,
                         baseline_fitness=self.surrogate.wt_baseline,
@@ -1185,6 +1271,11 @@ class EvolutionOrchestrator:
             unmeasured_candidates_count=len(archive_cards),
             best_measured_experimental_fitness=None,
             mean_measured_archive_experimental_fitness=None,
+            total_proposals=self.total_proposals,
+            model_eval_time_sec=float(self.model_eval_time_sec),
+            retrieval_time_sec=float(self.semantic_memory.retrieval_time_sec if self.semantic_memory is not None else 0.0),
+            total_runtime_sec=float(time.perf_counter() - self._run_start_time),
+            semantic_telemetry=self.semantic_memory.telemetry_summary() if self.semantic_memory is not None else None,
         )
 
     def _select_multi_objective_survivors(
@@ -1259,6 +1350,13 @@ class EvolutionOrchestrator:
         pareto_size = max(1, len(pareto_2d))
         unique_seqs = len({ind.sequence_hash for ind in inds})
         diversity = float(unique_seqs) / max(len(inds), 1)
+        if self.semantic_memory is not None:
+            self.semantic_memory.observe_population(
+                generation=population.generation,
+                individuals=inds,
+                pareto_front_size=pareto_size,
+                hypervolume=float(hv),
+            )
 
         self.telemetry.append(
             GenerationTelemetry(

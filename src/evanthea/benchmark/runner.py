@@ -36,8 +36,31 @@ def _save_split_manifest(manifest: BenchmarkSplitManifest, manifest_dir: Optiona
         return
     manifest_dir.mkdir(parents=True, exist_ok=True)
     safe_id = manifest.dataset_id.replace("/", "_")
-    out_p = manifest_dir / f"{safe_id}__{manifest.protocol}__seed{manifest.seed}.json"
-    out_p.write_text(manifest.model_dump_json(indent=2), encoding="utf-8")
+    fname = f"{safe_id}__{manifest.protocol}__seed{manifest.seed}.json"
+
+    # Full assignment list goes to ignored external/regenerable split_assignments/ directory
+    full_dir = manifest_dir.parent / "split_assignments"
+    full_dir.mkdir(parents=True, exist_ok=True)
+    (full_dir / fname).write_text(manifest.model_dump_json(indent=2), encoding="utf-8")
+
+    # Compact Git-tracked manifest retains sizes, SHA-256 verification hashes, leakage checks & regeneration command
+    compact = manifest.model_copy(
+        update={
+            "n_train": len(manifest.train_variant_ids) or manifest.n_train,
+            "n_val": len(manifest.validation_variant_ids) or manifest.n_val,
+            "n_test": len(manifest.test_variant_ids) or manifest.n_test,
+            "compact_mode": True,
+            "regeneration_command": (
+                f"python -c \"from evanthea.benchmark.registry import DatasetRegistry; "
+                f"ds = DatasetRegistry.load().load_dataset('{manifest.dataset_id}'); "
+                f"ds.get_split('{manifest.protocol}', seed={manifest.seed})\""
+            ),
+            "train_variant_ids": [],
+            "validation_variant_ids": [],
+            "test_variant_ids": [],
+        }
+    )
+    (manifest_dir / fname).write_text(compact.model_dump_json(indent=2), encoding="utf-8")
 
 
 def run_predictor_benchmark_matrix(

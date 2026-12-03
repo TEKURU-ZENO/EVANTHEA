@@ -1,0 +1,33 @@
+# Frozen Semantic Memory Parameters (tuned conceptually on GFP/GB1 only; NEVER tuned on YAP1)
+semantic_version: "12.0"
+enable_exact_cache: true
+enable_mutation_memory: true
+enable_interaction_memory: true
+enable_lineage_memory: true
+enable_population_memory: true
+enable_landscape_memory: true
+online_updates: true
+control_mode: none
+
+# Contextual Mutation Memory
+mutation_context_weight: 0.60
+mutation_same_site_weight: 0.40
+mutation_ucb_weight: 0.50
+
+# Epistatic Interaction Memory
+min_observations_for_epistasis: 1
+min_supporting_singles_fraction: 1.0
+max_interaction_order: 3
+epistasis_magnitude_threshold: 0.25
+interaction_policy_weight: 0.45
+
+# Lineage & Trajectory Memory
+lineage_success_weight: 0.30
+lineage_stagnation_penalty: 0.25
+
+# Population & Landscape Memory
+diversity_collapse_threshold: 0.025
+entropy_collapse_threshold: 0.35
+stagnation_generations_trigger: 2
+novelty_boost_on_collapse: 0.40
+landscape_cluster_radius: 2

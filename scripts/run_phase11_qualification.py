@@ -91,10 +91,40 @@ def run_qualification(
 
     all_excl = ddg_excl + dtm_excl
     excl_fields = ["row_index", "endpoint", "uniprot_id", "mutation", "reason"]
-    with open(fp_dir / "excluded_records.csv", "w", newline="", encoding="utf-8") as f:
+    full_excl_path = fp_dir / "excluded_records_full.csv"
+    with open(full_excl_path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=excl_fields)
         writer.writeheader()
         writer.writerows(all_excl)
+
+    # Compact Git-tracked summary of exclusions grouped by (endpoint, reason, uniprot_id)
+    summary_groups: Dict[tuple[str, str, str], Dict[str, Any]] = {}
+    for row in all_excl:
+        k = (str(row.get("endpoint", "")), str(row.get("reason", "")), str(row.get("uniprot_id") or "MISSING"))
+        if k not in summary_groups:
+            summary_groups[k] = {
+                "endpoint": k[0],
+                "reason": k[1],
+                "uniprot_id": k[2],
+                "excluded_count": 0,
+                "first_row_index": row.get("row_index"),
+                "example_mutation": row.get("mutation"),
+            }
+        summary_groups[k]["excluded_count"] += 1
+
+    with open(fp_dir / "excluded_records.csv", "w", newline="", encoding="utf-8") as f:
+        s_fields = ["endpoint", "reason", "uniprot_id", "excluded_count", "first_row_index", "example_mutation"]
+        writer = csv.DictWriter(f, fieldnames=s_fields)
+        writer.writeheader()
+        for k in sorted(summary_groups.keys()):
+            writer.writerow(summary_groups[k])
+
+    import hashlib
+
+    source_audit["excluded_records_full_rows"] = len(all_excl)
+    source_audit["excluded_records_summary_rows"] = len(summary_groups)
+    source_audit["excluded_records_full_sha256"] = hashlib.sha256(full_excl_path.read_bytes()).hexdigest()
+    (fp_dir / "source_audit.json").write_text(json.dumps(source_audit, indent=2), encoding="utf-8")
 
     logger.info(
         f"Qualification complete: ddG qualified={ddg_rep.qualified_proteins_count}/{ddg_rep.unique_proteins_total} "

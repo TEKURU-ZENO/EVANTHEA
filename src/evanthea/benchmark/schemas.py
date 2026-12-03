@@ -195,15 +195,27 @@ class BenchmarkSplitManifest(BaseModel):
     train_ids_sha256: str
     validation_ids_sha256: str
     test_ids_sha256: str
-    train_variant_ids: List[str]
-    validation_variant_ids: List[str]
-    test_variant_ids: List[str]
+    n_train: int = 0
+    n_val: int = 0
+    n_test: int = 0
+    compact_mode: bool = False
+    regeneration_command: Optional[str] = None
+    train_variant_ids: List[str] = Field(default_factory=list)
+    validation_variant_ids: List[str] = Field(default_factory=list)
+    test_variant_ids: List[str] = Field(default_factory=list)
     leakage_verification: Dict[str, int] = Field(default_factory=dict)
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
-    protocol_version: str = "1.0"
+    protocol_version: str = "1.1"
 
     @model_validator(mode="after")
     def validate_protocol_specific_leakage(self) -> "BenchmarkSplitManifest":
+        if self.n_train == 0 and self.train_variant_ids:
+            self.n_train = len(self.train_variant_ids)
+        if self.n_val == 0 and self.validation_variant_ids:
+            self.n_val = len(self.validation_variant_ids)
+        if self.n_test == 0 and self.test_variant_ids:
+            self.n_test = len(self.test_variant_ids)
+
         required_keys = PROTOCOL_LEAKAGE_REQUIREMENTS[self.protocol]
         missing = [k for k in required_keys if k not in self.leakage_verification]
         if missing:

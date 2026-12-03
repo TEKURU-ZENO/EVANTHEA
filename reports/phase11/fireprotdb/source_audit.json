@@ -16,5 +16,8 @@
   "type_non_null_rows": 0,
   "derived_type_non_null_rows": 0,
   "tm_baseline_non_null_rows": 25632,
-  "ph_non_null_rows": 42965
+  "ph_non_null_rows": 42965,
+  "excluded_records_full_rows": 21432,
+  "excluded_records_summary_rows": 166,
+  "excluded_records_full_sha256": "405c8b3ad20b6d325bff3ebd39e282979515d33b534c8263dc4096bd2b64bc53"
 }
