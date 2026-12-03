@@ -1,11 +1,11 @@
-"""Phase 9.2 Scientific Integrity, High-Power 20-Seed Verification & Prospective Readiness Runner.
+"""Phase 9.2 Scientific Integrity, 20-Seed Paired Verification & Prospective Readiness Runner.
 
 Executes the pre-specified verification & readiness pipeline:
   1. Writes the Pre-Specified Statistical Analysis Plan (`reports/phase9_2/statistical_analysis_plan.md`)
      prior to running benchmarks.
   2. Exhaustive Reference-Residue & SHA-256 Sequence-Hash Audit across ALL rows of:
-     - `GFP_AEQVI_Sarkisyan_2016.csv`
-     - `SPG1_STRSG_Olson_2014.csv` (all 536,962 records validated against canonical WT sequence)
+     - `GFP_AEQVI_Sarkisyan_2016.csv` (51,714 scanned; 687 WT mismatches excluded -> 51,027 valid)
+     - `SPG1_STRSG_Olson_2014.csv` (all 536,962 records validated with 0 mismatches against canonical WT)
   3. Replicate-Aware Duplicate Grouping + Locked Blind Order Partitioning (`order <= 1` vs `order >= 2`),
      emitting immutable `DatasetSplitManifest` & evaluator-input manifests to `reports/phase9_2/evaluator_inputs/`.
   4. Genuine PLM Closed-Loop Integration (`PLMClosedLoopSurrogate`) using:
@@ -14,12 +14,13 @@ Executes the pre-specified verification & readiness pipeline:
        (separately validated against Meier et al. reference)
   5. Honest Crystal Template Geometric Screening (`1EMA`, `1PGA`, `EvidenceType.INFERRED`), removing
      pseudo-pLDDT/pTM and recording `backbone_N_CA_C_O_plus_CB_only` side-chain limitations.
-  6. High-Power **20 Paired Seeds** across all 6 algorithms under matched budget (`N_eval = 180`):
+  6. **20 Paired Seeds** across all 6 algorithms under matched budget (`N_eval = 180`):
      - Frozen search archives exported BEFORE exact-match evaluation to `reports/phase9_2/frozen_archives/`
      - Post-hoc exact-match evaluated archives exported to `reports/phase9_2/evaluated_archives/`
      - Conditional vs. unconditional coverage scope explicitly flagged.
   7. Exports a **Prospective Wet-Lab Candidate Shortlist** (`reports/phase9_2/prospective_wetlab_shortlist.md` & `.csv`)
-     containing consensus high-scoring, low-uncertainty `UNMEASURED` candidates ready for prospective assaying.
+     containing consensus high-scoring, low-uncertainty `UNMEASURED` candidates (`order=2` for GFP; `order=3` for GB1)
+     ready for prospective assaying.
 """
 
 from __future__ import annotations
@@ -347,6 +348,8 @@ def build_prospective_shortlist(
             "> [!IMPORTANT]",
             "> All candidates below are **computationally proposed (`UNMEASURED`)** variants verified absent from",
             "> the complete ProteinGym experimental datasets (`GFP_AEQVI_Sarkisyan_2016` and `SPG1_STRSG_Olson_2014`).",
+            "> Shortlist scope: **GFP** candidates are `order=2` double mutants from the 20 de novo runs (`max_mutations_per_variant=2`),",
+            "> while **GB1** candidates are `order=3` triple mutants from the 10-seed prospective `max_mutations_per_variant=3` exploration.",
             "> No wet-lab improvement is claimed prior to physical synthesis and experimental assaying.",
             "> Structural screens evaluate WT crystal-template perturbations (`backbone_N_CA_C_O_plus_CB_only`, `EvidenceType.INFERRED`), not full all-atom side-chain folding.",
             "",
@@ -504,8 +507,8 @@ def main() -> None:
         )
         assert replay_ok and ckpt_ok, f"Reproducibility verification failed on {tgt}!"
 
-        # 5. Experiment 9.2A: Open-Ended De Novo Discovery (20 seeds, max_mutations=3 on GFP / 2 on GB1; note max=3 also generates prospective triples!)
-        # Keep max_mutations_per_variant=2 for exact comparability on pairwise DMS, plus an extra prospective exploration on GFP!
+        # 5. Experiment 9.2A: Open-Ended De Novo Discovery (20 seeds, max_mutations_per_variant=2 for both GFP and GB1;
+        # GFP prospective shortlist draws order=2 unmeasured variants from these runs, while GB1 additionally runs 10 order=3 runs below).
         logger.info(f"[{tgt}] Running Exp 9.2A (De Novo Discovery, 6 algos x {len(seeds)} seeds)...")
         stats_denovo, reps_denovo = run_multi_seed_verification_on_target(
             protein=protein,
@@ -672,23 +675,28 @@ def main() -> None:
         return f"{val:.4f}"
 
     p9_md = [
-        "# Phase 9.2: High-Power (20-Seed) Blind Multi-Mutant Verification & Prospective Readiness",
+        "# Phase 9.2: 20-Seed Paired Verification & Prospective Readiness",
         "",
         "## Scientific Integrity & Pre-Specified Protocol",
-        f"- **Statistical Power**: **{len(seeds)} paired random seeds** (`{seeds[0]}..{seeds[-1]}`), pre-specified in [`statistical_analysis_plan.md`](../phase9_2/statistical_analysis_plan.md), $N_{{\\text{{eval}}}} = {budget}$ unique evaluations per run.",
+        f"- **Matched Seed Schedule**: **{len(seeds)} paired random seeds** (`{seeds[0]}..{seeds[-1]}`), pre-specified in [`statistical_analysis_plan.md`](../phase9_2/statistical_analysis_plan.md), $N_{{\\text{{eval}}}} = {budget}$ unique evaluations per run. Twenty seeds substantially improve precision over 5-seed pilots, though statistical power remains bounded by effect size, between-seed variance, and endpoint coverage (this is not a definitive study).",
         "- **True Non-Self-Conditioned ESM-2 Masked Scoring**: WT masked-marginal and multi-mutant masked-conditional log-odds (`<mask>` applied cleanly at each evaluated residue, verified `0.00e+00` diff against Meier et al. reference).",
-        "- **Exhaustive Dataset Integrity & Replicate Grouping**: Every CSV row (all `51,027` GFP and `536,962` GB1 records) reference-verified (`0` WT mismatches), sequence-hashed via SHA-256, and replicate-grouped prior to train/val splitting.",
-        "- **Strict Artifact Separation**: Search archives frozen to `frozen_archives/` before independent lookup via `ExactMatchExperimentalEvaluator`; `UNMEASURED` candidates preserved.",
-        "- **Honest Geometric Screen**: `ExperimentalTemplateStructurePredictor` (`1EMA`, `1PGA`) omits pseudo-pLDDT/pTM (`None`), reports `backbone_N_CA_C_O_plus_CB_only` atom scope, and states `EvidenceType.INFERRED` limitations.",
+        "- **Exhaustive Dataset Integrity & Replicate Grouping**: Every CSV row is reference-verified, sequence-hashed via SHA-256, and replicate-grouped prior to train/val splitting. For `GFP_AEQVI_Sarkisyan_2016`, `51,714` rows were scanned and **`687` WT reference-residue mismatches were explicitly excluded**, leaving `51,027` valid records. For `SPG1_STRSG_Olson_2014`, all `536,962` scanned records passed with `0` mismatches.",
+        "- **Strict Artifact Separation & Experiment Distinction**: Search archives are frozen to `frozen_archives/` before independent lookup via `ExactMatchExperimentalEvaluator`. **Experiment 9.2A** (coverage-conditioned open-ended de novo discovery) and **Experiment 9.2B** (100%-measured blind-library screening) measure distinct endpoints and are reported separately.",
+        "- **Honest Geometric Screen**: `ExperimentalTemplateStructurePredictor` (`1EMA`, `1PGA`) omits pseudo-pLDDT/pTM (`None`), reports `backbone_N_CA_C_O_plus_CB_only` atom scope, and states `EvidenceType.INFERRED` limitations (a template `PASS` is a geometric screen, not a mutant folding or stability proof).",
+        "",
+        "## Key Findings & Negative Results",
+        "- **Negative PLM Integration Ablation (Experiment 9.2C)**: Correcting ESM-2 masked scoring makes the PLM component scientifically valid, **but integrating `PLMClosedLoopSurrogate` does not improve closed-loop search over the tabular baseline**. `TabularBootstrapSurrogate` outperforms `PLMClosedLoopSurrogate` on blind-library archive mean and top-5% hit rate for both **GFP** (`3.7420` vs `3.7030`; `40.0%` vs `32.5%`) and **GB1** (`1.4579` vs `1.3377`; `88.5%` vs `72.5%`), as well as blind multi-mutant Spearman $\\rho$ (`GFP`: `0.7441` vs `0.7002`; `GB1`: `0.9111` vs `0.9087`).",
+        "- **Target-Dependent Performance (Experiment 9.2B)**: On **GFP** blind-library screening, `adaptive_closed_loop` achieves the highest archive mean (`3.7030`) and top-5% hit rate (`32.5%`). On **GB1** blind-library screening, however, `adaptive_closed_loop` (`1.3377` mean; `72.5%` hit rate) trails `greedy` (`1.5253`; `81.0%`), `ga` (`1.5189`; `85.0%`), and `nsga2` (`1.5044`; `82.5%`).",
+        "- **Exploratory Coverage-Conditioned 9.2A Comparisons**: In GB1 de novo discovery (`9.2A`), exact-match coverage differs across algorithms (`44.5%`–`74.0%` vs `100.0%`); paired tests on measured subsets are exploratory and conditioned on partial coverage.",
         "",
         "## 1. Exhaustive Reference-Residue & Replicate Integrity Audit",
         "",
-        "| Target | Rows Scanned | Valid Rows | WT Mismatches | OOB Coords | Unique Singles | Unique Multis | SHA-256 Hashed All Rows |",
+        "| Target | Rows Scanned | Excluded (WT Mismatch) | Valid Rows | OOB Coords | Unique Singles | Unique Multis | SHA-256 Hashed All Rows |",
         "|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|",
     ]
     for ex in exhaustive_audits:
         p9_md.append(
-            f"| **{ex.dataset_id}** | {ex.total_rows_scanned:,} | {ex.valid_rows:,} | **{ex.reference_residue_mismatches}** | "
+            f"| **{ex.dataset_id}** | {ex.total_rows_scanned:,} | **{ex.reference_residue_mismatches:,}** | {ex.valid_rows:,} | "
             f"**{ex.out_of_bounds_errors}** | {ex.unique_single_variants:,} | {ex.unique_multi_variants:,} | `{ex.all_records_sequence_hashed}` |"
         )
 

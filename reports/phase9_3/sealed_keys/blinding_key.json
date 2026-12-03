@@ -1,0 +1,1420 @@
+{
+  "protocol_version": "phase9_3_v1.0",
+  "protocol_sha256": "60c82fd7ad65d9f7fa2198d969e0dfa6ddcdf78379b7b1b1244e4e09513fe03d",
+  "manifest_sha256": "cf77e655508cb445102baafe2a26b6a84f42b0b3348ecf801ea2f3b249dfad3c",
+  "operator_sheet_sha256": "3575ab3d19b5057187f59ad0d2f3e14d8e0caa213e96a06279ea6ea4a00323dd",
+  "blinding_seed": 20260930,
+  "mappings": [
+    {
+      "blind_sample_id": "EV93-GB1-S01A01-1F3BF8BB",
+      "entry_id": "GB1_CTRL_013",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "Q228K",
+      "replicate_index": 3,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "A01"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01A02-5B97388A",
+      "entry_id": "GB1_CTRL_012",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "Q228E",
+      "replicate_index": 3,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "A02"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01A03-8523FA50",
+      "entry_id": "GB1_CTRL_010",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "E268K",
+      "replicate_index": 1,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "A03"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01A04-A614536A",
+      "entry_id": "GB1_CTRL_010",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "E268K",
+      "replicate_index": 2,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "A04"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01A05-CD0E6717",
+      "entry_id": "GB1_CTRL_002",
+      "protein_id": "GB1",
+      "role": "positive_control",
+      "mutation_string": "A250Y",
+      "replicate_index": 2,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "A05"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01A06-F9B38866",
+      "entry_id": "GB1_PROSP_010",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "Q228K:E245K:V255A",
+      "replicate_index": 2,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "A06"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01A07-8451B889",
+      "entry_id": "GB1_PROSP_008",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "E245K:A250E:E268K",
+      "replicate_index": 1,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "A07"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01A08-4F6520C1",
+      "entry_id": "GB1_PROSP_001",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "E245K:A250E:E268Q",
+      "replicate_index": 2,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "A08"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01A09-776699FE",
+      "entry_id": "GB1_CTRL_004",
+      "protein_id": "GB1",
+      "role": "negative_control",
+      "mutation_string": "E253Q",
+      "replicate_index": 2,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "A09"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01A10-C8CA1CC9",
+      "entry_id": "GB1_PROSP_002",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "Q228E:E245K:A250E",
+      "replicate_index": 2,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "A10"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01A11-201413D4",
+      "entry_id": "GB1_PROSP_004",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "E245K:A250E:D273E",
+      "replicate_index": 1,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "A11"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01A12-C748992E",
+      "entry_id": "GB1_CTRL_009",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "E268D",
+      "replicate_index": 3,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "A12"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01B01-C5310F27",
+      "entry_id": "GB1_PROSP_007",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "E245K:A250E:E268D",
+      "replicate_index": 1,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "B01"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01B02-4E795343",
+      "entry_id": "GB1_PROSP_005",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "E245K:A250E:V255A",
+      "replicate_index": 3,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "B02"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01B03-40F0ED03",
+      "entry_id": "GB1_CTRL_004",
+      "protein_id": "GB1",
+      "role": "negative_control",
+      "mutation_string": "E253Q",
+      "replicate_index": 3,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "B03"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01B04-035F0394",
+      "entry_id": "GB1_CTRL_012",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "Q228E",
+      "replicate_index": 2,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "B04"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01B05-AF36FAAD",
+      "entry_id": "GB1_CTRL_005",
+      "protein_id": "GB1",
+      "role": "negative_control",
+      "mutation_string": "F256E",
+      "replicate_index": 2,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "B05"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01B06-0D83479A",
+      "entry_id": "GB1_CTRL_015",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "V255I",
+      "replicate_index": 3,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "B06"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01B07-20FB9CC6",
+      "entry_id": "GB1_CTRL_006",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "A250E",
+      "replicate_index": 2,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "B07"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01B08-F7AD4D01",
+      "entry_id": "GB1_CTRL_002",
+      "protein_id": "GB1",
+      "role": "positive_control",
+      "mutation_string": "A250Y",
+      "replicate_index": 3,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "B08"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01B09-6913F7CB",
+      "entry_id": "GB1_PROSP_003",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "Q228K:E245K:A250E",
+      "replicate_index": 3,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "B09"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01B10-9C1E0969",
+      "entry_id": "GB1_CTRL_006",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "A250E",
+      "replicate_index": 1,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "B10"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01B11-6FA4897D",
+      "entry_id": "GB1_PROSP_007",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "E245K:A250E:E268D",
+      "replicate_index": 2,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "B11"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01B12-7F74ABE3",
+      "entry_id": "GB1_CTRL_007",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "D273E",
+      "replicate_index": 1,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "B12"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01C01-55C56864",
+      "entry_id": "GB1_PROSP_001",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "E245K:A250E:E268Q",
+      "replicate_index": 1,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "C01"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01C02-992FD553",
+      "entry_id": "GB1_CTRL_014",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "V255A",
+      "replicate_index": 3,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "C02"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01C03-BD1253C8",
+      "entry_id": "GB1_CTRL_013",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "Q228K",
+      "replicate_index": 2,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "C03"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01C04-F3923ADF",
+      "entry_id": "GB1_CTRL_009",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "E268D",
+      "replicate_index": 1,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "C04"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01C05-EBC8934D",
+      "entry_id": "GB1_CTRL_001",
+      "protein_id": "GB1",
+      "role": "wildtype_control",
+      "mutation_string": "WT",
+      "replicate_index": 2,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "C05"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01C06-4A839EFD",
+      "entry_id": "GB1_PROSP_006",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "E245K:A250E:V255I",
+      "replicate_index": 3,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "C06"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01C07-100242FB",
+      "entry_id": "GB1_CTRL_007",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "D273E",
+      "replicate_index": 3,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "C07"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01C08-EA2CBD76",
+      "entry_id": "GB1_CTRL_003",
+      "protein_id": "GB1",
+      "role": "positive_control",
+      "mutation_string": "A250W",
+      "replicate_index": 1,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "C08"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01C09-C459F219",
+      "entry_id": "GB1_CTRL_012",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "Q228E",
+      "replicate_index": 1,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "C09"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01C10-F2072649",
+      "entry_id": "GB1_CTRL_011",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "E268Q",
+      "replicate_index": 1,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "C10"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01C11-32585669",
+      "entry_id": "GB1_CTRL_008",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "E245K",
+      "replicate_index": 3,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "C11"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01C12-A2B58155",
+      "entry_id": "GB1_PROSP_007",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "E245K:A250E:E268D",
+      "replicate_index": 3,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "C12"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01D01-AD19A9E5",
+      "entry_id": "GB1_CTRL_015",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "V255I",
+      "replicate_index": 1,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "D01"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01D02-F6F64E73",
+      "entry_id": "GB1_PROSP_009",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "Q228K:A250E:E268Q",
+      "replicate_index": 2,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "D02"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01D03-DE8522C1",
+      "entry_id": "GB1_CTRL_014",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "V255A",
+      "replicate_index": 1,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "D03"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01D04-3D6BECEF",
+      "entry_id": "GB1_PROSP_005",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "E245K:A250E:V255A",
+      "replicate_index": 2,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "D04"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01D05-6B76266A",
+      "entry_id": "GB1_CTRL_004",
+      "protein_id": "GB1",
+      "role": "negative_control",
+      "mutation_string": "E253Q",
+      "replicate_index": 1,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "D05"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01D06-8D815DC0",
+      "entry_id": "GB1_PROSP_008",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "E245K:A250E:E268K",
+      "replicate_index": 2,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "D06"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01D07-0F7FFA7A",
+      "entry_id": "GB1_PROSP_005",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "E245K:A250E:V255A",
+      "replicate_index": 1,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "D07"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01D08-98EC8B01",
+      "entry_id": "GB1_CTRL_015",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "V255I",
+      "replicate_index": 2,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "D08"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01D09-A9B0287F",
+      "entry_id": "GB1_PROSP_010",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "Q228K:E245K:V255A",
+      "replicate_index": 1,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "D09"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01D10-FCE29BCE",
+      "entry_id": "GB1_CTRL_005",
+      "protein_id": "GB1",
+      "role": "negative_control",
+      "mutation_string": "F256E",
+      "replicate_index": 3,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "D10"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01D11-6C349FCB",
+      "entry_id": "GB1_CTRL_010",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "E268K",
+      "replicate_index": 3,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "D11"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01D12-EEE5CB03",
+      "entry_id": "GB1_CTRL_001",
+      "protein_id": "GB1",
+      "role": "wildtype_control",
+      "mutation_string": "WT",
+      "replicate_index": 1,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "D12"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01E01-5DD819A2",
+      "entry_id": "GB1_CTRL_005",
+      "protein_id": "GB1",
+      "role": "negative_control",
+      "mutation_string": "F256E",
+      "replicate_index": 1,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "E01"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01E02-24E72DB0",
+      "entry_id": "GB1_PROSP_008",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "E245K:A250E:E268K",
+      "replicate_index": 3,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "E02"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01E03-DC516775",
+      "entry_id": "GB1_CTRL_008",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "E245K",
+      "replicate_index": 2,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "E03"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01E04-5D4E4E04",
+      "entry_id": "GB1_PROSP_003",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "Q228K:E245K:A250E",
+      "replicate_index": 1,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "E04"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01E05-8771337E",
+      "entry_id": "GB1_PROSP_004",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "E245K:A250E:D273E",
+      "replicate_index": 2,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "E05"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01E06-665B54F7",
+      "entry_id": "GB1_PROSP_009",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "Q228K:A250E:E268Q",
+      "replicate_index": 1,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "E06"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01E07-A15B14DF",
+      "entry_id": "GB1_PROSP_001",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "E245K:A250E:E268Q",
+      "replicate_index": 3,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "E07"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01E08-CBFAF3F6",
+      "entry_id": "GB1_CTRL_006",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "A250E",
+      "replicate_index": 3,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "E08"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01E09-AC6AB688",
+      "entry_id": "GB1_CTRL_014",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "V255A",
+      "replicate_index": 2,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "E09"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01E10-6017DCF3",
+      "entry_id": "GB1_CTRL_008",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "E245K",
+      "replicate_index": 1,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "E10"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01E11-A5EC5ABC",
+      "entry_id": "GB1_CTRL_001",
+      "protein_id": "GB1",
+      "role": "wildtype_control",
+      "mutation_string": "WT",
+      "replicate_index": 5,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "E11"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01E12-8512F196",
+      "entry_id": "GB1_CTRL_007",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "D273E",
+      "replicate_index": 2,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "E12"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01F01-6013C7DC",
+      "entry_id": "GB1_CTRL_011",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "E268Q",
+      "replicate_index": 2,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "F01"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01F02-668D5E86",
+      "entry_id": "GB1_PROSP_009",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "Q228K:A250E:E268Q",
+      "replicate_index": 3,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "F02"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01F03-259B49B4",
+      "entry_id": "GB1_CTRL_003",
+      "protein_id": "GB1",
+      "role": "positive_control",
+      "mutation_string": "A250W",
+      "replicate_index": 3,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "F03"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01F04-DBD161DB",
+      "entry_id": "GB1_CTRL_003",
+      "protein_id": "GB1",
+      "role": "positive_control",
+      "mutation_string": "A250W",
+      "replicate_index": 2,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "F04"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01F05-BD7C2CEF",
+      "entry_id": "GB1_PROSP_006",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "E245K:A250E:V255I",
+      "replicate_index": 1,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "F05"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01F06-6E2860D5",
+      "entry_id": "GB1_CTRL_001",
+      "protein_id": "GB1",
+      "role": "wildtype_control",
+      "mutation_string": "WT",
+      "replicate_index": 6,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "F06"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01F07-8A8B6613",
+      "entry_id": "GB1_CTRL_001",
+      "protein_id": "GB1",
+      "role": "wildtype_control",
+      "mutation_string": "WT",
+      "replicate_index": 4,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "F07"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01F08-47F5BC91",
+      "entry_id": "GB1_PROSP_003",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "Q228K:E245K:A250E",
+      "replicate_index": 2,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "F08"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01F09-9606058F",
+      "entry_id": "GB1_PROSP_010",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "Q228K:E245K:V255A",
+      "replicate_index": 3,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "F09"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01F10-39FB2CA7",
+      "entry_id": "GB1_CTRL_011",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "E268Q",
+      "replicate_index": 3,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "F10"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01F11-65AD64F7",
+      "entry_id": "GB1_CTRL_002",
+      "protein_id": "GB1",
+      "role": "positive_control",
+      "mutation_string": "A250Y",
+      "replicate_index": 1,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "F11"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01F12-A8161844",
+      "entry_id": "GB1_CTRL_001",
+      "protein_id": "GB1",
+      "role": "wildtype_control",
+      "mutation_string": "WT",
+      "replicate_index": 3,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "F12"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01G01-F2FCED53",
+      "entry_id": "GB1_PROSP_002",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "Q228E:E245K:A250E",
+      "replicate_index": 3,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "G01"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01G02-5D7131E6",
+      "entry_id": "GB1_PROSP_006",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "E245K:A250E:V255I",
+      "replicate_index": 2,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "G02"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01G03-0D739545",
+      "entry_id": "GB1_CTRL_013",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "Q228K",
+      "replicate_index": 1,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "G03"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01G04-6D640A5F",
+      "entry_id": "GB1_CTRL_009",
+      "protein_id": "GB1",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "E268D",
+      "replicate_index": 2,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "G04"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01G05-2D1893E8",
+      "entry_id": "GB1_PROSP_002",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "Q228E:E245K:A250E",
+      "replicate_index": 1,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "G05"
+    },
+    {
+      "blind_sample_id": "EV93-GB1-S01G06-251926D5",
+      "entry_id": "GB1_PROSP_004",
+      "protein_id": "GB1",
+      "role": "prospective_candidate",
+      "mutation_string": "E245K:A250E:D273E",
+      "replicate_index": 3,
+      "plate_id": "EV93_GB1_P01",
+      "well_position": "G06"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02A01-887CFD21",
+      "entry_id": "GFP_CTRL_002",
+      "protein_id": "GFP",
+      "role": "positive_control",
+      "mutation_string": "K158G",
+      "replicate_index": 1,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "A01"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02A02-98CDAC8E",
+      "entry_id": "GFP_CTRL_008",
+      "protein_id": "GFP",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "N105S",
+      "replicate_index": 1,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "A02"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02A03-02565032",
+      "entry_id": "GFP_CTRL_001",
+      "protein_id": "GFP",
+      "role": "wildtype_control",
+      "mutation_string": "WT",
+      "replicate_index": 4,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "A03"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02A04-A0C52F1E",
+      "entry_id": "GFP_CTRL_007",
+      "protein_id": "GFP",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "L178I",
+      "replicate_index": 2,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "A04"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02A05-E4CD4797",
+      "entry_id": "GFP_PROSP_006",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "L178I:H231Y",
+      "replicate_index": 1,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "A05"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02A06-DB9993AF",
+      "entry_id": "GFP_CTRL_004",
+      "protein_id": "GFP",
+      "role": "negative_control",
+      "mutation_string": "H217L",
+      "replicate_index": 3,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "A06"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02A07-B6FA6F43",
+      "entry_id": "GFP_CTRL_002",
+      "protein_id": "GFP",
+      "role": "positive_control",
+      "mutation_string": "K158G",
+      "replicate_index": 3,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "A07"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02A08-BE9CF120",
+      "entry_id": "GFP_CTRL_009",
+      "protein_id": "GFP",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "Y39F",
+      "replicate_index": 3,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "A08"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02A09-1A212FCB",
+      "entry_id": "GFP_CTRL_002",
+      "protein_id": "GFP",
+      "role": "positive_control",
+      "mutation_string": "K158G",
+      "replicate_index": 2,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "A09"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02A10-E9EF2863",
+      "entry_id": "GFP_CTRL_005",
+      "protein_id": "GFP",
+      "role": "negative_control",
+      "mutation_string": "Y66F",
+      "replicate_index": 1,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "A10"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02A11-DA44A078",
+      "entry_id": "GFP_PROSP_002",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "V163I:H231Y",
+      "replicate_index": 1,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "A11"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02A12-A0ED30C9",
+      "entry_id": "GFP_PROSP_008",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "N105S:H231Y",
+      "replicate_index": 1,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "A12"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02B01-FA267740",
+      "entry_id": "GFP_PROSP_009",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "S175T:Q204E",
+      "replicate_index": 3,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "B01"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02B02-BDD164E3",
+      "entry_id": "GFP_PROSP_008",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "N105S:H231Y",
+      "replicate_index": 2,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "B02"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02B03-A15A33C9",
+      "entry_id": "GFP_PROSP_004",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "S175T:H231Y",
+      "replicate_index": 1,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "B03"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02B04-E0A84844",
+      "entry_id": "GFP_PROSP_010",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "Y39H:H231Y",
+      "replicate_index": 3,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "B04"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02B05-4F1E2CF8",
+      "entry_id": "GFP_PROSP_003",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "R73K:H231Y",
+      "replicate_index": 1,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "B05"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02B06-6581CB1E",
+      "entry_id": "GFP_CTRL_003",
+      "protein_id": "GFP",
+      "role": "positive_control",
+      "mutation_string": "S175T",
+      "replicate_index": 3,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "B06"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02B07-38E69E6D",
+      "entry_id": "GFP_PROSP_010",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "Y39H:H231Y",
+      "replicate_index": 1,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "B07"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02B08-5530CC9E",
+      "entry_id": "GFP_CTRL_001",
+      "protein_id": "GFP",
+      "role": "wildtype_control",
+      "mutation_string": "WT",
+      "replicate_index": 2,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "B08"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02B09-B52A4811",
+      "entry_id": "GFP_PROSP_004",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "S175T:H231Y",
+      "replicate_index": 2,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "B09"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02B10-91ED72E2",
+      "entry_id": "GFP_PROSP_005",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "Y39F:H231Y",
+      "replicate_index": 1,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "B10"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02B11-4724FCD5",
+      "entry_id": "GFP_CTRL_003",
+      "protein_id": "GFP",
+      "role": "positive_control",
+      "mutation_string": "S175T",
+      "replicate_index": 1,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "B11"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02B12-71C93898",
+      "entry_id": "GFP_PROSP_002",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "V163I:H231Y",
+      "replicate_index": 3,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "B12"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02C01-95254470",
+      "entry_id": "GFP_PROSP_001",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "V163I:S175T",
+      "replicate_index": 1,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "C01"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02C02-9D550898",
+      "entry_id": "GFP_PROSP_006",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "L178I:H231Y",
+      "replicate_index": 3,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "C02"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02C03-5305B016",
+      "entry_id": "GFP_CTRL_009",
+      "protein_id": "GFP",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "Y39F",
+      "replicate_index": 1,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "C03"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02C04-043B70BB",
+      "entry_id": "GFP_CTRL_009",
+      "protein_id": "GFP",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "Y39F",
+      "replicate_index": 2,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "C04"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02C05-FAB1233D",
+      "entry_id": "GFP_CTRL_004",
+      "protein_id": "GFP",
+      "role": "negative_control",
+      "mutation_string": "H217L",
+      "replicate_index": 1,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "C05"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02C06-9DEB4D30",
+      "entry_id": "GFP_CTRL_010",
+      "protein_id": "GFP",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "Y39H",
+      "replicate_index": 2,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "C06"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02C07-68DB6B0E",
+      "entry_id": "GFP_PROSP_002",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "V163I:H231Y",
+      "replicate_index": 2,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "C07"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02C08-59ECEE94",
+      "entry_id": "GFP_PROSP_001",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "V163I:S175T",
+      "replicate_index": 2,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "C08"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02C09-F71B3055",
+      "entry_id": "GFP_CTRL_010",
+      "protein_id": "GFP",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "Y39H",
+      "replicate_index": 3,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "C09"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02C10-845E68DB",
+      "entry_id": "GFP_CTRL_004",
+      "protein_id": "GFP",
+      "role": "negative_control",
+      "mutation_string": "H217L",
+      "replicate_index": 2,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "C10"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02C11-CE4455D5",
+      "entry_id": "GFP_PROSP_009",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "S175T:Q204E",
+      "replicate_index": 2,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "C11"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02C12-7D51E0F0",
+      "entry_id": "GFP_CTRL_001",
+      "protein_id": "GFP",
+      "role": "wildtype_control",
+      "mutation_string": "WT",
+      "replicate_index": 1,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "C12"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02D01-B9F97D8F",
+      "entry_id": "GFP_CTRL_007",
+      "protein_id": "GFP",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "L178I",
+      "replicate_index": 3,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "D01"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02D02-6CBAE33D",
+      "entry_id": "GFP_CTRL_007",
+      "protein_id": "GFP",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "L178I",
+      "replicate_index": 1,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "D02"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02D03-464E903C",
+      "entry_id": "GFP_CTRL_001",
+      "protein_id": "GFP",
+      "role": "wildtype_control",
+      "mutation_string": "WT",
+      "replicate_index": 5,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "D03"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02D04-870F74BB",
+      "entry_id": "GFP_PROSP_007",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "S175T:Q184E",
+      "replicate_index": 1,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "D04"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02D05-F1D2C26A",
+      "entry_id": "GFP_PROSP_003",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "R73K:H231Y",
+      "replicate_index": 3,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "D05"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02D06-9B0D7CA8",
+      "entry_id": "GFP_PROSP_005",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "Y39F:H231Y",
+      "replicate_index": 3,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "D06"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02D07-1D8313AB",
+      "entry_id": "GFP_CTRL_008",
+      "protein_id": "GFP",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "N105S",
+      "replicate_index": 3,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "D07"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02D08-FB009626",
+      "entry_id": "GFP_CTRL_008",
+      "protein_id": "GFP",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "N105S",
+      "replicate_index": 2,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "D08"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02D09-0E113D28",
+      "entry_id": "GFP_PROSP_010",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "Y39H:H231Y",
+      "replicate_index": 2,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "D09"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02D10-B1FD01D1",
+      "entry_id": "GFP_CTRL_003",
+      "protein_id": "GFP",
+      "role": "positive_control",
+      "mutation_string": "S175T",
+      "replicate_index": 2,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "D10"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02D11-745B9D14",
+      "entry_id": "GFP_CTRL_006",
+      "protein_id": "GFP",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "H231Y",
+      "replicate_index": 1,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "D11"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02D12-6A1C6C76",
+      "entry_id": "GFP_PROSP_009",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "S175T:Q204E",
+      "replicate_index": 1,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "D12"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02E01-E664DE39",
+      "entry_id": "GFP_CTRL_001",
+      "protein_id": "GFP",
+      "role": "wildtype_control",
+      "mutation_string": "WT",
+      "replicate_index": 6,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "E01"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02E02-6141C5E1",
+      "entry_id": "GFP_PROSP_006",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "L178I:H231Y",
+      "replicate_index": 2,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "E02"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02E03-3E9D38D1",
+      "entry_id": "GFP_PROSP_005",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "Y39F:H231Y",
+      "replicate_index": 2,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "E03"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02E04-C2D20779",
+      "entry_id": "GFP_PROSP_004",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "S175T:H231Y",
+      "replicate_index": 3,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "E04"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02E05-F0D2804E",
+      "entry_id": "GFP_CTRL_005",
+      "protein_id": "GFP",
+      "role": "negative_control",
+      "mutation_string": "Y66F",
+      "replicate_index": 2,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "E05"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02E06-CBA2C8E2",
+      "entry_id": "GFP_CTRL_006",
+      "protein_id": "GFP",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "H231Y",
+      "replicate_index": 2,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "E06"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02E07-B4F58385",
+      "entry_id": "GFP_PROSP_007",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "S175T:Q184E",
+      "replicate_index": 3,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "E07"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02E08-6C6E7059",
+      "entry_id": "GFP_PROSP_001",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "V163I:S175T",
+      "replicate_index": 3,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "E08"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02E09-00959D00",
+      "entry_id": "GFP_PROSP_008",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "N105S:H231Y",
+      "replicate_index": 3,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "E09"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02E10-65C68D2E",
+      "entry_id": "GFP_CTRL_001",
+      "protein_id": "GFP",
+      "role": "wildtype_control",
+      "mutation_string": "WT",
+      "replicate_index": 3,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "E10"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02E11-13C5023C",
+      "entry_id": "GFP_PROSP_003",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "R73K:H231Y",
+      "replicate_index": 2,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "E11"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02E12-D37F8CC7",
+      "entry_id": "GFP_CTRL_010",
+      "protein_id": "GFP",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "Y39H",
+      "replicate_index": 1,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "E12"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02F01-B3A09DE3",
+      "entry_id": "GFP_CTRL_006",
+      "protein_id": "GFP",
+      "role": "single_mutant_constituent_control",
+      "mutation_string": "H231Y",
+      "replicate_index": 3,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "F01"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02F02-575D39E2",
+      "entry_id": "GFP_CTRL_005",
+      "protein_id": "GFP",
+      "role": "negative_control",
+      "mutation_string": "Y66F",
+      "replicate_index": 3,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "F02"
+    },
+    {
+      "blind_sample_id": "EV93-GFP-S02F03-EE23205A",
+      "entry_id": "GFP_PROSP_007",
+      "protein_id": "GFP",
+      "role": "prospective_candidate",
+      "mutation_string": "S175T:Q184E",
+      "replicate_index": 2,
+      "plate_id": "EV93_GFP_P02",
+      "well_position": "F03"
+    }
+  ],
+  "key_sha256": "8ed3d5aedeef49a1b047fa3b4e1c1620c54a32297d1d8c42cd2b2c951299405f"
+}

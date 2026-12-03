@@ -59,6 +59,30 @@ def test_ridge_fitness_predictor():
     assert corr > 0.95  # Strong recovery of linear signal
 
 
+def test_ridge_mixed_scale_conditioning_no_warnings():
+    """Mixed-scale features fit cleanly in float64 with train-only scaling without LinAlgWarning."""
+    import warnings
+    from scipy.linalg import LinAlgWarning
+
+    rng = np.random.default_rng(7)
+    X_tr = np.column_stack([
+        rng.normal(0.0, 0.05, size=10),
+        np.zeros(10),
+        rng.normal(0.0, 45.0, size=10),
+    ]).astype(np.float32)
+    y_tr = (2.0 * X_tr[:, 0] + 0.05 * X_tr[:, 2]).astype(np.float32)
+    X_v = X_tr[:3]
+    y_v = y_tr[:3]
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", LinAlgWarning)
+        ridge = RidgeFitnessPredictor(random_state=42).fit(X_tr, y_tr, X_val=X_v, y_val=y_v)
+        preds = ridge.predict(X_v)
+
+    assert len(caught) == 0
+    assert np.all(np.isfinite(preds))
+
+
 def test_hist_gradient_boosting_predictor():
     """HistGradientBoosting predictor trains on non-linear data and produces finite predictions."""
     np.random.seed(42)

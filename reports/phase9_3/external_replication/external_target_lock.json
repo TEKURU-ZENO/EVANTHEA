@@ -1,0 +1,18 @@
+{
+  "target_name": "YAP1_WW_Domain",
+  "dataset_id": "YAP1_HUMAN_Araya_2012",
+  "uniprot_accession": "P46937",
+  "proteingym_url": "https://huggingface.co/datasets/ICML2022/ProteinGym/resolve/main/ProteinGym_substitutions/YAP1_HUMAN_Araya_2012.csv",
+  "expected_assay_type": "Multi-mutant deep mutational scanning (singles + doubles)",
+  "status": "RESERVED_UNTOUCHED",
+  "prior_touched_datasets_checked": [
+    "BLAT_ECOLX_Firnberg_2014",
+    "BRCA1_HUMAN_Findlay_2018",
+    "GFP_AEQVI_Sarkisyan_2016",
+    "P53_HUMAN_Giacomelli_NULL_Nutlin_2018",
+    "SPG1_STRSG_Olson_2014"
+  ],
+  "dataset_sha256": null,
+  "wildtype_sequence_sha256": null,
+  "lock_sha256": "1779f38f94704b58ef98fc0fb71b1ca6449a0610e17691f1b0a4b7a0393ec097"
+}

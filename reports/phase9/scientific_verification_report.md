@@ -1,18 +1,23 @@
-# Phase 9.2: High-Power (20-Seed) Blind Multi-Mutant Verification & Prospective Readiness
+# Phase 9.2: 20-Seed Paired Verification & Prospective Readiness
 
 ## Scientific Integrity & Pre-Specified Protocol
-- **Statistical Power**: **20 paired random seeds** (`42..365`), pre-specified in [`statistical_analysis_plan.md`](../phase9_2/statistical_analysis_plan.md), $N_{\text{eval}} = 180$ unique evaluations per run.
+- **Matched Seed Schedule**: **20 paired random seeds** (`42..365`), pre-specified in [`statistical_analysis_plan.md`](../phase9_2/statistical_analysis_plan.md), $N_{\text{eval}} = 180$ unique evaluations per run. Twenty seeds substantially improve precision over 5-seed pilots, though statistical power remains bounded by effect size, between-seed variance, and endpoint coverage (this is not a definitive study).
 - **True Non-Self-Conditioned ESM-2 Masked Scoring**: WT masked-marginal and multi-mutant masked-conditional log-odds (`<mask>` applied cleanly at each evaluated residue, verified `0.00e+00` diff against Meier et al. reference).
-- **Exhaustive Dataset Integrity & Replicate Grouping**: Every CSV row (all `51,027` GFP and `536,962` GB1 records) reference-verified (`0` WT mismatches), sequence-hashed via SHA-256, and replicate-grouped prior to train/val splitting.
-- **Strict Artifact Separation**: Search archives frozen to `frozen_archives/` before independent lookup via `ExactMatchExperimentalEvaluator`; `UNMEASURED` candidates preserved.
-- **Honest Geometric Screen**: `ExperimentalTemplateStructurePredictor` (`1EMA`, `1PGA`) omits pseudo-pLDDT/pTM (`None`), reports `backbone_N_CA_C_O_plus_CB_only` atom scope, and states `EvidenceType.INFERRED` limitations.
+- **Exhaustive Dataset Integrity & Replicate Grouping**: Every CSV row is reference-verified, sequence-hashed via SHA-256, and replicate-grouped prior to train/val splitting. For `GFP_AEQVI_Sarkisyan_2016`, `51,714` rows were scanned and **`687` WT reference-residue mismatches were explicitly excluded**, leaving `51,027` valid records. For `SPG1_STRSG_Olson_2014`, all `536,962` scanned records passed with `0` mismatches.
+- **Strict Artifact Separation & Experiment Distinction**: Search archives are frozen to `frozen_archives/` before independent lookup via `ExactMatchExperimentalEvaluator`. **Experiment 9.2A** (coverage-conditioned open-ended de novo discovery) and **Experiment 9.2B** (100%-measured blind-library screening) measure distinct endpoints and are reported separately.
+- **Honest Geometric Screen**: `ExperimentalTemplateStructurePredictor` (`1EMA`, `1PGA`) omits pseudo-pLDDT/pTM (`None`), reports `backbone_N_CA_C_O_plus_CB_only` atom scope, and states `EvidenceType.INFERRED` limitations (a template `PASS` is a geometric screen, not a mutant folding or stability proof).
+
+## Key Findings & Negative Results
+- **Negative PLM Integration Ablation (Experiment 9.2C)**: Correcting ESM-2 masked scoring makes the PLM component scientifically valid, **but integrating `PLMClosedLoopSurrogate` does not improve closed-loop search over the tabular baseline**. `TabularBootstrapSurrogate` outperforms `PLMClosedLoopSurrogate` on blind-library archive mean and top-5% hit rate for both **GFP** (`3.7420` vs `3.7030`; `40.0%` vs `32.5%`) and **GB1** (`1.4579` vs `1.3377`; `88.5%` vs `72.5%`), as well as blind multi-mutant Spearman $\rho$ (`GFP`: `0.7441` vs `0.7002`; `GB1`: `0.9111` vs `0.9087`).
+- **Target-Dependent Performance (Experiment 9.2B)**: On **GFP** blind-library screening, `adaptive_closed_loop` achieves the highest archive mean (`3.7030`) and top-5% hit rate (`32.5%`). On **GB1** blind-library screening, however, `adaptive_closed_loop` (`1.3377` mean; `72.5%` hit rate) trails `greedy` (`1.5253`; `81.0%`), `ga` (`1.5189`; `85.0%`), and `nsga2` (`1.5044`; `82.5%`).
+- **Exploratory Coverage-Conditioned 9.2A Comparisons**: In GB1 de novo discovery (`9.2A`), exact-match coverage differs across algorithms (`44.5%`–`74.0%` vs `100.0%`); paired tests on measured subsets are exploratory and conditioned on partial coverage.
 
 ## 1. Exhaustive Reference-Residue & Replicate Integrity Audit
 
-| Target | Rows Scanned | Valid Rows | WT Mismatches | OOB Coords | Unique Singles | Unique Multis | SHA-256 Hashed All Rows |
+| Target | Rows Scanned | Excluded (WT Mismatch) | Valid Rows | OOB Coords | Unique Singles | Unique Multis | SHA-256 Hashed All Rows |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **GFP_AEQVI_Sarkisyan_2016** | 51,714 | 51,027 | **687** | **0** | 1,081 | 49,946 | `True` |
-| **SPG1_STRSG_Olson_2014** | 536,962 | 536,962 | **0** | **0** | 1,045 | 535,917 | `True` |
+| **GFP_AEQVI_Sarkisyan_2016** | 51,714 | **687** | 51,027 | **0** | 1,081 | 49,946 | `True` |
+| **SPG1_STRSG_Olson_2014** | 536,962 | **0** | 536,962 | **0** | 1,045 | 535,917 | `True` |
 
 ## 2. Out-of-Distribution Generalization (`WT + Single Mutants` -> Blind Multi-Mutants $k \ge 2$)
 

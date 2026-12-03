@@ -3,6 +3,8 @@
 > [!IMPORTANT]
 > All candidates below are **computationally proposed (`UNMEASURED`)** variants verified absent from
 > the complete ProteinGym experimental datasets (`GFP_AEQVI_Sarkisyan_2016` and `SPG1_STRSG_Olson_2014`).
+> Shortlist scope: **GFP** candidates are `order=2` double mutants from the 20 de novo runs (`max_mutations_per_variant=2`),
+> while **GB1** candidates are `order=3` triple mutants from the 10-seed prospective `max_mutations_per_variant=3` exploration.
 > No wet-lab improvement is claimed prior to physical synthesis and experimental assaying.
 > Structural screens evaluate WT crystal-template perturbations (`backbone_N_CA_C_O_plus_CB_only`, `EvidenceType.INFERRED`), not full all-atom side-chain folding.
 

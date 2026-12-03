@@ -1,0 +1,24 @@
+{
+  "protocol_version": "phase9_3_v1.0",
+  "created_utc": "2026-12-03T06:08:38.839113+00:00",
+  "targets": [
+    "GFP",
+    "GB1"
+  ],
+  "replicates_per_variant": 3,
+  "wt_replicates": 6,
+  "blinding_seed": 20260930,
+  "plate_capacity": 96,
+  "alpha_significance": 0.05,
+  "endpoints": {
+    "endpoint_1_prospective_validation": "Spearman rho, Pearson r, MAE, RMSE, uncertainty-error rho, and top-half enrichment computed strictly on previously unmeasured prospective_candidate entries.",
+    "endpoint_2_experimental_improvement": "Replicate-level assay comparison against measured wildtype_control and single-mutant controls (delta vs WT, Welch t-test with Holm-Bonferroni FWER control, fraction beating WT and best single control).",
+    "endpoint_3_external_generalization": "Out-of-distribution single-to-multi replication on a locked, previously untouched external protein target."
+  },
+  "blinding_guarantees": [
+    "Operator-facing sheets exclude entry_id, role, mutation_string, algorithm, rank, predicted_fitness, epistemic_uncertainty, uncertainty_adjusted_fitness, esm2_masked_conditional_llr, and selection_rationale.",
+    "Sample ordering and 96-well plate positions are randomized per plate via blinding_seed.",
+    "Raw replicate measurements are preserved prior to controlled unblinding."
+  ],
+  "protocol_sha256": "60c82fd7ad65d9f7fa2198d969e0dfa6ddcdf78379b7b1b1244e4e09513fe03d"
+}
