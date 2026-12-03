@@ -1,0 +1,8 @@
+{
+  "dataset_id": "GFP_AEQVI_Sarkisyan_2016",
+  "source_csv": "data\\raw\\proteingym\\GFP_AEQVI_Sarkisyan_2016.csv",
+  "source_csv_sha256": "dcfe5eb754186eb9eb3a2fe7889d83d791640963a4512b55e91e3c3d4ac65eb2",
+  "withheld_multi_records_indexed": 49946,
+  "best_single_experimental_score": 4.11357579525,
+  "withheld_multi_q95_threshold": 3.7663109916575
+}

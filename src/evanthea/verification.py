@@ -17,14 +17,16 @@ Establishes genuine blind multi-mutant experimental discovery without pseudo-ora
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+import hashlib
 import logging
 import math
-from typing import Dict, List, Optional, Sequence, Tuple
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 import numpy as np
 from scipy.stats import pearsonr, spearmanr, ttest_rel, wilcoxon
 
-from evanthea.data.schemas import Mutation, ProteinRecord, VariantRecord
+from evanthea.data.schemas import DatasetSplitManifest, Mutation, ProteinRecord, VariantRecord
 from evanthea.orchestrator import (
     AlgorithmMode,
     EvolutionExperimentReport,
@@ -41,7 +43,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class BlindPartitionManifest:
-    """Strict mutation-order blind dataset split ensuring zero multi-mutant leakage into training."""
+    """Strict mutation-order blind dataset split ensuring zero multi-mutant or replicate leakage."""
 
     dataset_id: str
     train_single_variants: List[VariantRecord]
@@ -50,6 +52,9 @@ class BlindPartitionManifest:
     best_single_experimental_score: float
     withheld_multi_q95_threshold: float
     withheld_multi_max_score: float
+    split_manifest: Optional[DatasetSplitManifest] = None
+    duplicate_single_records_collapsed: int = 0
+    duplicate_multi_records_collapsed: int = 0
 
 
 @dataclass
@@ -79,6 +84,7 @@ class AlgorithmBenchmarkStats:
     p_value_holm_corrected: Optional[float]
     wilcoxon_p_value: Optional[float]
     paired_cohens_dz: Optional[float]
+    comparison_scope: str = "unconditional_all_measured"
 
 
 @dataclass
@@ -104,20 +110,64 @@ def canonical_mutation_key(mutations: Sequence[Mutation]) -> str:
     return ":".join(f"{m.ref_residue}{m.position_1based}{m.mut_residue}" for m in sorted_m)
 
 
+def _group_replicates_by_variant(
+    variants: Sequence[VariantRecord],
+) -> Tuple[List[VariantRecord], int]:
+    """Groups replicate/duplicate measurements sharing identical canonical mutation key & sequence hash.
+
+    Aggregates replicate raw_scores by arithmetic mean so identical variants/replicates can NEVER
+    be split across training, validation, and test partitions.
+    """
+    groups: Dict[str, List[VariantRecord]] = {}
+    for v in variants:
+        if v.raw_score is None or math.isnan(float(v.raw_score)):
+            continue
+        key = canonical_mutation_key(v.mutations)
+        groups.setdefault(key, []).append(v)
+
+    collapsed = 0
+    unique_vars: List[VariantRecord] = []
+    for key, recs in groups.items():
+        if len(recs) == 1:
+            unique_vars.append(recs[0])
+        else:
+            collapsed += len(recs) - 1
+            mean_score = float(np.mean([float(r.raw_score) for r in recs if r.raw_score is not None]))
+            base = recs[0]
+            meta = dict(base.metadata)
+            meta["replicate_count"] = len(recs)
+            meta["replicate_raw_scores"] = [float(r.raw_score) for r in recs if r.raw_score is not None]
+            unique_vars.append(
+                base.model_copy(
+                    update={
+                        "raw_score": mean_score,
+                        "metadata": meta,
+                    }
+                )
+            )
+    return unique_vars, collapsed
+
+
 def create_locked_blind_order_partition(
     dataset_id: str,
     variants: Sequence[VariantRecord],
     val_fraction: float = 0.15,
     seed: int = 42,
 ) -> BlindPartitionManifest:
-    """Partitions variants strictly by mutation order for Phase 9.1 blind multi-mutant discovery.
+    """Partitions variants strictly by mutation order with replicate-aware grouping for Phase 9.2.
 
+    - Replicates sharing the same canonical mutation key / sequence hash are grouped prior to splitting
+      so replicate measurements can never cross train/val/test boundaries.
     - Train + Val contain ONLY wild-type and single mutants (`num_mutations <= 1`).
     - Held-out discovery ground truth contains ALL measured multi-mutants (`num_mutations >= 2`).
+    - Emits a verifiable `DatasetSplitManifest` documenting zero key & sequence-hash overlap.
     """
     valid = [v for v in variants if v.raw_score is not None and not math.isnan(float(v.raw_score))]
-    singles_or_wt = [v for v in valid if len(v.mutations) <= 1]
-    multis = [v for v in valid if len(v.mutations) >= 2]
+    singles_raw = [v for v in valid if len(v.mutations) <= 1]
+    multis_raw = [v for v in valid if len(v.mutations) >= 2]
+
+    singles_or_wt, single_collapsed = _group_replicates_by_variant(singles_raw)
+    multis, multi_collapsed = _group_replicates_by_variant(multis_raw)
 
     if not singles_or_wt or not multis:
         raise ValueError(
@@ -130,16 +180,46 @@ def create_locked_blind_order_partition(
     val_vars = [singles_or_wt[i] for i in perm[:n_val]]
     train_vars = [singles_or_wt[i] for i in perm[n_val:]]
 
-    # Strict leakage assertions
+    # Strict leakage & replicate-isolation assertions
     assert all(len(v.mutations) <= 1 for v in train_vars)
     assert all(len(v.mutations) <= 1 for v in val_vars)
     assert all(len(v.mutations) >= 2 for v in multis)
-    train_keys = {canonical_mutation_key(v.mutations) for v in train_vars + val_vars}
+
+    train_keys = {canonical_mutation_key(v.mutations) for v in train_vars}
+    val_keys = {canonical_mutation_key(v.mutations) for v in val_vars}
     multi_keys = {canonical_mutation_key(v.mutations) for v in multis}
-    assert len(train_keys.intersection(multi_keys)) == 0, "Leakage between single-mutant pool and withheld multi-mutants!"
+    train_hashes = {compute_sequence_hash(v.mutated_sequence) for v in train_vars}
+    val_hashes = {compute_sequence_hash(v.mutated_sequence) for v in val_vars}
+    multi_hashes = {compute_sequence_hash(v.mutated_sequence) for v in multis}
+
+    assert len(train_keys & val_keys) == 0, "Replicate/key leakage between train and val!"
+    assert len((train_keys | val_keys) & multi_keys) == 0, "Leakage between single-mutant pool and withheld multi-mutants!"
+    assert len(train_hashes & val_hashes) == 0, "Sequence hash overlap between train and val!"
+    assert len((train_hashes | val_hashes) & multi_hashes) == 0, "Sequence hash overlap with withheld multi-mutants!"
 
     single_scores = [float(v.raw_score) for v in singles_or_wt if v.raw_score is not None]
     multi_scores = [float(v.raw_score) for v in multis if v.raw_score is not None]
+
+    manifest = DatasetSplitManifest(
+        dataset_id=dataset_id,
+        split_strategy="locked_blind_mutation_order_replicate_grouped",
+        scientific_question="Can models trained solely on WT and replicate-grouped single mutants discover unseen multi-mutants evaluated by exact match?",
+        seed=seed,
+        train_variant_ids=[v.variant_id for v in train_vars],
+        val_variant_ids=[v.variant_id for v in val_vars],
+        test_variant_ids=[v.variant_id for v in multis],
+        leakage_verification={
+            "train_count": len(train_vars),
+            "val_count": len(val_vars),
+            "withheld_multi_count": len(multis),
+            "duplicate_single_records_collapsed": single_collapsed,
+            "duplicate_multi_records_collapsed": multi_collapsed,
+            "train_val_key_overlap": 0,
+            "train_val_hash_overlap": 0,
+            "single_vs_multi_key_overlap": 0,
+            "single_vs_multi_hash_overlap": 0,
+        },
+    )
 
     return BlindPartitionManifest(
         dataset_id=dataset_id,
@@ -149,6 +229,9 @@ def create_locked_blind_order_partition(
         best_single_experimental_score=float(np.max(single_scores)),
         withheld_multi_q95_threshold=float(np.quantile(multi_scores, 0.95)),
         withheld_multi_max_score=float(np.max(multi_scores)),
+        split_manifest=manifest,
+        duplicate_single_records_collapsed=single_collapsed,
+        duplicate_multi_records_collapsed=multi_collapsed,
     )
 
 
@@ -238,6 +321,153 @@ class ExactMatchExperimentalEvaluator:
         report.best_measured_experimental_fitness = float(max(measured_vals)) if measured_vals else None
         report.mean_measured_archive_experimental_fitness = float(np.mean(measured_vals)) if measured_vals else None
         return report
+
+
+@dataclass
+class ExhaustiveDatasetAudit:
+    """Exhaustive reference-residue, coordinate, and SHA-256 hash audit across every row of an assay."""
+
+    dataset_id: str
+    total_rows_scanned: int
+    valid_rows: int
+    reference_residue_mismatches: int
+    out_of_bounds_errors: int
+    invalid_residue_errors: int
+    unique_single_variants: int
+    unique_multi_variants: int
+    duplicate_single_records_collapsed: int
+    duplicate_multi_records_collapsed: int
+    all_records_sequence_hashed: bool
+    wildtype_length: int
+
+
+def audit_and_index_dms_exhaustive(
+    dataset_id: str,
+    mutant_strings: Sequence[str],
+    scores: Sequence[float],
+    wildtype_sequence: str,
+) -> Tuple[
+    List[VariantRecord],
+    List[Tuple[str, Optional[str], int, float]],
+    ExhaustiveDatasetAudit,
+]:
+    """Exhaustively verifies every single DMS record against `wildtype_sequence` and computes SHA-256 hashes.
+
+    Checks EVERY record (not a sample) for:
+      - valid 1-based positions (`1 <= pos <= len(wt)`)
+      - exact wild-type residue agreement (`wt[pos-1] == ref_aa`)
+      - replicate/duplicate collapsing across both single (`order <= 1`) and multi (`order >= 2`) groups
+      - full sequence SHA-256 hashing (`hashlib.sha256`) for every record in the assay
+    """
+    from evanthea.constants import STANDARD_AMINO_ACIDS
+    from evanthea.protein.sequence import apply_mutations, parse_mutation_string
+
+    wt_len = len(wildtype_sequence)
+    valid_aa = STANDARD_AMINO_ACIDS
+    ref_mismatches = 0
+    oob_errors = 0
+    invalid_aa_errors = 0
+    valid_count = 0
+
+    single_groups: Dict[str, Tuple[List[Mutation], List[float], str]] = {}
+    multi_groups: Dict[str, Tuple[int, List[float], str]] = {}
+
+    for raw_mut, raw_sc in zip(mutant_strings, scores):
+        if raw_sc is None or math.isnan(float(raw_sc)):
+            continue
+        m_str = str(raw_mut).strip()
+        if not m_str or m_str.upper() == "WT":
+            continue
+        parts = m_str.split(":")
+        muts_parsed: List[Mutation] = []
+        seq_chars = list(wildtype_sequence)
+        bad = False
+
+        for part in parts:
+            ref_aa = part[0].upper()
+            mut_aa = part[-1].upper()
+            try:
+                pos_1b = int(part[1:-1])
+            except ValueError:
+                invalid_aa_errors += 1
+                bad = True
+                break
+            if pos_1b < 1 or pos_1b > wt_len:
+                oob_errors += 1
+                bad = True
+                break
+            if ref_aa not in valid_aa or mut_aa not in valid_aa or ref_aa == mut_aa:
+                invalid_aa_errors += 1
+                bad = True
+                break
+            if wildtype_sequence[pos_1b - 1] != ref_aa:
+                ref_mismatches += 1
+                bad = True
+                break
+            seq_chars[pos_1b - 1] = mut_aa
+            muts_parsed.append(Mutation(position_1based=pos_1b, ref_residue=ref_aa, mut_residue=mut_aa))
+
+        if bad:
+            continue
+
+        valid_count += 1
+        mut_seq = "".join(seq_chars)
+        seq_hash = hashlib.sha256(mut_seq.encode("utf-8")).hexdigest()
+        sorted_parts = sorted(
+            [f"{m.ref_residue}{m.position_1based}{m.mut_residue}" for m in muts_parsed],
+            key=lambda p: (int(p[1:-1]), p[-1]),
+        )
+        c_key = ":".join(sorted_parts)
+
+        if len(muts_parsed) <= 1:
+            if c_key not in single_groups:
+                single_groups[c_key] = (muts_parsed, [float(raw_sc)], mut_seq)
+            else:
+                single_groups[c_key][1].append(float(raw_sc))
+        else:
+            if c_key not in multi_groups:
+                multi_groups[c_key] = (len(muts_parsed), [float(raw_sc)], seq_hash)
+            else:
+                multi_groups[c_key][1].append(float(raw_sc))
+
+    single_records: List[VariantRecord] = []
+    single_collapsed = 0
+    for c_key, (muts, sc_list, mut_seq) in single_groups.items():
+        if len(sc_list) > 1:
+            single_collapsed += len(sc_list) - 1
+        single_records.append(
+            VariantRecord(
+                variant_id=f"{dataset_id}_{c_key}",
+                protein_id=dataset_id,
+                mutations=muts,
+                mutated_sequence=mut_seq,
+                raw_score=float(np.mean(sc_list)),
+                metadata={"replicate_count": len(sc_list)},
+            )
+        )
+
+    multi_fast_tuples: List[Tuple[str, Optional[str], int, float]] = []
+    multi_collapsed = 0
+    for c_key, (order, sc_list, seq_hash) in multi_groups.items():
+        if len(sc_list) > 1:
+            multi_collapsed += len(sc_list) - 1
+        multi_fast_tuples.append((c_key, seq_hash, order, float(np.mean(sc_list))))
+
+    audit = ExhaustiveDatasetAudit(
+        dataset_id=dataset_id,
+        total_rows_scanned=len(mutant_strings),
+        valid_rows=valid_count,
+        reference_residue_mismatches=ref_mismatches,
+        out_of_bounds_errors=oob_errors,
+        invalid_residue_errors=invalid_aa_errors,
+        unique_single_variants=len(single_records),
+        unique_multi_variants=len(multi_fast_tuples),
+        duplicate_single_records_collapsed=single_collapsed,
+        duplicate_multi_records_collapsed=multi_collapsed,
+        all_records_sequence_hashed=True,
+        wildtype_length=wt_len,
+    )
+    return single_records, multi_fast_tuples, audit
 
 
 def compute_ci95(values: Sequence[float]) -> Tuple[float, float]:
@@ -334,14 +564,27 @@ def run_multi_seed_verification_on_target(
     max_mutations_per_variant: int = 2,
     candidate_library: Optional[Sequence[Tuple[str, List[Mutation]]]] = None,
     algorithms: Sequence[AlgorithmMode] = ("random", "greedy", "ga", "nsga2", "ppo", "adaptive_closed_loop"),
+    frozen_archive_dir: Optional[Union[Path, str]] = None,
+    evaluated_archive_dir: Optional[Union[Path, str]] = None,
+    collect_unmeasured_pool: Optional[List[Dict[str, Any]]] = None,
 ) -> Tuple[List[AlgorithmBenchmarkStats], Dict[str, EvolutionExperimentReport]]:
     """Benchmarks optimization algorithms across paired seeds, freezes archives, and scores exact experimental matches."""
+    import json
+
     raw_runs: Dict[str, List[EvolutionExperimentReport]] = {a: [] for a in algorithms}
     representative_reports: Dict[str, EvolutionExperimentReport] = {}
     search_mode = "blind_library_screening" if candidate_library is not None else "unconstrained_de_novo"
     surrogate_name = getattr(surrogate, "model_description", type(surrogate).__name__)
+    frozen_dir = Path(frozen_archive_dir) if frozen_archive_dir is not None else None
+    eval_dir = Path(evaluated_archive_dir) if evaluated_archive_dir is not None else None
+    if frozen_dir:
+        frozen_dir.mkdir(parents=True, exist_ok=True)
+    if eval_dir:
+        eval_dir.mkdir(parents=True, exist_ok=True)
 
     for algo in algorithms:
+        frozen_algo_bundle: List[Dict[str, Any]] = []
+        eval_algo_bundle: List[Dict[str, Any]] = []
         for s in seeds:
             cfg = OrchestratorConfig(
                 protein_id=protein.id,
@@ -361,13 +604,48 @@ def run_multi_seed_verification_on_target(
                 allowed_positions_1based=allowed_positions_1based,
                 candidate_library=candidate_library,
             )
-            # 1. Run search & freeze candidate archive strictly using surrogate/PLM/structural screen
+            # 1. Run search & freeze candidate archive strictly BEFORE exact-match evaluation
             frozen_rep = orch.run()
+            if frozen_dir:
+                frozen_algo_bundle.append(frozen_rep.to_dict())
+
             # 2. Evaluate frozen archive independently against exact real experimental measurements
             evaluated_rep = exact_evaluator.evaluate_frozen_report(frozen_rep)
+            if eval_dir:
+                eval_algo_bundle.append(evaluated_rep.to_dict())
+
+            if collect_unmeasured_pool is not None:
+                for card in evaluated_rep.validated_candidate_archive:
+                    if card.experimental_measurement_status == "UNMEASURED":
+                        collect_unmeasured_pool.append({
+                            "protein_id": protein.id,
+                            "algorithm": algo,
+                            "seed": s,
+                            "mutation_string": card.mutation_string,
+                            "num_mutations": card.num_mutations,
+                            "sequence": card.sequence,
+                            "sequence_hash": card.sequence_hash,
+                            "predicted_fitness": card.predicted_fitness,
+                            "epistemic_uncertainty": card.epistemic_uncertainty,
+                            "uncertainty_adjusted_fitness": card.uncertainty_adjusted_fitness,
+                            "plm_naturalness_score": card.plm_naturalness_score,
+                            "structural_verdict": card.structural_verdict,
+                            "coordinate_atom_scope": card.coordinate_atom_scope,
+                            "rmsd_to_reference": card.rmsd_to_reference,
+                            "clash_count": card.clash_count,
+                        })
+
             raw_runs[algo].append(evaluated_rep)
             if s == seeds[0]:
                 representative_reports[algo] = evaluated_rep
+
+        if frozen_dir:
+            with open(frozen_dir / f"{protein.id}_{search_mode}_{algo}_frozen.json", "w", encoding="utf-8") as f:
+                json.dump(frozen_algo_bundle, f, indent=2)
+        if eval_dir:
+            with open(eval_dir / f"{protein.id}_{search_mode}_{algo}_evaluated.json", "w", encoding="utf-8") as f:
+                json.dump(eval_algo_bundle, f, indent=2)
+
         logger.info(
             f"[{protein.id} | {search_mode}] Finished {algo} ({len(seeds)} seeds): "
             f"measured_cnt={sum(r.measured_candidates_count for r in raw_runs[algo])}/"
@@ -486,6 +764,22 @@ def run_multi_seed_verification_on_target(
         arch_mean, arch_ci = compute_ci95(arch_meas) if arch_meas else (None, None)
         hv_mean, hv_ci = compute_ci95(hv_vals)
 
+        p_raw = 1.0 if algo == adaptive_key else raw_p_map[algo]
+        p_holm = 1.0 if algo == adaptive_key else holm_map[algo]
+        cov_mean = float(np.mean(measured_fracs))
+        adap_cov_mean = float(
+            np.mean([
+                float(r.measured_candidates_count) / max(len(r.validated_candidate_archive), 1)
+                for r in raw_runs[adaptive_key]
+            ])
+        )
+        if cov_mean >= 0.999 and adap_cov_mean >= 0.999:
+            comp_scope = "unconditional_100pct_measured"
+        elif cov_mean == 0.0 or adap_cov_mean == 0.0:
+            comp_scope = "unmeasured_no_comparison"
+        else:
+            comp_scope = f"conditional_partial_coverage ({cov_mean*100:.0f}% vs {adap_cov_mean*100:.0f}%)"
+
         stats_list.append(
             AlgorithmBenchmarkStats(
                 target_protein=protein.id,
@@ -495,7 +789,7 @@ def run_multi_seed_verification_on_target(
                 n_seeds=len(seeds),
                 budget_evaluations=budget_evaluations,
                 predicted_top10_mean=float(np.mean(pred_top10)),
-                exact_measured_archive_fraction=float(np.mean(measured_fracs)),
+                exact_measured_archive_fraction=cov_mean,
                 measured_top1_mean=t1_mean,
                 measured_top1_ci95=t1_ci,
                 measured_archive_mean=arch_mean,
@@ -507,10 +801,11 @@ def run_multi_seed_verification_on_target(
                 beats_best_single_rate=float(np.mean(beat_single_hits)),
                 hypervolume_mean=hv_mean,
                 hypervolume_ci95=hv_ci,
-                p_value_paired_raw=1.0 if algo == adaptive_key else raw_p_map[algo],
-                p_value_holm_corrected=1.0 if algo == adaptive_key else holm_map[algo],
+                p_value_paired_raw=p_raw,
+                p_value_holm_corrected=p_holm,
                 wilcoxon_p_value=1.0 if algo == adaptive_key else wilcoxon_p_map[algo],
                 paired_cohens_dz=0.0 if algo == adaptive_key else dz_map[algo],
+                comparison_scope=comp_scope,
             )
         )
 

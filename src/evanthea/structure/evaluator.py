@@ -173,7 +173,7 @@ class StructuralValidator:
             )
             verdict = StructuralVerdict.UNKNOWN
 
-        if mean_plddt < self.min_plddt:
+        if mean_plddt is not None and mean_plddt < self.min_plddt:
             violations.append(f"Mean pLDDT ({mean_plddt:.1f}) below threshold ({self.min_plddt:.1f})")
 
         if rmsd is not None and rmsd > self.max_rmsd:
@@ -206,6 +206,8 @@ class StructuralValidator:
             mean_plddt=mean_plddt,
             plddt_per_residue=plddt_per_res,
             disordered_residues_count=disordered_count,
+            coordinate_atom_scope=pred_res.coordinate_atom_scope,
+            limitations=list(pred_res.limitations),
             rmsd_to_reference=rmsd,
             clash_count=clash_count,
             clashes=clashes,
@@ -221,6 +223,7 @@ class StructuralValidator:
                 "predictor": pred_res.metadata.get("predictor", "unknown"),
                 "evidence_type": evidence_type.value,
                 "verdict": verdict.value,
+                "coordinate_atom_scope": pred_res.coordinate_atom_scope,
             },
         )
 

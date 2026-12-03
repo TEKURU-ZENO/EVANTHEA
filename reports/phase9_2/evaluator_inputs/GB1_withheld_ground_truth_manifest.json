@@ -1,0 +1,8 @@
+{
+  "dataset_id": "SPG1_STRSG_Olson_2014",
+  "source_csv": "data\\raw\\proteingym\\SPG1_STRSG_Olson_2014.csv",
+  "source_csv_sha256": "c2bb6f5eafb99744d2901d9ba9bfcb19bc41a67896ba27504060a73e1a280210",
+  "withheld_multi_records_indexed": 535917,
+  "best_single_experimental_score": 2.16116134989629,
+  "withheld_multi_q95_threshold": 1.1472774606493898
+}

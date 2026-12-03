@@ -284,9 +284,9 @@ def generate_research_platform_html(
             <th>ESM-2 LLR</th>
             <th>Exp Status</th>
             <th>Exact Measured Fitness</th>
-            <th>Screen Verdict</th>
+            <th>Screen Verdict (Scope)</th>
             <th>Evidence Provenance</th>
-            <th>pLDDT Proxy</th>
+            <th>pLDDT</th>
             <th>Template RMSD (Å)</th>
           </tr>
         </thead>
@@ -384,13 +384,13 @@ def generate_research_platform_html(
           <td>${{c.plm_naturalness_score.toFixed(3)}}</td>
           <td><span class="badge ${{c.experimental_measurement_status === 'MEASURED' ? 'badge-pass' : 'badge-unknown'}}">${{c.experimental_measurement_status}}</span></td>
           <td><strong>${{fmtOpt(c.experimental_measured_fitness, 4)}}</strong></td>
-          <td><span class="badge badge-${{c.structural_verdict}}">${{c.structural_verdict}}</span></td>
+          <td><span class="badge badge-${{c.structural_verdict}}">${{c.structural_verdict}}</span> <span style="color:var(--muted);font-size:0.72rem;">(${{c.coordinate_atom_scope === 'backbone_N_CA_C_O_plus_CB_only' ? 'BB+CB' : (c.coordinate_atom_scope || 'screen')}})</span></td>
           <td>
             <span class="badge badge-ev">Fit:${{c.evidence_tags.fitness_prediction || 'predicted'}}</span>
             <span class="badge badge-ev">PLM:${{c.evidence_tags.naturalness_score || 'plm_derived'}}</span>
             <span class="badge badge-ev">Exp:${{c.evidence_tags.experimental_ground_truth || 'unknown'}}</span>
           </td>
-          <td>${{c.mean_plddt !== null ? c.mean_plddt.toFixed(1) : 'N/A'}}</td>
+          <td>${{c.mean_plddt !== null && c.mean_plddt !== undefined ? c.mean_plddt.toFixed(1) : 'N/A (Template)'}}</td>
           <td>${{c.rmsd_to_reference !== null ? c.rmsd_to_reference.toFixed(2) : 'N/A'}}</td>
         </tr>
       `).join('');

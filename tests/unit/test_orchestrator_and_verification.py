@@ -23,6 +23,7 @@ from evanthea.structure.schema import EvidenceType, StructuralVerdict
 from evanthea.verification import (
     ExactMatchExperimentalEvaluator,
     apply_holm_bonferroni,
+    audit_and_index_dms_exhaustive,
     audit_surrogate_calibration,
     create_locked_blind_order_partition,
     run_multi_seed_verification_on_target,
@@ -113,6 +114,10 @@ def test_phase7_scientific_hardening_rejects_mock_and_flags_unknown():
         assess_pass, _ = validator_no_ref.validate_candidate(tmpl_pred.template_seq, variant_id="1PGA_WITH_REF")
         assert assess_pass.verdict == StructuralVerdict.PASS
         assert assess_pass.is_structurally_viable
+        # Verify Phase 9.2 removal of pseudo-pLDDT and explicit side-chain limitation propagation
+        assert assess_pass.mean_plddt is None
+        assert assess_pass.coordinate_atom_scope == "backbone_N_CA_C_O_plus_CB_only"
+        assert any("CB" in lim or "side-chain" in lim for lim in assess_pass.limitations)
         assert assess_pass.rmsd_to_reference is not None and assess_pass.rmsd_to_reference < 0.5
 
 
@@ -268,3 +273,49 @@ def test_phase9_1_exact_match_evaluator_holm_stats_and_platform(tmp_path):
     html_text = html_out.read_text(encoding="utf-8")
     assert "EVANTHEA" in html_text
     assert "Exact-Match" in html_text
+
+
+def test_phase9_2_replicate_aware_partition_and_exhaustive_audit():
+    """Verifies duplicate replicate grouping, zero hash leakage in SplitManifest, and exhaustive reference check."""
+    protein, variants = _build_blind_test_protein_and_variants()
+    dup = variants[0].model_copy(update={"variant_id": "GFP_REPLICATE_2", "raw_score": 0.2})
+    part = create_locked_blind_order_partition(protein.id, variants + [dup], seed=42)
+    assert part.duplicate_single_records_collapsed == 1
+    assert part.split_manifest is not None
+    assert part.split_manifest.leakage_verification["train_val_hash_overlap"] == 0
+    assert part.split_manifest.leakage_verification["single_vs_multi_hash_overlap"] == 0
+
+    wt = protein.wildtype_sequence
+    m_strs = [f"{wt[2]}3A", f"{wt[2]}3A:{wt[6]}7V", "Z999X", f"{'A' if wt[0] != 'A' else 'C'}1G"]
+    scores = [1.0, 2.0, 0.5, 0.2]
+    singles, multis, audit = audit_and_index_dms_exhaustive("TEST_DMS", m_strs, scores, wt)
+    assert audit.total_rows_scanned == 4
+    assert audit.reference_residue_mismatches == 1
+    assert audit.out_of_bounds_errors == 1
+    assert audit.unique_single_variants == 1
+    assert audit.unique_multi_variants == 1
+    assert audit.all_records_sequence_hashed is True
+    assert multis[0][1] is not None
+
+
+def test_esm2_masked_marginal_and_conditional_matches_reference():
+    """Verifies batched masked-marginal and masked-conditional ESM-2 scoring match Meier et al. reference."""
+    import torch
+    from evanthea.protein.language_model import HuggingFaceESM2Model
+
+    wt = "MSKGEELFTGVVPILVELDGDVNGHKFSVSGEGEGDAT"
+    plm = HuggingFaceESM2Model(checkpoint="facebook/esm2_t6_8M_UR50D", device="cpu", dtype=torch.float32)
+    m1 = Mutation(position_1based=3, ref_residue=wt[2], mut_residue="E")
+    m2 = Mutation(position_1based=12, ref_residue=wt[11], mut_residue="I")
+
+    ref1 = plm.score_mutations(wt, [m1], method="masked_marginal")[0].log_odds_score
+    batch_lp = plm.get_masked_marginal_logprobs_batch(wt, positions_1based=[3, 12], batch_size=2)
+    assert batch_lp[3]["E"] - batch_lp[3][wt[2]] == pytest.approx(ref1, abs=1e-4)
+
+    dbl_seq = apply_mutations(wt, [m1, m2])
+    cond_dbl = plm.score_masked_conditional_batch([(dbl_seq, [m1, m2])])[0]
+    expected_dbl = (
+        plm.score_mutations(apply_mutations(wt, [m2]), [m1], method="masked_marginal")[0].log_odds_score
+        + plm.score_mutations(apply_mutations(wt, [m1]), [m2], method="masked_marginal")[0].log_odds_score
+    )
+    assert cond_dbl == pytest.approx(expected_dbl, abs=1e-4)

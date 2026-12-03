@@ -1,0 +1,14 @@
+{
+  "dataset_id": "GFP_AEQVI_Sarkisyan_2016",
+  "total_rows_scanned": 51714,
+  "valid_rows": 51027,
+  "reference_residue_mismatches": 687,
+  "out_of_bounds_errors": 0,
+  "invalid_residue_errors": 0,
+  "unique_single_variants": 1081,
+  "unique_multi_variants": 49946,
+  "duplicate_single_records_collapsed": 0,
+  "duplicate_multi_records_collapsed": 0,
+  "all_records_sequence_hashed": true,
+  "wildtype_length": 238
+}

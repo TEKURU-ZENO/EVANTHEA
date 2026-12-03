@@ -295,7 +295,7 @@ class PLMClosedLoopSurrogate(LandscapeSurrogate):
         # Lazy / fitted neural PLM components
         self.e2e_predictor = None
         self.hf_plm = None
-        self.wt_marginal_logits: Dict[int, Dict[str, float]] = {}
+        self.wt_masked_marginal_logprobs: Dict[int, Dict[str, float]] = {}
 
         # Target scaling parameters (strictly learned from train_variants)
         self.train_y_mean: float = 0.0
@@ -345,14 +345,21 @@ class PLMClosedLoopSurrogate(LandscapeSurrogate):
                 val_scores = np.array([float(v.raw_score) for v in valid_val], dtype=np.float64)
                 y_val_z = (val_scores - self.train_y_mean) / self.train_y_std
 
-        # 2. Load unsupervised ESM-2 model & cache WT marginal log-probs (O(1) pass)
+        # 2. Load unsupervised ESM-2 model & precompute TRUE masked-marginal log-probs on observed sites
         logger.info(f"[PLMClosedLoopSurrogate] Loading HuggingFaceESM2Model ({self.checkpoint}) on {self.device}...")
         self.hf_plm = HuggingFaceESM2Model(
             checkpoint=self.checkpoint,
             device=self.device,
             dtype=torch.bfloat16 if self.device == "cuda" else torch.float32,
         )
-        self.wt_marginal_logits = self.hf_plm.get_wildtype_marginal_logits(self.wildtype_sequence)
+        obs_positions = sorted({m.position_1based for v in valid_train for m in v.mutations})
+        if not obs_positions:
+            obs_positions = list(range(1, len(self.wildtype_sequence) + 1))
+        self.wt_masked_marginal_logprobs = self.hf_plm.get_masked_marginal_logprobs_batch(
+            self.wildtype_sequence,
+            positions_1based=obs_positions,
+            batch_size=32,
+        )
 
         # 3. Fit authentic token-level End-to-End ESM-2 LoRA strictly on train (+ val inside order<=1)
         logger.info(
@@ -500,10 +507,32 @@ class PLMClosedLoopSurrogate(LandscapeSurrogate):
         self,
         items: Sequence[Tuple[str, Sequence[Mutation]]],
     ) -> np.ndarray:
-        """Computes real ESM-2 evolutionary log-odds scores via WT-marginal + conditional multi-mutant logits."""
+        """Computes non-self-conditioned ESM-2 masked-marginal and masked-conditional log-odds scores.
+
+        For single mutants: exact WT masked-marginal ΔLLR = log P(mut | WT_\\p) - log P(wt | WT_\\p).
+        For multi-mutants: blends WT masked-marginal with true mutant-context masked-conditional scoring
+        where each target position is masked while retaining all co-occurring mutations in sequence context.
+        """
         assert self.hf_plm is not None
         results = np.zeros(len(items), dtype=np.float64)
+        uncached_singles_missing_pos: List[Tuple[int, str, Sequence[Mutation], str]] = []
         uncached_multi: List[Tuple[int, str, Sequence[Mutation], str]] = []
+
+        # Lazy backfill WT masked-marginal logprobs for any previously unseen position
+        missing_pos = sorted({
+            m.position_1based
+            for _, muts in items
+            for m in muts
+            if m.position_1based not in self.wt_masked_marginal_logprobs
+        })
+        if missing_pos:
+            self.wt_masked_marginal_logprobs.update(
+                self.hf_plm.get_masked_marginal_logprobs_batch(
+                    self.wildtype_sequence,
+                    positions_1based=missing_pos,
+                    batch_size=32,
+                )
+            )
 
         for idx, (seq, muts) in enumerate(items):
             if not muts:
@@ -514,48 +543,27 @@ class PLMClosedLoopSurrogate(LandscapeSurrogate):
                 results[idx] = self._plm_nat_cache[sh]
                 continue
 
-            # Fast WT-marginal log-odds component (exact from ESM-2 forward pass on WT)
-            wt_llr = 0.0
+            wt_masked_llr = 0.0
             for m in muts:
-                pos_logits = self.wt_marginal_logits.get(m.position_1based)
-                if pos_logits is not None and m.mut_residue in pos_logits and m.ref_residue in pos_logits:
-                    # Convert raw logits over canonical 20 AAs to log-softmax differences
-                    aa_vals = np.array(list(pos_logits.values()), dtype=np.float64)
-                    lse = float(np.max(aa_vals) + np.log(np.sum(np.exp(aa_vals - np.max(aa_vals)))))
-                    wt_llr += (pos_logits[m.mut_residue] - lse) - (pos_logits[m.ref_residue] - lse)
+                pos_lp = self.wt_masked_marginal_logprobs.get(m.position_1based)
+                if pos_lp is not None and m.mut_residue in pos_lp and m.ref_residue in pos_lp:
+                    wt_masked_llr += float(pos_lp[m.mut_residue] - pos_lp[m.ref_residue])
 
             if len(muts) == 1:
-                self._plm_nat_cache[sh] = float(wt_llr)
-                results[idx] = float(wt_llr)
+                self._plm_nat_cache[sh] = float(wt_masked_llr)
+                results[idx] = float(wt_masked_llr)
             else:
-                uncached_multi.append((idx, seq, muts, sh))
-                results[idx] = float(wt_llr)
+                uncached_multi.append((idx, seq, list(muts), sh))
+                results[idx] = float(wt_masked_llr)
 
-        # Batched live ESM-2 conditional context scoring for multi-mutants (captures epistatic coupling)
+        # True masked conditional scoring on multi-mutants (target site masked, partner mutations retained)
         if uncached_multi:
-            bs = 16
-            tok = self.hf_plm.tokenizer
-            mdl = self.hf_plm.model
-            dev = self.hf_plm.device
-            with torch.inference_mode():
-                for start in range(0, len(uncached_multi), bs):
-                    chunk = uncached_multi[start : start + bs]
-                    seqs_chunk = [c[1] for c in chunk]
-                    inputs = tok(seqs_chunk, return_tensors="pt", padding=True, truncation=False, add_special_tokens=True).to(dev)
-                    logits = mdl(**inputs).logits.float()  # (B, T, V)
-                    log_probs = torch.log_softmax(logits, dim=-1)
-                    for b_i, (orig_idx, _s, muts, sh) in enumerate(chunk):
-                        cond_llr = 0.0
-                        for m in muts:
-                            tok_pos = m.position_1based
-                            if tok_pos < log_probs.shape[1]:
-                                ref_id = tok.convert_tokens_to_ids(m.ref_residue)
-                                mut_id = tok.convert_tokens_to_ids(m.mut_residue)
-                                cond_llr += float(log_probs[b_i, tok_pos, mut_id].item() - log_probs[b_i, tok_pos, ref_id].item())
-                        # Blend WT-marginal + mutant-context conditional LLR normalized sublinearly
-                        combined_llr = (0.5 * results[orig_idx] + 0.5 * cond_llr) / max(len(muts) ** 0.25, 1.0)
-                        self._plm_nat_cache[sh] = float(combined_llr)
-                        results[orig_idx] = float(combined_llr)
+            cond_items = [(seq, muts) for _, seq, muts, _ in uncached_multi]
+            cond_llrs = self.hf_plm.score_masked_conditional_batch(cond_items, batch_size=32)
+            for (orig_idx, _s, muts, sh), cond_llr in zip(uncached_multi, cond_llrs):
+                combined_llr = (0.5 * results[orig_idx] + 0.5 * float(cond_llr)) / max(len(muts) ** 0.25, 1.0)
+                self._plm_nat_cache[sh] = float(combined_llr)
+                results[orig_idx] = float(combined_llr)
 
         return results
 

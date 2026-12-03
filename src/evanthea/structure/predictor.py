@@ -393,7 +393,7 @@ class ExperimentalTemplateStructurePredictor(StructurePredictor):
             self.wildtype_sequence, self.template_seq
         )
         self.template_offset = min(self.wt_to_template_idx.keys()) if self.wt_to_template_idx else 0
-        self.canonical_reference_pdb = self._build_canonical_pdb(self.wildtype_sequence, variant_id=f"{pdb_id}_WT")[0]
+        self.canonical_reference_pdb = self._build_canonical_pdb(self.wildtype_sequence, variant_id=f"{pdb_id}_WT")
 
     @staticmethod
     def _align_wt_to_template(wt_seq: str, tmpl_seq: str) -> Dict[int, int]:
@@ -428,8 +428,11 @@ class ExperimentalTemplateStructurePredictor(StructurePredictor):
         self,
         target_seq: str,
         variant_id: str,
-    ) -> Tuple[str, List[float]]:
-        """Constructs an aligned backbone + C-beta PDB from the experimental crystal coordinates."""
+    ) -> str:
+        """Constructs an aligned backbone (N, CA, C, O) + CB PDB from experimental crystal coordinates.
+
+        Does NOT fabricate pLDDT/pTM values and retains backbone+CB atoms only (no full mutant side-chain packing).
+        """
         n_tmpl = len(self.template_residues)
         ca_all = np.array([r["atoms"]["CA"] for r in self.template_residues], dtype=np.float32)
         centroid = ca_all.mean(axis=0)
@@ -449,11 +452,11 @@ class ExperimentalTemplateStructurePredictor(StructurePredictor):
                     mut_map[t_idx] = (self.template_seq[t_idx], target_seq[t_idx])
 
         pdb_lines = [
-            f"REMARK 000 EVANTHEA EXPERIMENTAL PDB TEMPLATE STRUCTURE ({self.pdb_id})",
+            f"REMARK 000 EVANTHEA TEMPLATE GEOMETRIC SCREEN ({self.pdb_id})",
             f"REMARK 000 VARIANT_ID: {variant_id}",
             f"REMARK 000 EVIDENCE_TYPE: {EvidenceType.INFERRED.value}",
+            "REMARK 000 ATOM_SCOPE: BACKBONE_N_CA_C_O_PLUS_CB_ONLY (NO FULL SIDE-CHAIN PACKING)",
         ]
-        plddt_scores: List[float] = []
         atom_num = 1
 
         for i in range(n_tmpl):
@@ -468,23 +471,14 @@ class ExperimentalTemplateStructurePredictor(StructurePredictor):
             radial = ca - centroid
             r_norm = float(np.linalg.norm(radial))
             r_hat = radial / max(r_norm, 1e-6)
-
-            # Convert crystal B-factor (typically 10-50 A^2) into structural confidence score [65, 98]
-            base_conf = float(np.clip(96.0 - 0.35 * max(0.0, t_res["bfactor"] - 15.0), 65.0, 98.0))
+            raw_bfactor = float(np.clip(t_res["bfactor"], 0.0, 99.99))
 
             if is_mutated:
                 vol_delta = RESIDUE_VDW_VOLUME.get(mut_aa, 130.0) - RESIDUE_VDW_VOLUME.get(ref_aa, 130.0)
-                hydro_delta = abs(
-                    KYTE_DOOLITTLE_HYDROPATHY.get(mut_aa, 0.0) - KYTE_DOOLITTLE_HYDROPATHY.get(ref_aa, 0.0)
-                )
                 proline_strain = 0.18 if (mut_aa == "P" or ref_aa == "P") else 0.0
                 is_buried = r_norm < median_radius
                 steric_shift = (vol_delta / 320.0) * (1.10 if is_buried else 0.45) + proline_strain
                 ca = ca + r_hat * steric_shift
-                conf_penalty = min(18.0, abs(vol_delta) * 0.04 + hydro_delta * 0.6 + proline_strain * 12.0)
-                base_conf = float(np.clip(base_conf - conf_penalty, 40.0, 98.0))
-
-            plddt_scores.append(base_conf)
 
             for atom_name, elem in [("N", "N"), ("CA", "C"), ("C", "C"), ("O", "O")]:
                 if atom_name == "CA":
@@ -496,7 +490,7 @@ class ExperimentalTemplateStructurePredictor(StructurePredictor):
                     coord = ca + np.array([1.2, 0.0, 0.0], dtype=np.float32)
                 pdb_lines.append(
                     f"ATOM  {atom_num:5d}  {atom_name:<3s} {res_name:3s} A{res_num:4d}    "
-                    f"{coord[0]:8.3f}{coord[1]:8.3f}{coord[2]:8.3f}  1.00{base_conf:6.2f}           {elem}"
+                    f"{coord[0]:8.3f}{coord[1]:8.3f}{coord[2]:8.3f}  1.00{raw_bfactor:6.2f}           {elem}"
                 )
                 atom_num += 1
 
@@ -510,13 +504,13 @@ class ExperimentalTemplateStructurePredictor(StructurePredictor):
                 cb_coord = ca + cb_dir * vol_scale
                 pdb_lines.append(
                     f"ATOM  {atom_num:5d}  CB  {res_name:3s} A{res_num:4d}    "
-                    f"{cb_coord[0]:8.3f}{cb_coord[1]:8.3f}{cb_coord[2]:8.3f}  1.00{base_conf:6.2f}           C"
+                    f"{cb_coord[0]:8.3f}{cb_coord[1]:8.3f}{cb_coord[2]:8.3f}  1.00{raw_bfactor:6.2f}           C"
                 )
                 atom_num += 1
 
         pdb_lines.append("TER")
         pdb_lines.append("END")
-        return "\n".join(pdb_lines) + "\n", plddt_scores
+        return "\n".join(pdb_lines) + "\n"
 
     def predict_structure(
         self,
@@ -525,22 +519,27 @@ class ExperimentalTemplateStructurePredictor(StructurePredictor):
     ) -> StructurePredictionResult:
         cleaned = validate_amino_acid_string(sequence)
         seq_hash = compute_sequence_hash(cleaned)
-        pdb_text, plddt_scores = self._build_canonical_pdb(cleaned, variant_id=variant_id)
-        mean_plddt = float(np.mean(plddt_scores))
+        pdb_text = self._build_canonical_pdb(cleaned, variant_id=variant_id)
 
         return StructurePredictionResult(
             sequence_hash=seq_hash,
             variant_id=variant_id,
             sequence=cleaned,
             pdb_text=pdb_text,
-            plddt_scores=plddt_scores,
-            mean_plddt=mean_plddt,
-            ptm_score=float(min(0.98, mean_plddt / 100.0)),
+            plddt_scores=[],
+            mean_plddt=None,
+            ptm_score=None,
+            coordinate_atom_scope="backbone_N_CA_C_O_plus_CB_only",
+            limitations=[
+                "Template-based WT scaffold perturbation (EvidenceType.INFERRED); not an independent de novo mutant fold prediction.",
+                "Contains backbone (N, CA, C, O) and CB atoms only; lacks reconstructed full mutant side-chain rotamers.",
+            ],
             evidence_type=EvidenceType.INFERRED,
             is_mock=False,
             metadata={
                 "predictor": f"ExperimentalTemplateStructurePredictor({self.pdb_id})",
                 "template_pdb_id": self.pdb_id,
-                "n_residues": len(plddt_scores),
+                "n_template_residues": len(self.template_residues),
+                "coordinate_atom_scope": "backbone_N_CA_C_O_plus_CB_only",
             },
         )

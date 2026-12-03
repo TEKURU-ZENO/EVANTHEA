@@ -436,6 +436,86 @@ class HuggingFaceESM2Model(ProteinLanguageModel):
             all_logits[pos_1b] = pos_dict
         return all_logits
 
+    @torch.inference_mode()
+    def get_masked_marginal_logprobs_batch(
+        self,
+        sequence: str,
+        positions_1based: Optional[List[int]] = None,
+        batch_size: int = 32,
+    ) -> Dict[int, Dict[str, float]]:
+        """Computes true masked-marginal log-probabilities per position in batched forward passes.
+
+        Each target position p is replaced by `<mask>` before running ESM-2, eliminating any
+        self-conditioning leakage of the reference residue at position p.
+        """
+        ref_seq = validate_amino_acid_string(sequence)
+        seq_len = len(ref_seq)
+        pos_list = sorted(set(positions_1based)) if positions_1based is not None else list(range(1, seq_len + 1))
+        for p in pos_list:
+            if p < 1 or p > seq_len:
+                raise CoordinateOutOfBoundsError(p, seq_len, f"pos={p}")
+
+        aa_sorted = sorted(STANDARD_AMINO_ACIDS)
+        aa_tok_ids = {aa: self.tokenizer.convert_tokens_to_ids(aa) for aa in aa_sorted}
+
+        masked_seqs: List[str] = []
+        ref_chars = list(ref_seq)
+        for p in pos_list:
+            chars = list(ref_chars)
+            chars[p - 1] = self.tokenizer.mask_token
+            masked_seqs.append("".join(chars))
+
+        logprobs_by_pos: Dict[int, Dict[str, float]] = {}
+        for start in range(0, len(masked_seqs), batch_size):
+            chunk_seqs = masked_seqs[start : start + batch_size]
+            chunk_pos = pos_list[start : start + batch_size]
+            inputs = self.tokenizer(chunk_seqs, return_tensors="pt", padding=True, truncation=False, add_special_tokens=True).to(self.device)
+            logits = self.model(**inputs).logits.float()
+            log_probs = torch.log_softmax(logits, dim=-1)
+            for b_i, p_1b in enumerate(chunk_pos):
+                logprobs_by_pos[p_1b] = {
+                    aa: float(log_probs[b_i, p_1b, tid].item())
+                    for aa, tid in aa_tok_ids.items()
+                }
+        return logprobs_by_pos
+
+    @torch.inference_mode()
+    def score_masked_conditional_batch(
+        self,
+        items: List[Tuple[str, List[Mutation]]],
+        batch_size: int = 32,
+    ) -> List[float]:
+        """Computes true masked conditional log-odds sums for candidate variants.
+
+        For each mutation m_j in a variant sequence, ALL other mutations remain present in context
+        while position m_j is explicitly replaced with `<mask>`. Returns Σ_j [log p(m_j.mut | x_{\\m_j}) - log p(m_j.ref | x_{\\m_j})].
+        """
+        aa_tok_ids = {aa: self.tokenizer.convert_tokens_to_ids(aa) for aa in sorted(STANDARD_AMINO_ACIDS)}
+        masked_jobs: List[Tuple[int, int, str, str, str]] = []
+        scores = [0.0] * len(items)
+
+        for item_idx, (variant_seq, muts) in enumerate(items):
+            if not muts:
+                continue
+            cleaned_seq = validate_amino_acid_string(variant_seq)
+            for m in muts:
+                chars = list(cleaned_seq)
+                chars[m.position_0based] = self.tokenizer.mask_token
+                masked_jobs.append((item_idx, m.position_1based, m.ref_residue, m.mut_residue, "".join(chars)))
+
+        for start in range(0, len(masked_jobs), batch_size):
+            chunk = masked_jobs[start : start + batch_size]
+            seqs_chunk = [j[4] for j in chunk]
+            inputs = self.tokenizer(seqs_chunk, return_tensors="pt", padding=True, truncation=False, add_special_tokens=True).to(self.device)
+            logits = self.model(**inputs).logits.float()
+            log_probs = torch.log_softmax(logits, dim=-1)
+            for b_i, (item_idx, pos_1b, ref_aa, mut_aa, _) in enumerate(chunk):
+                ref_lp = float(log_probs[b_i, pos_1b, aa_tok_ids[ref_aa]].item())
+                mut_lp = float(log_probs[b_i, pos_1b, aa_tok_ids[mut_aa]].item())
+                scores[item_idx] += (mut_lp - ref_lp)
+
+        return scores
+
 
 class MockProteinLanguageModel(ProteinLanguageModel):
     """Deterministic mock PLM for fast unit testing and offline environments."""

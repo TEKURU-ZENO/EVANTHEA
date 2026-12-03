@@ -117,6 +117,8 @@ class CandidateEvidenceCard:
     experimental_measured_fitness: Optional[float] = None
     experimental_dataset_id: Optional[str] = None
     experimental_assay_order: Optional[int] = None
+    coordinate_atom_scope: str = "model_defined"
+    structural_limitations: List[str] = field(default_factory=list)
     structural_violations: List[str] = field(default_factory=list)
 
 
@@ -1308,6 +1310,8 @@ class EvolutionOrchestrator:
             clash_cnt: Optional[int] = None
             contact_pres: Optional[float] = None
             is_viable = False
+            atom_scope = "unscreened"
+            limitations: List[str] = []
             violations: List[str] = []
 
             if self.structural_validator is not None:
@@ -1321,6 +1325,8 @@ class EvolutionOrchestrator:
                 clash_cnt = assess.clash_count
                 contact_pres = assess.contact_preservation_ratio
                 is_viable = assess.is_structurally_viable
+                atom_scope = assess.coordinate_atom_scope
+                limitations = list(assess.limitations)
                 violations = list(assess.violations)
                 if is_viable:
                     passed_count += 1
@@ -1356,6 +1362,8 @@ class EvolutionOrchestrator:
                     },
                     experimental_measurement_status="UNMEASURED",
                     experimental_measured_fitness=None,
+                    coordinate_atom_scope=atom_scope,
+                    structural_limitations=limitations,
                     structural_violations=violations,
                 )
             )

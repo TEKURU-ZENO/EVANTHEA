@@ -1,0 +1,14 @@
+{
+  "dataset_id": "SPG1_STRSG_Olson_2014",
+  "total_rows_scanned": 536962,
+  "valid_rows": 536962,
+  "reference_residue_mismatches": 0,
+  "out_of_bounds_errors": 0,
+  "invalid_residue_errors": 0,
+  "unique_single_variants": 1045,
+  "unique_multi_variants": 535917,
+  "duplicate_single_records_collapsed": 0,
+  "duplicate_multi_records_collapsed": 0,
+  "all_records_sequence_hashed": true,
+  "wildtype_length": 448
+}
