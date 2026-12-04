@@ -1,0 +1,32 @@
+# Frozen Phase 13 Multi-Objective Configuration (developed on GFP & GB1, frozen for YAP1)
+budget_evaluations: 180
+population_size: 20
+max_generations: 9
+n_seeds: 20
+seed_start: 42
+seed_step: 17
+max_library_size: 25000
+max_mutations_de_novo: 3
+objectives:
+  - name: predicted_function
+    direction: maximize
+    weight: 0.45
+  - name: esm2_plausibility
+    direction: maximize
+    weight: 0.25
+  - name: stability_solubility
+    direction: maximize
+    weight: 0.20
+  - name: sequence_novelty
+    direction: maximize
+    weight: 0.10
+constraints:
+  hard_max_mutations: 4
+  soft_max_hydrophobic_patch: 0.70
+  soft_max_abs_charge_delta: 3.0
+  uncertain_max_epistemic_z: 2.5
+development_targets:
+  - GFP_AEQVI_Sarkisyan_2016
+  - SPG1_STRSG_Olson_2014
+confirmatory_frozen_targets:
+  - YAP1_HUMAN_Araya_2012

@@ -1,0 +1,6 @@
+algorithm: moead
+decomposition: tchebycheff
+neighborhood_size: 6
+crossover_rate: 0.50
+de_mutation_prob: 0.50
+feasible_domination: true

@@ -1,0 +1,48 @@
+{
+  "dataset_id": "GFP_AEQVI_Sarkisyan_2016",
+  "protocol": "mutation_order",
+  "research_question": "Combinatorial generalization from WT/single mutants (k<=1) to withheld multi-mutants (k>=2).",
+  "train_order": [
+    1
+  ],
+  "validation_order": [
+    1
+  ],
+  "test_order": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+  ],
+  "seed": 42,
+  "dataset_sha256": "6dcb0450d06325ecd93b694a1314e199b44efa63bf4f4459b7aaef20cc873e56",
+  "train_ids_sha256": "f8bf787aa4ff2fa79cd7b6e340afa3ebed0f5a886eb0ceab5c563ed623f6be50",
+  "validation_ids_sha256": "85f57266ec6ca3660026a77947935280bb606ce01cb4180b08b7f3a65e4918a4",
+  "test_ids_sha256": "fd99005861710bebbe9f81e9f06e4cfa249e9616cc88626c7ce5afc71234b1d7",
+  "n_train": 919,
+  "n_val": 162,
+  "n_test": 49946,
+  "compact_mode": true,
+  "regeneration_command": "python -c \"from evanthea.benchmark.registry import DatasetRegistry; ds = DatasetRegistry.load().load_dataset('GFP_AEQVI_Sarkisyan_2016'); ds.get_split('mutation_order', seed=42)\"",
+  "train_variant_ids": [],
+  "validation_variant_ids": [],
+  "test_variant_ids": [],
+  "leakage_verification": {
+    "train_val_hash_overlap": 0,
+    "train_test_hash_overlap": 0,
+    "val_test_hash_overlap": 0,
+    "order_boundary_overlap": 0
+  },
+  "created_at": "2026-12-04T05:07:36.682750+00:00",
+  "protocol_version": "1.1"
+}

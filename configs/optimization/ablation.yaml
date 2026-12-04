@@ -1,0 +1,13 @@
+budget_evaluations: 180
+population_size: 20
+max_generations: 9
+n_seeds: 20
+ablation_conditions:
+  - full_moei_sem
+  - memory_free_nsga2
+  - static_selection_pressure
+  - no_diversity_preservation
+  - scalarized_weighted_sum
+  - randomized_semantic_retrieval
+  - relaxed_constraints
+  - three_objectives_only

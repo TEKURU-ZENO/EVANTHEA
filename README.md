@@ -6,7 +6,7 @@ An Adaptive, Closed-Loop Framework for Protein Sequence Optimization Using Prote
 [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/downloads/release/python-3119/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.5+-ee4c2c.svg)](https://pytorch.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: 221 Passed](https://img.shields.io/badge/Tests-221%20Passed-brightgreen.svg)](tests/)
+[![Tests: 226 Passed](https://img.shields.io/badge/Tests-226%20Passed-brightgreen.svg)](tests/)
 
 ---
 
@@ -77,7 +77,7 @@ EVANTHEA formulates protein sequence design as a verifiable, closed-loop evoluti
 
 ## Core Modules & Implementation Reality
 
-Unlike conceptual frameworks that rely on placeholder marketing claims, EVANTHEA's codebase is fully implemented, strictly verified across 221 unit and integration tests, and benchmarked on real experimental datasets:
+Unlike conceptual frameworks that rely on placeholder marketing claims, EVANTHEA's codebase is fully implemented, strictly verified across 226 unit and integration tests, and benchmarked on real experimental datasets:
 
 ### 1. Data Ingestion & Sequence Intelligence (Phase 1)
 - **Rigid Amino Acid Validation**: Strict checks for canonical 20 amino acids, case normalization, and coordinate conversion (0-indexed internal representations vs 1-indexed biological coordinates).
@@ -473,6 +473,15 @@ Interactive HTML workbench: [`src/evanthea/platform/dashboard.py`](src/evanthea/
 
 ---
 
+### Phase 13 — MOEI: Multi-Objective Evolutionary Intelligence
+
+[`src/evanthea/optimization/`](src/evanthea/optimization/) and [`src/evanthea/memory/policies/multi_objective_policy.py`](src/evanthea/memory/policies/multi_objective_policy.py) extend EVANTHEA's evolutionary, constraint, and semantic-memory subsystems ([`PHASE13_MASTER_PROTOCOL.md`](PHASE13_MASTER_PROTOCOL.md)) into a provenance-aware multi-objective engine optimizing four competing criteria (`predicted_function`, `esm2_plausibility` WT masked marginals, `stability_solubility`, `sequence_novelty`) with hard/soft/uncertain feasibility gating:
+- **Multi-Algorithm Benchmark Matrix (`960` matched-budget episodes, `N_eval = 180`, 20 paired seeds)**: Evaluates `evanthea_moei_sem`, `nsga2`, `nsga3`, `spea2`, `moead`, `weighted_sum`, `ga`, and `greedy` separately across `blind_library_screening` and `unconstrained_de_novo` on development targets (`GFP`, `GB1`) and frozen confirmatory `YAP1`.
+- **Pareto Hypervolume & Genuine Trade-Offs**: `evanthea_moei_sem` leads 4D feasible hypervolume across all 6 `(target, track)` cells (`GFP` blind `8.9731` vs. `7.2462–7.4195`, $p_{\text{holm}} \le 8.59\text{e-}10$; `GB1` blind `4.6837` vs. `2.8707–3.4817`, $p_{\text{holm}} \le 1.30\text{e-}03$; frozen `YAP1` blind `5.7161` vs. `3.8273–4.1128`, $p_{\text{holm}} \le 1.36\text{e-}11$), while single-objective `greedy` attains higher raw single-endpoint `Meas Func` (`3.146` vs. `3.128` `GFP`, `1.140` vs. `0.772` `GB1`, `2.300` vs. `1.846` `YAP1`) at lower sequence diversity (`1.1–17.4` vs. `1.9–20.0` clusters).
+- **Controlled Ablations (`1,080` episodes) & Preserved Negative/Neutral Findings**: Removing semantic memory and exact evaluation caching significantly lowers HV across all 6 `(target, track)` cells ($p_{\text{holm}} \le 1.43\text{e-}04$). Simultaneously, negative/neutral findings are preserved verbatim: `static_selection_pressure` performs neutrally on `GFP`/`GB1` and slightly outperforms adaptive selection on frozen `YAP1` blind HV (`5.9214` vs. `5.7161`, $p=0.0401$), `no_diversity_preservation` raises unconstrained `GB1` HV (`6.3522` vs. `5.5922`) with reduced Hamming diversity, and unconstrained de novo experimental coverage remains low (`0.0%–3.2%` `GFP`/`YAP1`, `8.6%–31.8%` `GB1`). Full report: [`reports/phase13/phase13_final_report.md`](reports/phase13/phase13_final_report.md).
+
+---
+
 ## Installation & Setup
 
 EVANTHEA requires **Python 3.11**.
@@ -527,7 +536,7 @@ from evanthea.predictors.surrogate import RidgeFitnessPredictor
 ```
 
 ### 4. Run the Full Test Suite
-Executes all 221 unit and integration tests across all phases:
+Executes all 226 unit, optimization, and integration tests across all phases:
 ```powershell
 .\.venv\Scripts\python.exe -m pytest tests/ -q
 ```
@@ -547,6 +556,7 @@ Executes all 221 unit and integration tests across all phases:
 | **External Generalization** | ✅ **Implemented (Phase 10)**: Zero-tuning qualification, 8-check leakage audit, frozen baselines, and 10-seed search evaluation on `YAP1_HUMAN_Araya_2012` (`src/evanthea/benchmark/external.py`, `external_runner.py`, `reports/phase10/external_generalization_report.md`). |
 | **Multi-Protein Benchmark Engine** | ✅ **Implemented (Phase 11–11.9)**: Unified YAML dataset registry (`configs/datasets/`), ProteinGym & FireProtDB adapters (`ddG`/`dTm` separated), compact SHA-256 split manifests, correlated-cluster rankings, and cross-target statistical synthesis (`src/evanthea/benchmark/`, `reports/phase11/phase11_final_report.md`). |
 | **Semantic Evolutionary Memory** | ✅ **Implemented (Phase 12)**: Six subsystems (`Sequence`, `Mutation`, `Interaction`, `Lineage`, `Population`, `Landscape`), provenance tracking, explainable retrieval, five decision policies, and 10-arm `M0–M9` ablation engine (`src/evanthea/memory/{semantic,policies,evaluation}/`, `reports/phase12/phase12_final_report.md`). |
+| **Multi-Objective Intelligence** | ✅ **Implemented (Phase 13)**: Typed provenance-aware objective engine, hard/soft/uncertain biological constraints, `NSGA-II`/`NSGA-III`/`SPEA2`/`MOEA/D`/weighted-sum comparators, diversity & Pareto indicators (`HV`, `IGD+`, $\epsilon$, `GD`), trade-off memory policy, and matched-budget benchmark/ablation runners (`src/evanthea/optimization/`, `reports/phase13/phase13_final_report.md`). |
 
 ---
 
@@ -577,6 +587,7 @@ EVANTHEA/
 │       ├── rl/               # PyTorch Actor-Critic PPO, ProteinDesignEnv MDP, rewards
 │       ├── structure/        # Kabsch RMSD, contact maps, clash filters, SASA, quality gates
 │       ├── evaluation/       # Benchmark metrics, Pareto hypervolume, rank correlations
+│       ├── optimization/     # Phase 13 MOEI: objectives, hard/soft constraints, Pareto indicators, NSGA-III/SPEA2/MOEA/D & diversity
 │       ├── benchmark/        # Unified dataset registry, adapters, split engine, runners & cross-target synthesis
 │       ├── prospective.py    # Phase 9.3 freeze, blinding, unblinding, and Round-2 loop
 │       ├── verification.py   # Exact-match evaluator and multi-seed Holm statistics
@@ -585,7 +596,8 @@ EVANTHEA/
 ├── tests/
 │   ├── fixtures/             # Verified test fixtures (GFP, TEM-1)
 │   ├── integration/          # End-to-end multi-phase pipeline tests (9 suites, 10 tests)
-│   └── unit/                 # Exhaustive unit test coverage (211 unit tests; 221 total)
+│   ├── optimization/         # Phase 13 multi-objective, constraint, Pareto & pipeline tests (4 suites, 5 tests)
+│   └── unit/                 # Exhaustive unit test coverage (211 unit tests; 226 total)
 └── pyproject.toml            # Project configuration and dependency specifications
 ```
 

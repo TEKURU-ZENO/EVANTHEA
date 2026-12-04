@@ -53,6 +53,8 @@ reports/phase11/split_assignments/
 reports/phase11/fireprotdb/excluded_records_full.csv
 reports/phase12/run_archives/
 reports/phase12/split_assignments/
+reports/phase13/run_archives/
+reports/phase13/split_assignments/
 
 # Data directories (per repository rules: Keep data out of Git)
 data/raw/

@@ -1,0 +1,6 @@
+algorithm: nsga2
+crossover_rate: 0.50
+tournament_size: 2
+use_crowding: true
+feasible_domination: true
+archive_capacity: 50

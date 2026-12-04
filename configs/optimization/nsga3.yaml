@@ -1,0 +1,5 @@
+algorithm: nsga3
+crossover_rate: 0.50
+reference_partitions: 4
+feasible_domination: true
+archive_capacity: 50
