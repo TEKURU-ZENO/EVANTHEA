@@ -1,0 +1,5 @@
+# LinUCB Contextual Bandit Operator Selection Configuration
+algorithm: linucb_bandit
+alpha_ucb: 1.25
+ridge_lambda: 1.0
+history_window: 1

@@ -1,0 +1,11 @@
+# Continuous Soft Actor-Critic (SAC) Strategy Policy Configuration
+algorithm: sac
+hidden_dim: 64
+lr: 0.0005
+gamma: 0.98
+tau: 0.02
+alpha: 0.15
+buffer_capacity: 4000
+batch_size: 32
+continuous_action_dim: 5
+history_window: 3

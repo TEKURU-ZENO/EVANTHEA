@@ -1,0 +1,35 @@
+{
+  "dataset_id": "YAP1_HUMAN_Araya_2012",
+  "protocol": "mutation_order",
+  "research_question": "Combinatorial generalization from WT/single mutants (k<=1) to withheld multi-mutants (k>=2).",
+  "train_order": [
+    1
+  ],
+  "validation_order": [
+    1
+  ],
+  "test_order": [
+    2
+  ],
+  "seed": 42,
+  "dataset_sha256": "ec3b120532d4f6884f486479f16f0792b23b642d15bb7b536feca2585fd1a509",
+  "train_ids_sha256": "aaae31acd0c7f58b5dad0c82c5abbd4b69ab6fd87357f4ea229fd90859e650d4",
+  "validation_ids_sha256": "b44a6e9709ab939ca55ab3d54d405d9cce64fb98272f79d1e46ee9518d027027",
+  "test_ids_sha256": "6d9f6593c16585308b12d6c9fb092ac4f5b9d35b52dc56f280573427b3343bbf",
+  "n_train": 308,
+  "n_val": 54,
+  "n_test": 9713,
+  "compact_mode": true,
+  "regeneration_command": "python -c \"from evanthea.benchmark.registry import DatasetRegistry; ds = DatasetRegistry.load().load_dataset('YAP1_HUMAN_Araya_2012'); ds.get_split('mutation_order', seed=42)\"",
+  "train_variant_ids": [],
+  "validation_variant_ids": [],
+  "test_variant_ids": [],
+  "leakage_verification": {
+    "train_val_hash_overlap": 0,
+    "train_test_hash_overlap": 0,
+    "val_test_hash_overlap": 0,
+    "order_boundary_overlap": 0
+  },
+  "created_at": "2026-12-06T17:21:29.257375+00:00",
+  "protocol_version": "1.1"
+}

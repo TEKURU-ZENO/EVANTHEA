@@ -1,0 +1,14 @@
+# PPO Strategy Policy Configuration (Markov MLP & POMDP-GRU)
+algorithm: ppo
+hidden_dim: 64
+lr: 0.0005
+gamma: 0.98
+gae_lambda: 0.95
+clip_eps: 0.2
+value_coef: 0.5
+entropy_coef: 0.02
+max_grad_norm: 0.5
+n_epochs: 4
+batch_size: 32
+history_window: 3
+use_recurrent_gru: true

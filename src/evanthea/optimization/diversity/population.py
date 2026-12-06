@@ -80,19 +80,42 @@ class DiversityPreservationEngine:
                 -x.crowding_distance,
             ),
         )
+        m_len = len(ordered)
+        seq_len = len(ordered[0].sequence)
+        import numpy as np
+
+        same_len = all(len(ind.sequence) == seq_len for ind in ordered)
+        rank_pens = np.asarray(
+            [(ind.rank if ind.rank is not None else 50) + (0 if ind.is_feasible else 25) for ind in ordered],
+            dtype=np.float64,
+        )
+        if same_len and seq_len > 0:
+            seq_mat = np.vstack([np.frombuffer(ind.sequence.encode("ascii"), dtype=np.uint8) for ind in ordered])
+            chosen_idx = [0]
+            remaining_mask = np.ones(m_len, dtype=bool)
+            remaining_mask[0] = False
+            min_h = np.sum(seq_mat != seq_mat[0], axis=1).astype(np.float64)
+
+            while len(chosen_idx) < target_size and np.any(remaining_mask):
+                scores = np.where(remaining_mask, -rank_pens + 0.40 * min_h, -1e18)
+                best_idx = int(np.argmax(scores))
+                chosen_idx.append(best_idx)
+                remaining_mask[best_idx] = False
+                d_new = np.sum(seq_mat != seq_mat[best_idx], axis=1).astype(np.float64)
+                min_h = np.minimum(min_h, d_new)
+            return [ordered[i] for i in chosen_idx]
+
         chosen: List[Individual] = [ordered[0]]
         remaining = ordered[1:]
-
         while len(chosen) < target_size and remaining:
-            # Blend Pareto priority (top 60%) with Hamming novelty from already-chosen survivors (40%)
             best_idx = 0
             best_score = -1e18
             for idx, cand in enumerate(remaining):
                 rank_pen = (cand.rank if cand.rank is not None else 50) + (0 if cand.is_feasible else 25)
-                min_h = min(
+                min_d = min(
                     sum(1 for a, b in zip(cand.sequence, sel.sequence) if a != b) for sel in chosen
                 )
-                sc = -rank_pen + 0.40 * float(min_h)
+                sc = -rank_pen + 0.40 * float(min_d)
                 if sc > best_score:
                     best_score = sc
                     best_idx = idx

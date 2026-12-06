@@ -1,0 +1,14 @@
+# Hierarchical Adaptive RL Controller (Macro-Option Manager + Low-Level Worker + Safe Fallback)
+algorithm: hierarchical_sem_rl
+macro_strategies:
+  - explore
+  - exploit
+  - diversify
+  - recover
+macro_interval: 2
+hidden_dim: 64
+lr: 0.0005
+gamma: 0.98
+fallback_max_entropy_ratio: 0.96
+fallback_stagnation_generations: 4
+use_semantic_memory: true

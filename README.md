@@ -6,7 +6,7 @@ An Adaptive, Closed-Loop Framework for Protein Sequence Optimization Using Prote
 [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/downloads/release/python-3119/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.5+-ee4c2c.svg)](https://pytorch.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: 226 Passed](https://img.shields.io/badge/Tests-226%20Passed-brightgreen.svg)](tests/)
+[![Tests: 231 Passed](https://img.shields.io/badge/Tests-231%20Passed-brightgreen.svg)](tests/)
 
 ---
 
@@ -77,7 +77,7 @@ EVANTHEA formulates protein sequence design as a verifiable, closed-loop evoluti
 
 ## Core Modules & Implementation Reality
 
-Unlike conceptual frameworks that rely on placeholder marketing claims, EVANTHEA's codebase is fully implemented, strictly verified across 226 unit and integration tests, and benchmarked on real experimental datasets:
+Unlike conceptual frameworks that rely on placeholder marketing claims, EVANTHEA's codebase is fully implemented, strictly verified across 231 unit, optimization, RL, and integration tests, and benchmarked on real experimental datasets:
 
 ### 1. Data Ingestion & Sequence Intelligence (Phase 1)
 - **Rigid Amino Acid Validation**: Strict checks for canonical 20 amino acids, case normalization, and coordinate conversion (0-indexed internal representations vs 1-indexed biological coordinates).
@@ -482,6 +482,15 @@ Interactive HTML workbench: [`src/evanthea/platform/dashboard.py`](src/evanthea/
 
 ---
 
+### Phase 14 — RLAE: Reinforcement Learning & Adaptive Evolution
+
+[`src/evanthea/rl/`](src/evanthea/rl/) (`evolution_env/`, `actions.py`, `reward_engine.py`, `memory_rl.py`, `policies/`, `hierarchical.py`, `rlae_runner.py`) implements a generation-level POMDP strategy-learning layer inside EVANTHEA's existing semantic-memory and multi-objective engine ([`PHASE14_MASTER_PROTOCOL.md`](PHASE14_MASTER_PROTOCOL.md)):
+- **Development-Only Training (`32` episodes on `GFP` + `GB1` singles) & Zero-Shot Confirmatory Transfer (`YAP1`)**: Trains `hierarchical_sem_rl` (GRU macro-manager + masked low-level worker + safety fallback gate), `ppo_pomdp_gru`, `ppo_markov`, `a2c`, `dqn`, `sac_continuous`, and `linucb_bandit` on development landscapes, then evaluates zero-shot on frozen `YAP1_HUMAN_Araya_2012` alongside `heuristic_adaptive`, `phase13_moei`, `static_nsga2`, `static_nsga3`, `static_spea2`, and `static_moead` (`1,560` benchmark episodes at matched `N_eval = 180`, 20 paired seeds).
+- **Multi-Algorithm Generalization & Static Comparisons**: All SEM-integrated strategies decisively outperform memory-free `static_nsga2/3/spea2/moead` across all 6 `(target, track)` cells ($p_{\text{holm}} \le 3.02\text{e-}04$, $d_z = 1.21–5.88$). Off-policy `dqn` (`4.9278` `GB1` blind, `5.8827` frozen `YAP1` blind) and `linucb_bandit` (`9.0222` `GFP` blind) or `ppo_pomdp_gru` (`6.8216` `GFP` de novo) / `sac_continuous` (`5.9357` `GB1` de novo) lead numerically, while on-policy `hierarchical_sem_rl` stays statistically tied with static `phase13_moei` ($p_{\text{holm}} \ge 0.451$) and trails `phase13_moei` slightly on zero-shot `YAP1` de novo (`8.8053` vs. `9.0464`).
+- **Controlled Ablations (`1,320` episodes) & Preserved Negative/Neutral Findings**: Removing or corrupting semantic memory degrades HV across 6/6 (`memory_free_rl`, $\Delta HV = +2.24$, $p \le 2.76\text{e-}07$), 5/6 (`shuffled_memory_rl`), and 4/6 (`randomized_memory_rl`) cells. `hv_only_reward_hacking_check` confirms diversity collapse across all 6 cells (`0.0369` vs. `0.0429` `GFP` blind; `0.0093` vs. `0.0116` `GB1` de novo), `a2c` collapses to static mode `phase13_moei`, and `flat_ppo_no_hierarchy` / `markov_no_pomdp_history` show neutral differences (`0/6` significant contrasts). Full report: [`reports/phase14/phase14_final_report.md`](reports/phase14/phase14_final_report.md).
+
+---
+
 ## Installation & Setup
 
 EVANTHEA requires **Python 3.11**.
@@ -536,7 +545,7 @@ from evanthea.predictors.surrogate import RidgeFitnessPredictor
 ```
 
 ### 4. Run the Full Test Suite
-Executes all 226 unit, optimization, and integration tests across all phases:
+Executes all 231 unit, optimization, RL, and integration tests across all phases:
 ```powershell
 .\.venv\Scripts\python.exe -m pytest tests/ -q
 ```
@@ -557,6 +566,7 @@ Executes all 226 unit, optimization, and integration tests across all phases:
 | **Multi-Protein Benchmark Engine** | ✅ **Implemented (Phase 11–11.9)**: Unified YAML dataset registry (`configs/datasets/`), ProteinGym & FireProtDB adapters (`ddG`/`dTm` separated), compact SHA-256 split manifests, correlated-cluster rankings, and cross-target statistical synthesis (`src/evanthea/benchmark/`, `reports/phase11/phase11_final_report.md`). |
 | **Semantic Evolutionary Memory** | ✅ **Implemented (Phase 12)**: Six subsystems (`Sequence`, `Mutation`, `Interaction`, `Lineage`, `Population`, `Landscape`), provenance tracking, explainable retrieval, five decision policies, and 10-arm `M0–M9` ablation engine (`src/evanthea/memory/{semantic,policies,evaluation}/`, `reports/phase12/phase12_final_report.md`). |
 | **Multi-Objective Intelligence** | ✅ **Implemented (Phase 13)**: Typed provenance-aware objective engine, hard/soft/uncertain biological constraints, `NSGA-II`/`NSGA-III`/`SPEA2`/`MOEA/D`/weighted-sum comparators, diversity & Pareto indicators (`HV`, `IGD+`, $\epsilon$, `GD`), trade-off memory policy, and matched-budget benchmark/ablation runners (`src/evanthea/optimization/`, `reports/phase13/phase13_final_report.md`). |
+| **RL Adaptive Evolution** | ✅ **Implemented (Phase 14)**: Generation-level POMDP evolutionary strategy engine (`EvolutionaryStrategyEnv`), typed constraint-safe discrete/continuous operator actions, normalized & anti-hacking reward engine, `PPO-Markov`/`PPO-GRU`/`A2C`/`DQN`/`SAC`/`LinUCB` policies, `HierarchicalRLController` with safe fallback, semantic-memory RL conditioning, and zero-shot frozen `YAP1` transfer verification (`src/evanthea/rl/`, `reports/phase14/phase14_final_report.md`). |
 
 ---
 
@@ -584,7 +594,7 @@ EVANTHEA/
 │       ├── predictors/       # Ridge, HistGBDT, RF surrogates and target transformers
 │       ├── evolution/        # NSGA-II, GA, crossover, and baseline optimizers
 │       ├── memory/           # SQLite store, exact NumPy vector index, Semantic Evolutionary Memory (`semantic/`, `policies/`, `evaluation/`)
-│       ├── rl/               # PyTorch Actor-Critic PPO, ProteinDesignEnv MDP, rewards
+│       ├── rl/               # PyTorch Actor-Critic PPO, Phase 14 POMDP RLAE (evolution_env/, policies/, hierarchical.py, actions.py, reward_engine.py)
 │       ├── structure/        # Kabsch RMSD, contact maps, clash filters, SASA, quality gates
 │       ├── evaluation/       # Benchmark metrics, Pareto hypervolume, rank correlations
 │       ├── optimization/     # Phase 13 MOEI: objectives, hard/soft constraints, Pareto indicators, NSGA-III/SPEA2/MOEA/D & diversity
@@ -597,7 +607,8 @@ EVANTHEA/
 │   ├── fixtures/             # Verified test fixtures (GFP, TEM-1)
 │   ├── integration/          # End-to-end multi-phase pipeline tests (9 suites, 10 tests)
 │   ├── optimization/         # Phase 13 multi-objective, constraint, Pareto & pipeline tests (4 suites, 5 tests)
-│   └── unit/                 # Exhaustive unit test coverage (211 unit tests; 226 total)
+│   ├── rl/                   # Phase 14 POMDP, action/reward, policy & frozen-transfer tests (3 suites, 5 tests)
+│   └── unit/                 # Exhaustive unit test coverage (211 unit tests; 231 total)
 └── pyproject.toml            # Project configuration and dependency specifications
 ```
 

@@ -1,0 +1,29 @@
+# Frozen Phase 14 RLAE Master Protocol Configuration
+budget_evaluations: 180
+population_size: 20
+max_generations: 9
+n_eval_seeds: 20
+seed_start: 42
+seed_step: 17
+history_window: 3
+obs_markov_dim: 28
+obs_pomdp_dim: 84
+n_discrete_actions: 12
+continuous_action_dim: 5
+max_library_size: 25000
+train_episodes_per_policy: 32
+development_targets:
+  - GFP_AEQVI_Sarkisyan_2016
+  - SPG1_STRSG_Olson_2014
+confirmatory_frozen_targets:
+  - YAP1_HUMAN_Araya_2012
+tracks:
+  - blind_library_screening
+  - unconstrained_de_novo
+reward_weights:
+  hv_delta: 2.0
+  diversity_delta: 0.45
+  feasibility_delta: 0.35
+  efficiency_delta: 0.25
+  constraint_penalty: 0.50
+  clip_range: [-5.0, 5.0]

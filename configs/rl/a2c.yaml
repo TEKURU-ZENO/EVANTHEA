@@ -1,0 +1,9 @@
+# A2C Strategy Policy Configuration
+algorithm: a2c
+hidden_dim: 64
+lr: 0.0007
+gamma: 0.98
+value_coef: 0.5
+entropy_coef: 0.02
+max_grad_norm: 0.5
+history_window: 3

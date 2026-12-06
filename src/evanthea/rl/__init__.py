@@ -29,6 +29,16 @@ from evanthea.rl.agent import (
 from evanthea.rl.evaluation import (
     evaluate_policy,
 )
+from evanthea.rl.actions import (
+    CANONICAL_STRATEGY_ACTIONS,
+    ConstraintSafeActionExecutor,
+    EvolutionaryAction,
+)
+from evanthea.rl.reward_engine import (
+    EvolutionaryRewardEngine,
+    RLAERewardConfig,
+)
+from evanthea.rl.memory_rl import MemoryRLBridge
 
 __all__ = [
     "ActionDefinition",
@@ -46,4 +56,10 @@ __all__ = [
     "PPORolloutBuffer",
     "RLAgent",
     "evaluate_policy",
+    "CANONICAL_STRATEGY_ACTIONS",
+    "ConstraintSafeActionExecutor",
+    "EvolutionaryAction",
+    "EvolutionaryRewardEngine",
+    "RLAERewardConfig",
+    "MemoryRLBridge",
 ]

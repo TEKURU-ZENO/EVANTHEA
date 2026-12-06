@@ -1,0 +1,12 @@
+# Double-DQN Discrete Strategy Policy Configuration
+algorithm: dqn
+hidden_dim: 64
+lr: 0.0005
+gamma: 0.98
+buffer_capacity: 4000
+batch_size: 32
+target_update_freq: 20
+eps_start: 0.45
+eps_end: 0.05
+eps_decay_steps: 400
+history_window: 3
