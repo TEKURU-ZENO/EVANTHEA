@@ -6,7 +6,7 @@ An Adaptive, Closed-Loop Framework for Protein Sequence Optimization Using Prote
 [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/downloads/release/python-3119/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.5+-ee4c2c.svg)](https://pytorch.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: 237 Passed](https://img.shields.io/badge/Tests-237%20Passed-brightgreen.svg)](tests/)
+[![Tests: 240 Passed](https://img.shields.io/badge/Tests-240%20Passed-brightgreen.svg)](tests/)
 
 ---
 
@@ -500,6 +500,15 @@ Interactive HTML workbench: [`src/evanthea/platform/dashboard.py`](src/evanthea/
 
 ---
 
+### Phase 16 — UCAL: Uncertainty & Computational Active Learning
+
+[`src/evanthea/uncertainty/`](src/evanthea/uncertainty/) and [`src/evanthea/active_learning/`](src/evanthea/active_learning/) implement typed multi-source uncertainty quantification, post-hoc calibration, hindsight-safe active acquisition, diversity batching, and cost-aware scheduling ([`PHASE16_MASTER_PROTOCOL.md`](PHASE16_MASTER_PROTOCOL.md), [`PHASE16_MASTER_BLUEPRINT.md`](PHASE16_MASTER_BLUEPRINT.md)):
+- **Typed 7-Dimension Uncertainty & Calibration (`16.8A`)**: `MultiModelCommitteeUncertainty` + `StructuralUncertaintyEngine` + `MultiSourceUncertaintyAggregator` emit explicit `aleatoric`, `epistemic`, `model_disagreement`, `structural_uncertainty`, `distributional_ood`, `data_missingness`, and `calibration_uncertainty` fields. Structural uncertainty correlates with held-out Exp–AFDB $C_\alpha$ shift (`YAP1_FROZEN` RMSF $\rho = 0.527$; `TEM1_BLAT` $100-\text{pLDDT}$ $\rho = 0.588$). Development-only `temperature_scaling` / `split_conformal` raise held-out `position_held_out` uncertainty-error calibration over raw bootstrap (`GFP` `unc-err` $\rho = 0.265$, `PICP = 0.897`, `NLL = 1.206` vs. raw `-0.016`/`14.790`; frozen `YAP1` `multisource_seq_plus_struct` $\rho = 0.222$, `PICP = 0.916`), while preserving the negative finding that `isotonic_variance_scaling` degrades under `FireProtDB` endpoint shift (`PICP = 0.436`, `NLL = 36.599`).
+- **Sequential Pool Active Learning (`16.8B`, `30 -> +180` queries, 5 paired seeds)**: `hybrid_ucal` leads `AUC` $\rho$ on `GFP` (`0.3615`) and frozen `YAP1` (`0.6333`, `RMSE reduction = 0.1046`); `information_gain` leads `TEM-1` (`AUC` $\rho = 0.5867$, `final` $\rho = 0.6355`) and frozen `YAP1` `final` $\rho$ (`0.7082`); pure `uncertainty_sampling` reaches highest `final` $\rho$ on `GFP` (`0.4239`) and `GB1` (`0.8255`) while exhibiting exploratory over-selection of deleterious `GB1` variants (`top_pool_mean_score = -1.050` vs. `+0.462` `pareto_acquisition`).
+- **Closed-Loop UCAL Matrix & Ablations (`16.8C`, `N_eval = 180`, 20 paired seeds, `1,680` episodes)**: On frozen `YAP1_HUMAN_Araya_2012`, `C3_ucal_full_system` leads both `blind_library_screening` (`4D HV = 5.9206 ± 0.1022` vs. `C0` `5.5609`, Holm $p = 5.06\text{e-}03$, $d_z = 0.96$) and `unconstrained_de_novo` (`4D HV = 9.5136 ± 0.4261` vs. `C2` `8.8391`, $d_z = 0.49$), beating `A10_shuffled_al_memory` ($\Delta = +0.7148$, Wilcoxon $p = 0.011$) and `A9_randomized_uncertainty` ($\Delta = +0.3491$), and leads `GB1` blind (`5.1403 ± 0.4393` vs. `C0` `4.0094`, Holm $p = 1.03\text{e-}03$, $d_z = 1.12$). Preserved negative/neutral findings: `C0` retains higher de novo `4D HV` on `GFP` (`6.4941` vs. `6.2993`) and `GB1` (`6.1244` vs. `5.8457`), compute rises from `~888–900` (`C0/C1`) to `~1330–1346` (`C2/C3`), pointwise RL rollouts leave `A5_no_diversity` tied with `C3`, and `A6_no_cost_awareness` (`EI`) beats `C3` on `GFP` blind (`+0.2391`). Full report: [`reports/phase16/phase16_final_report.md`](reports/phase16/phase16_final_report.md).
+
+---
+
 ## Installation & Setup
 
 EVANTHEA requires **Python 3.11**.
@@ -554,7 +563,7 @@ from evanthea.predictors.surrogate import RidgeFitnessPredictor
 ```
 
 ### 4. Run the Full Test Suite
-Executes all 237 unit, optimization, RL, structural, and integration tests across all phases:
+Executes all 240 unit, optimization, RL, structural, uncertainty, active learning, and integration tests across all phases:
 ```powershell
 .\.venv\Scripts\python.exe -m pytest tests/ -q
 ```
@@ -577,6 +586,7 @@ Executes all 237 unit, optimization, RL, structural, and integration tests acros
 | **Multi-Objective Intelligence** | ✅ **Implemented (Phase 13)**: Typed provenance-aware objective engine, hard/soft/uncertain biological constraints, `NSGA-II`/`NSGA-III`/`SPEA2`/`MOEA/D`/weighted-sum comparators, diversity & Pareto indicators (`HV`, `IGD+`, $\epsilon$, `GD`), trade-off memory policy, and matched-budget benchmark/ablation runners (`src/evanthea/optimization/`, `reports/phase13/phase13_final_report.md`). |
 | **RL Adaptive Evolution** | ✅ **Implemented (Phase 14)**: Generation-level POMDP evolutionary strategy engine (`EvolutionaryStrategyEnv`), typed constraint-safe discrete/continuous operator actions, normalized & anti-hacking reward engine, `PPO-Markov`/`PPO-GRU`/`A2C`/`DQN`/`SAC`/`LinUCB` policies, `HierarchicalRLController` with safe fallback, semantic-memory RL conditioning, and zero-shot frozen `YAP1` transfer verification (`src/evanthea/rl/`, `reports/phase14/phase14_final_report.md`). |
 | **Structural Intelligence** | ✅ **Implemented (Phase 15)**: Provenance-typed 6-level structural registry (`StructureRegistry`), multi-dimensional QC (`StructuralQCEngine`), 3D residue SASA/dihedrals, NetworkX typed interaction perturbation graphs, GPU-accelerated `OpenMM AMBER14/OBC2` MD & `PDBFixer` mutant relaxations, 20-model NMR / cross-model ensembles, structural memory bridge (`StructuralMemoryBridge`), dossier builder, and `B0–B8` + FireProtDB/DMS benchmarks (`src/evanthea/structure/`, `reports/phase15/phase15_final_report.md`). |
+| **Uncertainty & Active Learning** | ✅ **Implemented (Phase 16)**: Typed 7-dimension uncertainty schemas (`MultiSourceUncertaintyReport`), surrogate bootstrap + 4-model committee disagreement + AD assessment (`uncertainty/sequence/`), structural/AFDB/ensemble uncertainty (`StructuralUncertaintyEngine`), dev-fitted `split_conformal`/`temperature_scaling`/`isotonic`/`quantile_residual` calibration (`UncertaintyCalibrationEngine`), 11 acquisition strategies (`active_learning/acquisition/`), MaxMin diversity batching (`BatchDiversitySelector`), separated-compute `AdaptiveEvaluationScheduler`, hindsight-safe frozen `AcquisitionDecisionRecord`, SEM/RLAE bridges, and `C0–C3` + `A1–A10` benchmarks (`src/evanthea/{uncertainty,active_learning}/`, `reports/phase16/phase16_final_report.md`). |
 
 ---
 
@@ -606,6 +616,8 @@ EVANTHEA/
 │       ├── memory/           # SQLite store, exact NumPy vector index, Semantic Evolutionary Memory (`semantic/`, `policies/`, `evaluation/`)
 │       ├── rl/               # PyTorch Actor-Critic PPO, Phase 14 POMDP RLAE (evolution_env/, policies/, hierarchical.py, actions.py, reward_engine.py)
 │       ├── structure/        # Phase 15 Structural Intelligence (registry/, quality/, residue_intelligence/, interactions/, mutation_impact/, ensembles/, integration/) plus Kabsch RMSD & clash metrics
+│       ├── uncertainty/      # Phase 16 typed uncertainty quantification (schemas/, sequence/, structural/, calibration/, aggregation.py)
+│       ├── active_learning/  # Phase 16 UCAL engine (acquisition/, selection/, scheduler.py, acquisition_engine.py, integration.py, benchmarks.py)
 │       ├── evaluation/       # Benchmark metrics, Pareto hypervolume, rank correlations
 │       ├── optimization/     # Phase 13 MOEI: objectives, hard/soft constraints, Pareto indicators, NSGA-III/SPEA2/MOEA/D & diversity
 │       ├── benchmark/        # Unified dataset registry, adapters, split engine, runners & cross-target synthesis
@@ -619,7 +631,9 @@ EVANTHEA/
 │   ├── optimization/         # Phase 13 multi-objective, constraint, Pareto & pipeline tests (4 suites, 5 tests)
 │   ├── rl/                   # Phase 14 POMDP, action/reward, policy & frozen-transfer tests (3 suites, 5 tests)
 │   ├── structure/            # Phase 15 registry, QC, interactions, OpenMM impact, ensembles & B0–B8 integration tests (3 suites, 6 tests)
-│   └── unit/                 # Exhaustive unit test coverage (211 unit tests; 237 total)
+│   ├── uncertainty/          # Phase 16 predictive, structural & conformal/calibration uncertainty tests (1 suite, 1 test)
+│   ├── active_learning/      # Phase 16 acquisition, scheduler, hindsight-guard & C0–C3/A1–A10 pipeline tests (1 suite, 2 tests)
+│   └── unit/                 # Exhaustive unit test coverage (211 unit tests; 240 total)
 └── pyproject.toml            # Project configuration and dependency specifications
 ```
 

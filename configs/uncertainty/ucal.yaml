@@ -1,0 +1,50 @@
+# Phase 16 Uncertainty & Computational Active Learning (UCAL) Configuration (Frozen)
+protocol_version: phase16_ucal_v1
+
+targets:
+  development:
+    - GFP_AEQVI_Sarkisyan_2016
+    - SPG1_STRSG_Olson_2014
+  confirmatory_frozen:
+    - YAP1_HUMAN_Araya_2012
+  auxiliary_prioritization:
+    - BLAT_ECOLX_Firnberg_2014
+    - FireProtDB_ddG_v2
+
+budgets:
+  unique_candidate_budget: 180
+  population_size: 20
+  batch_size: 20
+  max_generations: 9
+  n_seeds: 20
+  seed_base: 42
+  seed_step: 17
+
+cost_model_units:
+  exact_cache_hit: 0.05
+  tabular_surrogate_eval: 1.0
+  plm_esm2_inference: 4.0
+  structural_wt_context: 1.5
+  structural_interaction_ensemble: 2.5
+  structural_openmm_amber14_relax: 25.0
+
+calibration:
+  nominal_coverage: 0.90
+  methods:
+    - split_conformal
+    - isotonic_variance_scaling
+    - temperature_scaling
+    - quantile_residual
+  min_calibration_samples: 30
+
+acquisition_strategies:
+  - random
+  - uncertainty_sampling
+  - query_by_committee
+  - expected_improvement
+  - upper_confidence_bound
+  - information_gain
+  - diversity_sampling
+  - cost_aware
+  - pareto_acquisition
+  - hybrid_ucal
