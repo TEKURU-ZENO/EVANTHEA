@@ -1,0 +1,18 @@
+# Phase 15 Structure-Conditioned Evolutionary Benchmark Configuration
+budget_evaluations: 180
+population_size: 20
+max_generations: 9
+n_seeds: 20
+seed_start: 42
+seed_step: 17
+max_library_size: 25000
+conditions:
+  - B0_phase13_moei_seq_only
+  - B1_phase14_rlae_dqn_seq_only
+  - B2_wt_context_structural
+  - B3_mutation_aware_structural
+  - B4_local_interaction_network
+  - B5_ensemble_aware_structural
+  - B6_full_structural_intelligence
+  - B7_full_si_no_structural_memory
+  - B8_full_si_randomized_structural_memory

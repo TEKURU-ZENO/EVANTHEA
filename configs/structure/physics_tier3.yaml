@@ -1,0 +1,23 @@
+# Phase 15 Tier-3 OpenMM AMBER14 Physics & Ensemble Configuration
+forcefield:
+  protein: amber14-all.xml
+  solvent: implicit/obc2.xml
+platform_preference:
+  - OpenCL
+  - CPU
+minimization:
+  max_iterations: 120
+  tolerance_kj_mol: 10.0
+md_ensemble:
+  temperature_kelvin: 300.0
+  friction_per_ps: 1.0
+  timestep_ps: 0.002
+  n_equil_steps: 100
+  n_sample_frames: 6
+  steps_between_frames: 50
+qc_thresholds:
+  min_sequence_identity: 0.85
+  min_coverage_warn: 0.25
+  min_coverage_reject: 0.05
+  max_resolution_angstrom: 3.5
+  max_bond_break_angstrom: 4.5

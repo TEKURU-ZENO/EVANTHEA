@@ -1,0 +1,320 @@
+[
+  {
+    "variant_id": "GFP_AEQVI_Sarkisyan_2016_K3R",
+    "target_id": "GFP_AEQVI_Sarkisyan_2016",
+    "mutations": [
+      "K3R"
+    ],
+    "provenance": {
+      "structure_id": "GFP_AEQVI_Sarkisyan_2016_1EMA",
+      "evidence_class": "EXPERIMENTAL_STRUCTURE",
+      "source_type": "rcsb_pdb_xray",
+      "accession": "1EMA",
+      "chain_id": "A",
+      "model_index": 0,
+      "file_path": "data\\raw\\pdb\\1EMA.pdb",
+      "file_sha256": "f1b9fdc2b871cc41f21f645a21b4948ce12d79b29197256330b108c9b503b088",
+      "resolution_angstrom": 1.9,
+      "experimental_method": "X-RAY DIFFRACTION",
+      "retrieval_or_build_version": "phase15_v1",
+      "preprocessing_steps": [
+        "gemmi_parse",
+        "biopython_parse",
+        "global_sequence_alignment"
+      ],
+      "limitations": [
+        "Partial structural coverage (94.5%); unmapped canonical regions remain UNAVAILABLE."
+      ]
+    },
+    "qc_report": {
+      "structure_id": "GFP_AEQVI_Sarkisyan_2016_1EMA",
+      "evidence_class": "EXPERIMENTAL_STRUCTURE",
+      "suitability_status": "WARN",
+      "sequence_identity": 0.9955555555555555,
+      "coverage_fraction": 0.9453781512605042,
+      "resolution_angstrom": 1.9,
+      "coordinate_integrity_rate": 1.0,
+      "chain_break_count": 5,
+      "severe_geometry_anomalies": 5,
+      "missing_backbone_residues": 0,
+      "mean_confidence": null,
+      "confidence_kind": "bfactor_only",
+      "has_ligands_or_cofactors": true,
+      "ligand_names": [
+        "CRO"
+      ],
+      "assembly_note": "chain_A_models_1",
+      "warnings": [
+        "Partial canonical coverage (94.5%); unmapped termini excluded.",
+        "Detected 5 backbone chain discontinuity/break(s).",
+        "Contains bound hetero-ligands/cofactors: ['CRO']."
+      ],
+      "exclusion_reasons": []
+    },
+    "mutation_impact": {
+      "variant_id": "GFP_AEQVI_Sarkisyan_2016_K3R",
+      "mutations": [
+        "K3R"
+      ],
+      "scoring_regime": "wt_context_scoring",
+      "evidence_class": "COMPUTED_FEATURE",
+      "mapped_mutation_fraction": 1.0,
+      "volume_delta_mean": 4.800000000000011,
+      "hydrophobicity_delta_mean": -0.6000000000000001,
+      "abs_charge_delta": 0.0,
+      "buried_volume_strain": 0.011324546442636845,
+      "packing_compatibility_score": 0.9915425572734891,
+      "hbond_disruption_risk": 0.0,
+      "salt_bridge_disruption_risk": 0.0,
+      "steric_clash_score": 0.018874244071061412,
+      "secondary_structure_compatibility": 1.0,
+      "exposure_mismatch_score": 0.0,
+      "amber_energy_delta_kj_mol": null,
+      "relaxed_local_rmsd_angstrom": null,
+      "relaxed_clash_count": null,
+      "structural_plausibility": 0.9956777496947238,
+      "structural_uncertainty": 0.1,
+      "limitations": [
+        "Partial structural coverage (94.5%); unmapped canonical regions remain UNAVAILABLE.",
+        "WT-context scoring on fixed backbone; lacks relaxed mutant side-chain rotamers."
+      ]
+    },
+    "interaction_perturbation": {
+      "mutations": [
+        "K3R"
+      ],
+      "evidence_class": "COMPUTED_FEATURE",
+      "site_mean_degree": 8.0,
+      "site_mean_clustering": 0.25,
+      "site_mean_betweenness": 0.0024244857756397947,
+      "estimated_contacts_lost": 0.0,
+      "estimated_hbonds_perturbed": 0.0,
+      "estimated_salt_bridges_perturbed": 0.0,
+      "network_preservation_score": 1.0,
+      "uncertainty": 0.15
+    },
+    "ensemble_robustness": 0.8950427620150184,
+    "structural_objectives": {
+      "structural_plausibility": 0.9635735039032474,
+      "local_packing_compatibility": 0.9915425572734891,
+      "interaction_preservation": 1.0,
+      "ensemble_robustness": 0.8950427620150184
+    },
+    "structural_uncertainty": 0.1,
+    "limitations": [
+      "Partial structural coverage (94.5%); unmapped canonical regions remain UNAVAILABLE.",
+      "Partial canonical coverage (94.5%); unmapped termini excluded.",
+      "Detected 5 backbone chain discontinuity/break(s).",
+      "Contains bound hetero-ligands/cofactors: ['CRO'].",
+      "WT-context scoring on fixed backbone; lacks relaxed mutant side-chain rotamers."
+    ]
+  },
+  {
+    "variant_id": "SPG1_STRSG_Olson_2014_Q228L",
+    "target_id": "SPG1_STRSG_Olson_2014",
+    "mutations": [
+      "Q228L"
+    ],
+    "provenance": {
+      "structure_id": "SPG1_STRSG_Olson_2014_1PGA",
+      "evidence_class": "EXPERIMENTAL_STRUCTURE",
+      "source_type": "rcsb_pdb_xray",
+      "accession": "1PGA",
+      "chain_id": "A",
+      "model_index": 0,
+      "file_path": "data\\raw\\pdb\\1PGA.pdb",
+      "file_sha256": "908f8dbf3bb7567f36eec4683eb8cfab5ac0c011dfee1b9c940cab7f482bc841",
+      "resolution_angstrom": 2.07,
+      "experimental_method": "X-RAY DIFFRACTION",
+      "retrieval_or_build_version": "phase15_v1",
+      "preprocessing_steps": [
+        "gemmi_parse",
+        "biopython_parse",
+        "global_sequence_alignment"
+      ],
+      "limitations": [
+        "Partial structural coverage (12.5%); unmapped canonical regions remain UNAVAILABLE."
+      ]
+    },
+    "qc_report": {
+      "structure_id": "SPG1_STRSG_Olson_2014_1PGA",
+      "evidence_class": "EXPERIMENTAL_STRUCTURE",
+      "suitability_status": "WARN",
+      "sequence_identity": 0.9642857142857143,
+      "coverage_fraction": 0.125,
+      "resolution_angstrom": 2.07,
+      "coordinate_integrity_rate": 1.0,
+      "chain_break_count": 0,
+      "severe_geometry_anomalies": 0,
+      "missing_backbone_residues": 0,
+      "mean_confidence": null,
+      "confidence_kind": "bfactor_only",
+      "has_ligands_or_cofactors": false,
+      "ligand_names": [],
+      "assembly_note": "chain_A_models_1",
+      "warnings": [
+        "Construct covers localized domain only (12.5% of canonical length)."
+      ],
+      "exclusion_reasons": []
+    },
+    "mutation_impact": {
+      "variant_id": "SPG1_STRSG_Olson_2014_Q228L",
+      "mutations": [
+        "Q228L"
+      ],
+      "scoring_regime": "wt_context_scoring",
+      "evidence_class": "COMPUTED_FEATURE",
+      "mapped_mutation_fraction": 1.0,
+      "volume_delta_mean": 22.899999999999977,
+      "hydrophobicity_delta_mean": 7.3,
+      "abs_charge_delta": 0.0,
+      "buried_volume_strain": 0.022899999999999976,
+      "packing_compatibility_score": 0.982971649543608,
+      "hbond_disruption_risk": 0.0,
+      "salt_bridge_disruption_risk": 0.0,
+      "steric_clash_score": 0.03816666666666663,
+      "secondary_structure_compatibility": 1.0,
+      "exposure_mismatch_score": 0.0,
+      "amber_energy_delta_kj_mol": null,
+      "relaxed_local_rmsd_angstrom": null,
+      "relaxed_clash_count": null,
+      "structural_plausibility": 0.9912984198877163,
+      "structural_uncertainty": 0.1,
+      "limitations": [
+        "Partial structural coverage (12.5%); unmapped canonical regions remain UNAVAILABLE.",
+        "WT-context scoring on fixed backbone; lacks relaxed mutant side-chain rotamers."
+      ]
+    },
+    "interaction_perturbation": {
+      "mutations": [
+        "Q228L"
+      ],
+      "evidence_class": "COMPUTED_FEATURE",
+      "site_mean_degree": 6.0,
+      "site_mean_clustering": 0.3333333333333333,
+      "site_mean_betweenness": 0.007130312250633107,
+      "estimated_contacts_lost": 0.0,
+      "estimated_hbonds_perturbed": 0.0,
+      "estimated_salt_bridges_perturbed": 0.0,
+      "network_preservation_score": 1.0,
+      "uncertainty": 0.15
+    },
+    "ensemble_robustness": 0.9584511676039378,
+    "structural_objectives": {
+      "structural_plausibility": 0.983249862497218,
+      "local_packing_compatibility": 0.982971649543608,
+      "interaction_preservation": 1.0,
+      "ensemble_robustness": 0.9584511676039378
+    },
+    "structural_uncertainty": 0.1,
+    "limitations": [
+      "Partial structural coverage (12.5%); unmapped canonical regions remain UNAVAILABLE.",
+      "Construct covers localized domain only (12.5% of canonical length).",
+      "WT-context scoring on fixed backbone; lacks relaxed mutant side-chain rotamers."
+    ]
+  },
+  {
+    "variant_id": "YAP1_HUMAN_Araya_2012_D170H",
+    "target_id": "YAP1_HUMAN_Araya_2012",
+    "mutations": [
+      "D170H"
+    ],
+    "provenance": {
+      "structure_id": "YAP1_HUMAN_Araya_2012_1JMQ",
+      "evidence_class": "EXPERIMENTAL_STRUCTURE",
+      "source_type": "rcsb_pdb_nmr_ensemble",
+      "accession": "1JMQ",
+      "chain_id": "A",
+      "model_index": 0,
+      "file_path": "data\\raw\\pdb\\1JMQ.pdb",
+      "file_sha256": "861278c44cb1b8baef0d2f1400684d2a04f7b4a1f6eb035f783ed834afaa4f13",
+      "resolution_angstrom": null,
+      "experimental_method": "SOLUTION NMR",
+      "retrieval_or_build_version": "phase15_v1",
+      "preprocessing_steps": [
+        "gemmi_parse",
+        "biopython_parse",
+        "global_sequence_alignment"
+      ],
+      "limitations": [
+        "Partial structural coverage (9.1%); unmapped canonical regions remain UNAVAILABLE."
+      ]
+    },
+    "qc_report": {
+      "structure_id": "YAP1_HUMAN_Araya_2012_1JMQ",
+      "evidence_class": "EXPERIMENTAL_STRUCTURE",
+      "suitability_status": "WARN",
+      "sequence_identity": 0.9782608695652174,
+      "coverage_fraction": 0.09126984126984126,
+      "resolution_angstrom": null,
+      "coordinate_integrity_rate": 1.0,
+      "chain_break_count": 0,
+      "severe_geometry_anomalies": 0,
+      "missing_backbone_residues": 0,
+      "mean_confidence": null,
+      "confidence_kind": "bfactor_only",
+      "has_ligands_or_cofactors": false,
+      "ligand_names": [],
+      "assembly_note": "chain_A_models_20",
+      "warnings": [
+        "Construct covers localized domain only (9.1% of canonical length)."
+      ],
+      "exclusion_reasons": []
+    },
+    "mutation_impact": {
+      "variant_id": "YAP1_HUMAN_Araya_2012_D170H",
+      "mutations": [
+        "D170H"
+      ],
+      "scoring_regime": "wt_context_scoring",
+      "evidence_class": "COMPUTED_FEATURE",
+      "mapped_mutation_fraction": 1.0,
+      "volume_delta_mean": 42.099999999999994,
+      "hydrophobicity_delta_mean": 0.2999999999999998,
+      "abs_charge_delta": 1.1,
+      "buried_volume_strain": 0.0421,
+      "packing_compatibility_score": 0.9689182848572246,
+      "hbond_disruption_risk": 0.0,
+      "salt_bridge_disruption_risk": 0.0,
+      "steric_clash_score": 0.07016666666666665,
+      "secondary_structure_compatibility": 1.0,
+      "exposure_mismatch_score": 0.0,
+      "amber_energy_delta_kj_mol": null,
+      "relaxed_local_rmsd_angstrom": null,
+      "relaxed_clash_count": null,
+      "structural_plausibility": 0.9841198091921147,
+      "structural_uncertainty": 0.1,
+      "limitations": [
+        "Partial structural coverage (9.1%); unmapped canonical regions remain UNAVAILABLE.",
+        "WT-context scoring on fixed backbone; lacks relaxed mutant side-chain rotamers."
+      ]
+    },
+    "interaction_perturbation": {
+      "mutations": [
+        "D170H"
+      ],
+      "evidence_class": "COMPUTED_FEATURE",
+      "site_mean_degree": 2.0,
+      "site_mean_clustering": 0.0,
+      "site_mean_betweenness": 0.003559840832568105,
+      "estimated_contacts_lost": 0.0,
+      "estimated_hbonds_perturbed": 0.0,
+      "estimated_salt_bridges_perturbed": 0.0,
+      "network_preservation_score": 1.0,
+      "uncertainty": 0.15
+    },
+    "ensemble_robustness": 0.3321058312911409,
+    "structural_objectives": {
+      "structural_plausibility": 0.7720752134944187,
+      "local_packing_compatibility": 0.9689182848572246,
+      "interaction_preservation": 1.0,
+      "ensemble_robustness": 0.3321058312911409
+    },
+    "structural_uncertainty": 0.1,
+    "limitations": [
+      "Partial structural coverage (9.1%); unmapped canonical regions remain UNAVAILABLE.",
+      "Construct covers localized domain only (9.1% of canonical length).",
+      "WT-context scoring on fixed backbone; lacks relaxed mutant side-chain rotamers."
+    ]
+  }
+]

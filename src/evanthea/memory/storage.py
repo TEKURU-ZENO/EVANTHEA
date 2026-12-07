@@ -2,6 +2,7 @@
 
 from datetime import datetime, timezone
 import json
+import math
 from pathlib import Path
 import sqlite3
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -138,8 +139,10 @@ class PersistentMemoryStore:
             json.dumps(record.metadata),
         ))
 
-        # Save evaluations
+        # Save evaluations (skip missing/NaN values cleanly; provenance & missingness remain in metadata)
         for obj_name, score in record.fitness_values.items():
+            if score is None or not math.isfinite(float(score)):
+                continue
             cur.execute("""
                 INSERT INTO evaluations (sequence_hash, objective_name, raw_score, evaluated_at)
                 VALUES (?, ?, ?, ?)

@@ -1,0 +1,127 @@
+[
+  {
+    "target_id": "GFP_AEQVI_Sarkisyan_2016",
+    "structure_id": "GFP_AEQVI_Sarkisyan_2016_1EMA",
+    "evidence_class": "EXPERIMENTAL_STRUCTURE",
+    "suitability_status": "WARN",
+    "coverage_fraction": 0.9453781512605042,
+    "sequence_identity": 0.9955555555555555,
+    "model_count": 1,
+    "amber_cached_mutants": 8,
+    "warnings": [
+      "Partial canonical coverage (94.5%); unmapped termini excluded.",
+      "Detected 5 backbone chain discontinuity/break(s).",
+      "Contains bound hetero-ligands/cofactors: ['CRO']."
+    ],
+    "exclusions": []
+  },
+  {
+    "target_id": "SPG1_STRSG_Olson_2014",
+    "structure_id": "SPG1_STRSG_Olson_2014_1PGA",
+    "evidence_class": "EXPERIMENTAL_STRUCTURE",
+    "suitability_status": "WARN",
+    "coverage_fraction": 0.125,
+    "sequence_identity": 0.9642857142857143,
+    "model_count": 1,
+    "amber_cached_mutants": 12,
+    "warnings": [
+      "Construct covers localized domain only (12.5% of canonical length)."
+    ],
+    "exclusions": []
+  },
+  {
+    "target_id": "YAP1_HUMAN_Araya_2012",
+    "structure_id": "YAP1_HUMAN_Araya_2012_1JMQ",
+    "evidence_class": "EXPERIMENTAL_STRUCTURE",
+    "suitability_status": "WARN",
+    "coverage_fraction": 0.09126984126984126,
+    "sequence_identity": 0.9782608695652174,
+    "model_count": 20,
+    "amber_cached_mutants": 0,
+    "warnings": [
+      "Construct covers localized domain only (9.1% of canonical length)."
+    ],
+    "exclusions": []
+  },
+  {
+    "target_id": "BLAT_ECOLX_Firnberg_2014",
+    "structure_id": "BLAT_ECOLX_Firnberg_2014_1BTL",
+    "evidence_class": "EXPERIMENTAL_STRUCTURE",
+    "suitability_status": "WARN",
+    "coverage_fraction": 0.9195804195804196,
+    "sequence_identity": 0.9923954372623575,
+    "model_count": 1,
+    "amber_cached_mutants": 6,
+    "warnings": [
+      "Partial canonical coverage (92.0%); unmapped termini excluded.",
+      "Contains bound hetero-ligands/cofactors: ['SO4']."
+    ],
+    "exclusions": []
+  },
+  {
+    "target_id": "FireProtDB_P06654",
+    "structure_id": "FireProtDB_P06654_1PGA",
+    "evidence_class": "EXPERIMENTAL_STRUCTURE",
+    "suitability_status": "WARN",
+    "coverage_fraction": 0.125,
+    "sequence_identity": 0.9821428571428571,
+    "model_count": 1,
+    "amber_cached_mutants": 12,
+    "warnings": [
+      "Construct covers localized domain only (12.5% of canonical length)."
+    ],
+    "exclusions": []
+  },
+  {
+    "target_id": "FireProtDB_P00644",
+    "structure_id": "FireProtDB_P00644_1EY0",
+    "evidence_class": "EXPERIMENTAL_STRUCTURE",
+    "suitability_status": "WARN",
+    "coverage_fraction": 0.5887445887445888,
+    "sequence_identity": 1.0,
+    "model_count": 1,
+    "amber_cached_mutants": 8,
+    "warnings": [
+      "Partial canonical coverage (58.9%); unmapped termini excluded."
+    ],
+    "exclusions": []
+  },
+  {
+    "target_id": "FireProtDB_P00720",
+    "structure_id": "FireProtDB_P00720_2LZM",
+    "evidence_class": "EXPERIMENTAL_STRUCTURE",
+    "suitability_status": "ACCEPT",
+    "coverage_fraction": 1.0,
+    "sequence_identity": 0.9878048780487805,
+    "model_count": 1,
+    "amber_cached_mutants": 8,
+    "warnings": [],
+    "exclusions": []
+  },
+  {
+    "target_id": "FireProtDB_P00648",
+    "structure_id": "FireProtDB_P00648_1BNI",
+    "evidence_class": "EXPERIMENTAL_STRUCTURE",
+    "suitability_status": "WARN",
+    "coverage_fraction": 0.6878980891719745,
+    "sequence_identity": 1.0,
+    "model_count": 1,
+    "amber_cached_mutants": 10,
+    "warnings": [
+      "Partial canonical coverage (68.8%); unmapped termini excluded."
+    ],
+    "exclusions": []
+  },
+  {
+    "target_id": "FireProtDB_P00720_predicted_probe",
+    "structure_id": "FireProtDB_P00720_2LZM",
+    "evidence_class": "EXPERIMENTAL_STRUCTURE",
+    "suitability_status": "FALLBACK_TO_EXP_2LZM"
+  },
+  {
+    "target_id": "NONEXISTENT_PROTEIN_probe",
+    "structure_id": "NONEXISTENT_PROTEIN_UNAVAILABLE",
+    "evidence_class": "UNAVAILABLE",
+    "suitability_status": "UNAVAILABLE_EXPLICIT"
+  }
+]

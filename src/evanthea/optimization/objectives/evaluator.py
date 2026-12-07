@@ -199,6 +199,7 @@ class TypedMultiObjectiveEvaluator:
         landscape_memory: Optional[LandscapeMemory] = None,
         memory: Optional[EvolutionaryMemory] = None,
         include_novelty: bool = True,
+        structural_adapter: Optional[Any] = None,
     ) -> "TypedMultiObjectiveEvaluator":
         """Builds EVANTHEA's competing 3- or 4-objective evaluator strictly on train/prior signals."""
         specs: List[ObjectiveSpec] = [
@@ -285,6 +286,38 @@ class TypedMultiObjectiveEvaluator:
         }
         if include_novelty:
             evaluators["sequence_novelty"] = _eval_nov
+
+        if structural_adapter is not None and getattr(structural_adapter, "mode", "none") != "none":
+            specs.append(
+                ObjectiveSpec(
+                    name="structural_plausibility",
+                    direction=ObjectiveDirection.MAXIMIZE,
+                    weight=0.18,
+                    units="structural_index",
+                    evidence_status="INFERRED",
+                    source_name=f"phase15_si_{structural_adapter.mode}",
+                    ref_low=0.0,
+                    ref_high=1.0,
+                    description="Phase 15 structural plausibility (WT-context, interaction graph, ensemble, or OpenMM AMBER14).",
+                )
+            )
+
+            def _eval_struct(ind: Individual) -> Tuple[float, Optional[float]]:
+                sb = structural_adapter.evaluate_mutations(ind.mutations, variant_id=ind.id)
+                ind.metadata["structural"] = {
+                    "structural_plausibility": sb.structural_plausibility,
+                    "local_packing_compatibility": sb.local_packing_compatibility,
+                    "interaction_preservation": sb.interaction_preservation,
+                    "ensemble_robustness": sb.ensemble_robustness,
+                    "structural_uncertainty": sb.structural_uncertainty,
+                    "evidence_class": sb.evidence_class.value,
+                }
+                val = float("nan") if sb.structural_plausibility is None else float(sb.structural_plausibility)
+                return val, float(sb.structural_uncertainty)
+
+            evaluators["structural_plausibility"] = _eval_struct
+            norm = DirectionAwareNormalizer(specs)
+            norm.update_bounds_from_training("predicted_function", train_scores)
 
         return cls(
             specs=specs,

@@ -57,6 +57,9 @@ reports/phase13/run_archives/
 reports/phase13/split_assignments/
 reports/phase14/run_archives/
 reports/phase14/split_assignments/
+reports/phase15/run_archives/
+reports/phase15/split_assignments/
+reports/phase15/structure_cache/
 
 # Data directories (per repository rules: Keep data out of Git)
 data/raw/

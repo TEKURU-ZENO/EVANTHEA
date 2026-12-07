@@ -78,6 +78,8 @@ class EvolutionaryStrategyEnv:
         enable_exact_cache: bool = True,
         reward_config: Optional[RLAERewardConfig] = None,
         history_window: int = DEFAULT_HISTORY_WINDOW,
+        structural_adapter: Optional[Any] = None,
+        structural_memory: Optional[Any] = None,
         seed: int = 42,
     ) -> None:
         self.dataset = dataset
@@ -95,6 +97,8 @@ class EvolutionaryStrategyEnv:
         self.max_generations = max_generations
         self.memory_mode = memory_mode
         self.enable_exact_cache = enable_exact_cache
+        self.structural_adapter = structural_adapter
+        self.structural_memory = structural_memory
         self.seed_val = seed
 
         if candidate_library_index is not None:
@@ -208,6 +212,24 @@ class EvolutionaryStrategyEnv:
                 generation=gen,
                 budget_used=self.budget_used,
             )
+            if self.structural_memory is not None:
+                from evanthea.structure.integration.structural_objectives import StructuralObjectiveBundle
+                from evanthea.structure.schemas import StructuralEvidenceClass
+
+                for ind in to_eval:
+                    st_meta = ind.metadata.get("structural")
+                    if st_meta:
+                        sb = StructuralObjectiveBundle(
+                            structural_plausibility=st_meta.get("structural_plausibility"),
+                            local_packing_compatibility=st_meta.get("local_packing_compatibility"),
+                            interaction_preservation=st_meta.get("interaction_preservation"),
+                            ensemble_robustness=st_meta.get("ensemble_robustness"),
+                            structural_uncertainty=float(st_meta.get("structural_uncertainty", 1.0)),
+                            evidence_class=StructuralEvidenceClass(
+                                st_meta.get("evidence_class", StructuralEvidenceClass.UNAVAILABLE.value)
+                            ),
+                        )
+                        self.structural_memory.observe(ind.mutations, sb)
         denom = max(len(to_eval), 1)
         return new_unique, float(hard_viols / denom), float(soft_viols / denom)
 
@@ -235,14 +257,25 @@ class EvolutionaryStrategyEnv:
                         unvis = [ci]
                         break
             pick_i = int(self.rng.integers(0, n_lib)) if not unvis else int(unvis[0])
-            if unvis and self.memory_bridge.is_active and action.sem_trust > 0.05:
+            use_sem = self.memory_bridge.is_active and action.sem_trust > 0.05
+            use_struct_mem = self.structural_memory is not None and self.structural_memory.mode != "disabled"
+            if unvis and (use_sem or use_struct_mem):
                 scored = sorted(
                     unvis,
-                    key=lambda idx: self.memory_bridge.score_candidate(
-                        self.candidate_library[idx][1],
-                        parent_background=parent.mutations,
-                        candidate_sequence=self.candidate_library[idx][0],
-                        sem_trust=action.sem_trust,
+                    key=lambda idx: (
+                        self.memory_bridge.score_candidate(
+                            self.candidate_library[idx][1],
+                            parent_background=parent.mutations,
+                            candidate_sequence=self.candidate_library[idx][0],
+                            sem_trust=action.sem_trust,
+                        )
+                        if use_sem
+                        else 0.0
+                    )
+                    + (
+                        0.35 * self.structural_memory.score_candidate_prior(self.candidate_library[idx][1])
+                        if use_struct_mem and self.structural_memory is not None
+                        else 0.0
                     ),
                     reverse=True,
                 )
@@ -253,8 +286,10 @@ class EvolutionaryStrategyEnv:
             lseq, lmuts = self.candidate_library[pick_i]
             return self._make_ind(lseq, lmuts, gen, [parent.id], f"rlae_{action.macro_strategy}")
 
-        # Unconstrained de novo proposal conditioned on EvolutionaryAction intensity & SEM trust
-        n_trials = 6 if (self.memory_bridge.is_active and action.sem_trust > 0.05) else 1
+        # Unconstrained de novo proposal conditioned on EvolutionaryAction intensity, SEM trust & Structural Memory
+        use_sem = self.memory_bridge.is_active and action.sem_trust > 0.05
+        use_struct_mem = self.structural_memory is not None and self.structural_memory.mode != "disabled"
+        n_trials = 6 if (use_sem or use_struct_mem) else 1
         cands_sm: List[Tuple[str, List[Mutation]]] = []
         max_muts = 4
         for _ in range(n_trials):
@@ -285,14 +320,23 @@ class EvolutionaryStrategyEnv:
             new_muts = sorted(base_muts, key=lambda x: x.position_1based)
             cands_sm.append((apply_mutations(self.wt_seq, new_muts), new_muts))
 
-        if self.memory_bridge.is_active and len(cands_sm) > 1 and action.sem_trust > 0.05:
+        if (use_sem or use_struct_mem) and len(cands_sm) > 1:
             seq_b, muts_b = max(
                 cands_sm,
-                key=lambda sm: self.memory_bridge.score_candidate(
-                    sm[1],
-                    parent_background=parent.mutations,
-                    candidate_sequence=sm[0],
-                    sem_trust=action.sem_trust,
+                key=lambda sm: (
+                    self.memory_bridge.score_candidate(
+                        sm[1],
+                        parent_background=parent.mutations,
+                        candidate_sequence=sm[0],
+                        sem_trust=action.sem_trust,
+                    )
+                    if use_sem
+                    else 0.0
+                )
+                + (
+                    0.35 * self.structural_memory.score_candidate_prior(sm[1])
+                    if use_struct_mem and self.structural_memory is not None
+                    else 0.0
                 ),
             )
         else:
@@ -377,6 +421,7 @@ class EvolutionaryStrategyEnv:
             landscape_memory=landscape_mem,
             memory=self.memory_bridge.base_memory,
             include_novelty=True,
+            structural_adapter=self.structural_adapter,
         )
         self.n_obj = len(self.typed_eval.specs)
         self.ref_point = [-0.5] * self.n_obj
@@ -562,6 +607,9 @@ class EvolutionaryStrategyEnv:
             "action_name": safe_act.name,
             "macro_strategy": safe_act.macro_strategy,
             "reward_trace": r_trace,
+            "structural_telemetry": (
+                self.structural_memory.extract_rl_telemetry() if self.structural_memory is not None else {}
+            ),
         }
         return p_obs, r_trace.total_reward, terminated, truncated, info
 

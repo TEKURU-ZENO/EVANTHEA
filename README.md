@@ -6,7 +6,7 @@ An Adaptive, Closed-Loop Framework for Protein Sequence Optimization Using Prote
 [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/downloads/release/python-3119/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.5+-ee4c2c.svg)](https://pytorch.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: 231 Passed](https://img.shields.io/badge/Tests-231%20Passed-brightgreen.svg)](tests/)
+[![Tests: 237 Passed](https://img.shields.io/badge/Tests-237%20Passed-brightgreen.svg)](tests/)
 
 ---
 
@@ -491,6 +491,15 @@ Interactive HTML workbench: [`src/evanthea/platform/dashboard.py`](src/evanthea/
 
 ---
 
+### Phase 15 — SI: Structural Intelligence (Tier-3 Physics & Ensembles)
+
+[`src/evanthea/structure/`](src/evanthea/structure/) (`ingestion/`, `registry/`, `quality/`, `residue_intelligence/`, `interactions/`, `mutation_impact/`, `ensembles/`, `integration/`, `benchmarks.py`) extends EVANTHEA with provenance-typed 3D structural intelligence ([`PHASE15_MASTER_PROTOCOL.md`](PHASE15_MASTER_PROTOCOL.md)):
+- **Verified Tier-3 Pipeline & Explicit Evidence Hierarchy**: Parses RCSB crystal/NMR structures (`1EMA`, `1PGA`, `1JMQ` 20-model NMR, `1BTL`, `2LZM`, `1EY0`, `1BNI`) and AlphaFoldDB v6 models via Gemmi/BioPython (`StructureRegistry`, `StructureQCEngine`), computes SASA/backbone dihedrals and typed NetworkX interaction graphs, executes GPU-accelerated `OpenMM AMBER14/OBC2` MD trajectories + `PDBFixer` mutant relaxations (`TEMPLATE_DERIVED`), and propagates missingness cleanly (`FireProtDB_P00720` falls back to `2LZM.pdb` without fabricating AFDB; unmapped termini propagate `UNAVAILABLE` / `UNMEASURED`).
+- **Stability & DMS Variant Prioritization (`15.8A`)**: Across `6` `FireProtDB` (`ddG`/`dTm`) datasets (`position_held_out`), zero-shot `Full Structural SI` beats zero-shot `ESM-2` (`0.5049` vs. `0.3039` Spearman $\rho$), supervised `Interaction Graph SI` (`0.6661`) / `Full Ensemble SI` (`0.6657`) lead sequence biophysical (`0.5296`) baselines, and `OpenMM AMBER14` $-\Delta E$ correlates strongly on T4 lysozyme (`0.7143` `ddG`, `0.6429` `dTm`, `100%` coverage) while correlating negatively on catalytic `TEM-1` DMS (`-0.1429`). On frozen `YAP1` (`1JMQ` 20-model NMR ensemble), dynamic ensemble features elevate held-out-position Spearman $\rho$ from `0.5763` (`WT-context`) to **`0.7193`** (`NDCG@20: 0.6824`).
+- **Matched-Budget Evolution Matrix (`B0–B8`, `N_eval = 180`, 20 paired seeds, `1,080` episodes)**: On `SPG1_STRSG_Olson_2014` (`GB1`), `B6_full_structural_intelligence` achieves top 5D Joint SI HV in both tracks (`7.4380 ± 0.5565` vs. `B0` `5.9578`, Holm $p = 1.44\text{e-}03$, $d_z = 1.04$ in blind screening; `9.0222` vs. `8.7400` in de novo) while boosting structural plausibility (`0.949`) and ensemble robustness (`0.939`). Preserved trade-offs: on `GFP` de novo, sequence-only `B0` leads `B6` in 4D/5D HV (`6.5432`/`9.6612` vs. `6.3013`/`9.3402`) despite `B6` leading structural metrics (`0.949`), and `B1` (`seq-only DQN`) achieves higher raw `measured_function_mean` on `GB1` (`0.615` vs. `0.528`) and frozen `YAP1` (`1.908` vs. `1.869`) blind screening. Full report: [`reports/phase15/phase15_final_report.md`](reports/phase15/phase15_final_report.md).
+
+---
+
 ## Installation & Setup
 
 EVANTHEA requires **Python 3.11**.
@@ -545,7 +554,7 @@ from evanthea.predictors.surrogate import RidgeFitnessPredictor
 ```
 
 ### 4. Run the Full Test Suite
-Executes all 231 unit, optimization, RL, and integration tests across all phases:
+Executes all 237 unit, optimization, RL, structural, and integration tests across all phases:
 ```powershell
 .\.venv\Scripts\python.exe -m pytest tests/ -q
 ```
@@ -567,6 +576,7 @@ Executes all 231 unit, optimization, RL, and integration tests across all phases
 | **Semantic Evolutionary Memory** | ✅ **Implemented (Phase 12)**: Six subsystems (`Sequence`, `Mutation`, `Interaction`, `Lineage`, `Population`, `Landscape`), provenance tracking, explainable retrieval, five decision policies, and 10-arm `M0–M9` ablation engine (`src/evanthea/memory/{semantic,policies,evaluation}/`, `reports/phase12/phase12_final_report.md`). |
 | **Multi-Objective Intelligence** | ✅ **Implemented (Phase 13)**: Typed provenance-aware objective engine, hard/soft/uncertain biological constraints, `NSGA-II`/`NSGA-III`/`SPEA2`/`MOEA/D`/weighted-sum comparators, diversity & Pareto indicators (`HV`, `IGD+`, $\epsilon$, `GD`), trade-off memory policy, and matched-budget benchmark/ablation runners (`src/evanthea/optimization/`, `reports/phase13/phase13_final_report.md`). |
 | **RL Adaptive Evolution** | ✅ **Implemented (Phase 14)**: Generation-level POMDP evolutionary strategy engine (`EvolutionaryStrategyEnv`), typed constraint-safe discrete/continuous operator actions, normalized & anti-hacking reward engine, `PPO-Markov`/`PPO-GRU`/`A2C`/`DQN`/`SAC`/`LinUCB` policies, `HierarchicalRLController` with safe fallback, semantic-memory RL conditioning, and zero-shot frozen `YAP1` transfer verification (`src/evanthea/rl/`, `reports/phase14/phase14_final_report.md`). |
+| **Structural Intelligence** | ✅ **Implemented (Phase 15)**: Provenance-typed 6-level structural registry (`StructureRegistry`), multi-dimensional QC (`StructuralQCEngine`), 3D residue SASA/dihedrals, NetworkX typed interaction perturbation graphs, GPU-accelerated `OpenMM AMBER14/OBC2` MD & `PDBFixer` mutant relaxations, 20-model NMR / cross-model ensembles, structural memory bridge (`StructuralMemoryBridge`), dossier builder, and `B0–B8` + FireProtDB/DMS benchmarks (`src/evanthea/structure/`, `reports/phase15/phase15_final_report.md`). |
 
 ---
 
@@ -595,7 +605,7 @@ EVANTHEA/
 │       ├── evolution/        # NSGA-II, GA, crossover, and baseline optimizers
 │       ├── memory/           # SQLite store, exact NumPy vector index, Semantic Evolutionary Memory (`semantic/`, `policies/`, `evaluation/`)
 │       ├── rl/               # PyTorch Actor-Critic PPO, Phase 14 POMDP RLAE (evolution_env/, policies/, hierarchical.py, actions.py, reward_engine.py)
-│       ├── structure/        # Kabsch RMSD, contact maps, clash filters, SASA, quality gates
+│       ├── structure/        # Phase 15 Structural Intelligence (registry/, quality/, residue_intelligence/, interactions/, mutation_impact/, ensembles/, integration/) plus Kabsch RMSD & clash metrics
 │       ├── evaluation/       # Benchmark metrics, Pareto hypervolume, rank correlations
 │       ├── optimization/     # Phase 13 MOEI: objectives, hard/soft constraints, Pareto indicators, NSGA-III/SPEA2/MOEA/D & diversity
 │       ├── benchmark/        # Unified dataset registry, adapters, split engine, runners & cross-target synthesis
@@ -608,7 +618,8 @@ EVANTHEA/
 │   ├── integration/          # End-to-end multi-phase pipeline tests (9 suites, 10 tests)
 │   ├── optimization/         # Phase 13 multi-objective, constraint, Pareto & pipeline tests (4 suites, 5 tests)
 │   ├── rl/                   # Phase 14 POMDP, action/reward, policy & frozen-transfer tests (3 suites, 5 tests)
-│   └── unit/                 # Exhaustive unit test coverage (211 unit tests; 231 total)
+│   ├── structure/            # Phase 15 registry, QC, interactions, OpenMM impact, ensembles & B0–B8 integration tests (3 suites, 6 tests)
+│   └── unit/                 # Exhaustive unit test coverage (211 unit tests; 237 total)
 └── pyproject.toml            # Project configuration and dependency specifications
 ```
 

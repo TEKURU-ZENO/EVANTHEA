@@ -1,0 +1,37 @@
+# Phase 15 Structural Registry Manifest (Frozen)
+targets:
+  GFP_AEQVI_Sarkisyan_2016:
+    uniprot: P42212
+    experimental_pdb: data/raw/pdb/1EMA.pdb
+    predicted_pdb: data/raw/alphafold/P42212.pdb
+    role: development
+  SPG1_STRSG_Olson_2014:
+    uniprot: P06654
+    experimental_pdb: data/raw/pdb/1PGA.pdb
+    predicted_pdb: data/raw/alphafold/P06654.pdb
+    role: development
+  YAP1_HUMAN_Araya_2012:
+    uniprot: P46937
+    experimental_pdb: data/raw/pdb/1JMQ.pdb
+    predicted_pdb: data/raw/alphafold/P46937.pdb
+    role: confirmatory_frozen
+  BLAT_ECOLX_Firnberg_2014:
+    uniprot: P62593
+    experimental_pdb: data/raw/pdb/1BTL.pdb
+    predicted_pdb: data/raw/alphafold/P62593.pdb
+    role: independent_dms
+  P00644:
+    uniprot: P00644
+    experimental_pdb: data/raw/pdb/1EY0.pdb
+    predicted_pdb: data/raw/alphafold/P00644.pdb
+    role: fireprotdb_stability
+  P00720:
+    uniprot: P00720
+    experimental_pdb: data/raw/pdb/2LZM.pdb
+    predicted_pdb: null
+    role: fireprotdb_stability
+  P00648:
+    uniprot: P00648
+    experimental_pdb: data/raw/pdb/1BNI.pdb
+    predicted_pdb: data/raw/alphafold/P00648.pdb
+    role: fireprotdb_stability
