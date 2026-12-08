@@ -1,0 +1,25 @@
+validation_version: "18.0.0"
+programme_name: "evanthea_phase18_final_computational_validation"
+default_resource_limits:
+  unique_candidates: 180
+  max_compute_units: 3000.0
+  max_wall_time_sec: 600.0
+  max_memory_gb: 24.0
+  max_gpu_memory_gb: 8.0
+  on_budget_exhaustion: "checkpoint_and_stop"
+  require_explicit_resource_limits: true
+execution_governance:
+  human_approval_mode: "required_for_restricted_actions"
+  allow_unrestricted_autonomy_on_non_dev: false
+  enforce_canonical_9_hash_recovery: true
+  enforce_12_dim_provenance_audit: true
+output_roots:
+  integrity: "reports/phase18/18_1_integrity"
+  reproduction: "reports/phase18/18_2_reproduction"
+  generalization: "reports/phase18/18_3_generalization"
+  ablations: "reports/phase18/18_4_ablations"
+  robustness: "reports/phase18/18_5_robustness"
+  efficiency: "reports/phase18/18_6_efficiency"
+  clean_reproduction: "reports/phase18/18_7_clean_reproduction"
+  synthesis: "reports/phase18/18_8_synthesis"
+  closeout: "reports/phase18/18_9_closeout"

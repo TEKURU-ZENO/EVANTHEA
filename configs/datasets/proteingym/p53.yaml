@@ -1,0 +1,48 @@
+dataset_id: "P53_HUMAN_Giacomelli_NULL_Nutlin_2018"
+version: "1.0"
+source_family: "proteingym"
+benchmark_role: "independent_dms"
+protein_name: "Cellular tumor antigen p53"
+uniprot_accession: "P04637"
+organism: "Homo sapiens"
+leakage_group: "p53_transcription_factor_dna_binding"
+reference_fasta_path: "data/raw/uniprot/P04637.fasta"
+reference_sequence_sha256: "e3ca60f18e3b6e98986ad6749215ee3b7a3abc09c191675213d1f243c035c9a3"
+raw_data_path: "data/raw/proteingym/P53_HUMAN_Giacomelli_NULL_Nutlin_2018.csv"
+processed_data_path: null
+raw_data_sha256: "f18b142a1de425cd2cef16bdf98aa7a6c12f741a3828eab3321e176f959ab843"
+publication: "Giacomelli et al. (2018), Nature Genetics 50(10):1381-1387 — Mutational processes shape the landscape of TP53 mutations in human cancer."
+dataset_url: "https://huggingface.co/datasets/ICML2022/ProteinGym/resolve/main/ProteinGym_substitutions/P53_HUMAN_Giacomelli_NULL_Nutlin_2018.csv"
+license: "ProteinGym curation (MIT); original data Nature Genetics 2018"
+assay_name: "p53-null A549 Nutlin-3 selection DMS"
+experimental_conditions:
+  selection_agent: "Nutlin-3 (p53-null background)"
+  mutation_order_max: 1
+column_mapping:
+  mutant: "mutant"
+  score: "DMS_score"
+  score_bin: "DMS_score_bin"
+mutation_notation: "HGVS_1based_colon_separated"
+coordinate_mapping: "uniprot_P04637_1based"
+score_semantics:
+  score_column: "DMS_score"
+  property_name: "cellular_selection_enrichment"
+  units: "log2_enrichment"
+  direction: "higher_is_better"
+  sign_convention: null
+  optimization_transform: "identity"
+  notes: "Untouched independent Phase 18 family-holdout validation target (7,448 single mutants, zero exposure in Phases 9-17)."
+replicate_policy: "mean_by_canonical_mutation"
+validation_policy:
+  exclude_wt_mismatches: true
+  exclude_out_of_bounds: true
+  require_canonical_amino_acids: true
+supported_split_protocols:
+  - "random"
+  - "replicate_grouped"
+  - "position_held_out"
+  - "family_held_out"
+exclusions:
+  - "Mutation-order multi-mutant split unsupported (dataset contains order=1 single mutants across 393 positions)."
+prior_phase_exposure: []
+status: "ACTIVE"

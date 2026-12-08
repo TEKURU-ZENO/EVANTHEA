@@ -1,0 +1,131 @@
+manifest_version: "18.0.0"
+reference_condition: "F0_FULL_EVANTHEA"
+conditions:
+  - id: "F0_FULL_EVANTHEA"
+    description: "Complete integrated EVANTHEA AEW (MOEI + RLAE DQN + SEM + Full SI + UCAL Hybrid + Caching + Adaptive DecisionRouter)"
+    moei_enabled: true
+    rlae_controller: "dqn"
+    sem_mode: "enabled"
+    si_mode: "full_si"
+    ucal_enabled: true
+    enforce_exact_cache: true
+    router_mode: "enabled"
+
+  - id: "F1_NO_SEM"
+    description: "Disable Semantic Evolutionary Memory (exact cache retained to isolate semantic memory retrieval)"
+    moei_enabled: true
+    rlae_controller: "dqn"
+    sem_mode: "disabled"
+    si_mode: "full_si"
+    ucal_enabled: true
+    enforce_exact_cache: true
+    router_mode: "enabled"
+
+  - id: "F2_NO_RLAE"
+    description: "Replace learned RLAE DQN controller with fixed static MOEI schedule"
+    moei_enabled: true
+    rlae_controller: "static_moei"
+    sem_mode: "enabled"
+    si_mode: "full_si"
+    ucal_enabled: true
+    enforce_exact_cache: true
+    router_mode: "enabled"
+
+  - id: "F3_NO_SI"
+    description: "Disable Phase 15 3D Structural Intelligence"
+    moei_enabled: true
+    rlae_controller: "dqn"
+    sem_mode: "enabled"
+    si_mode: "none"
+    ucal_enabled: true
+    enforce_exact_cache: true
+    router_mode: "enabled"
+
+  - id: "F4_NO_UCAL"
+    description: "Disable Phase 16 Uncertainty Quantification & Active Learning acquisition"
+    moei_enabled: true
+    rlae_controller: "dqn"
+    sem_mode: "enabled"
+    si_mode: "full_si"
+    ucal_enabled: false
+    enforce_exact_cache: true
+    router_mode: "enabled"
+
+  - id: "F5_SINGLE_OBJECTIVE"
+    description: "Collapse multi-objective Pareto selection to greedy single-objective exploitation"
+    moei_enabled: false
+    rlae_controller: "static_moei"
+    sem_mode: "enabled"
+    si_mode: "full_si"
+    ucal_enabled: true
+    acquisition_strategy: "greedy"
+    enforce_exact_cache: true
+    router_mode: "disabled"
+
+  - id: "F6_STATIC_BASELINE"
+    description: "Isolated static sequence-only baseline (no SEM, no RLAE, no SI, no UCAL, no Router)"
+    moei_enabled: true
+    rlae_controller: "static_moei"
+    sem_mode: "disabled"
+    si_mode: "none"
+    ucal_enabled: false
+    enforce_exact_cache: true
+    router_mode: "disabled"
+
+  - id: "F7_NO_CACHING"
+    description: "Disable exact sequence-hash evaluation deduplication cache"
+    moei_enabled: true
+    rlae_controller: "dqn"
+    sem_mode: "enabled"
+    si_mode: "full_si"
+    ucal_enabled: true
+    enforce_exact_cache: false
+    router_mode: "enabled"
+
+  - id: "F8_NO_ADAPTIVE_ROUTER"
+    description: "Disable cross-subsystem evidence-triggered DecisionRouter overrides"
+    moei_enabled: true
+    rlae_controller: "dqn"
+    sem_mode: "enabled"
+    si_mode: "full_si"
+    ucal_enabled: true
+    enforce_exact_cache: true
+    router_mode: "disabled"
+
+pairwise_interactions:
+  - id: "INT1_SEM_x_RLAE"
+    factor_a: "SEM"
+    factor_b: "RLAE"
+    off_a: "F1_NO_SEM"
+    off_b: "F2_NO_RLAE"
+    off_both: "F12_NO_SEM_NO_RLAE"
+  - id: "INT2_SEM_x_UCAL"
+    factor_a: "SEM"
+    factor_b: "UCAL"
+    off_a: "F1_NO_SEM"
+    off_b: "F4_NO_UCAL"
+    off_both: "F14_NO_SEM_NO_UCAL"
+  - id: "INT3_SI_x_MOEI"
+    factor_a: "SI"
+    factor_b: "MOEI"
+    off_a: "F3_NO_SI"
+    off_b: "F5_SINGLE_OBJECTIVE"
+    off_both: "F35_NO_SI_SINGLE_OBJ"
+  - id: "INT4_SI_x_UCAL"
+    factor_a: "SI"
+    factor_b: "UCAL"
+    off_a: "F3_NO_SI"
+    off_b: "F4_NO_UCAL"
+    off_both: "F34_NO_SI_NO_UCAL"
+  - id: "INT5_MOEI_x_UCAL"
+    factor_a: "MOEI"
+    factor_b: "UCAL"
+    off_a: "F5_SINGLE_OBJECTIVE"
+    off_b: "F4_NO_UCAL"
+    off_both: "F45_NO_UCAL_SINGLE_OBJ"
+  - id: "INT6_RLAE_x_ROUTER"
+    factor_a: "RLAE"
+    factor_b: "ROUTER"
+    off_a: "F2_NO_RLAE"
+    off_b: "F8_NO_ADAPTIVE_ROUTER"
+    off_both: "F28_NO_RLAE_NO_ROUTER"

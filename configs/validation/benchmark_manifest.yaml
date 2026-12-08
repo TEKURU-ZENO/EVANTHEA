@@ -1,0 +1,23 @@
+manifest_version: "18.0.0"
+matched_budget_defaults:
+  unique_candidates: 180
+  population_size: 20
+  max_generations: 9
+  primary_paired_seeds: [42, 59, 76, 93, 110, 127, 144, 161, 178, 195, 212, 229, 246, 263, 280, 297, 314, 331, 348, 365]
+  scaling_and_stress_seeds: [42, 59, 76, 93, 110]
+scaling_grid:
+  population_sizes: [20, 40, 80]
+  candidate_budgets: [180, 360, 720]
+tracks:
+  - "blind_library_screening"
+  - "unconstrained_de_novo"
+primary_metrics:
+  - "hv_4d_core"
+  - "hv_full"
+  - "hv_4d_per_100_units"
+  - "hamming_diversity"
+  - "hard_feasible_rate"
+  - "measured_coverage_posthoc"
+  - "measured_function_mean_posthoc"
+  - "spearman_rho_heldout"
+  - "picp_90_heldout"

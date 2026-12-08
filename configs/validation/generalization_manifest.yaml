@@ -1,0 +1,25 @@
+manifest_version: "18.0.0"
+regimes:
+  TRACK_A_TARGET_ADAPTED:
+    uses_target_train_labels: true
+    uses_dev_pretrained_rl_policy: false
+    uses_dev_fitted_calibrator: false
+    description: "Target-adapted supervised surrogate on allowed target train split; static/in-split control without cross-target RL transfer."
+  TRACK_B_ZERO_SHOT_POLICY_TRANSFER:
+    uses_target_train_labels: true
+    uses_dev_pretrained_rl_policy: true
+    uses_dev_fitted_calibrator: true
+    description: "Zero-shot transfer of GFP+GB1 dev-trained RLAE policy & conformal calibrator paired with allowed target train-split surrogate."
+  TRACK_C_STRICT_FAMILY_HOLDOUT:
+    uses_target_train_labels: false
+    uses_dev_pretrained_rl_policy: true
+    uses_dev_fitted_calibrator: true
+    description: "Strict zero-label family holdout: ZERO assay labels from the held-out protein family used for surrogate training or calibration (ESM-2 + biophysical + 3D structural zero-shot prior)."
+evaluation_targets:
+  - "GFP_AEQVI_Sarkisyan_2016"
+  - "SPG1_STRSG_Olson_2014"
+  - "YAP1_HUMAN_Araya_2012"
+  - "BLAT_ECOLX_Firnberg_2014"
+  - "P53_HUMAN_Giacomelli_NULL_Nutlin_2018"
+  - "FireProtDB_ddG_v2__P00648"
+  - "FireProtDB_ddG_v2__P01053"

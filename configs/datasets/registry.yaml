@@ -17,4 +17,5 @@ dataset_files:
   - "proteingym/gb1.yaml"
   - "proteingym/yap1.yaml"
   - "proteingym/tem1.yaml"
+  - "proteingym/p53.yaml"
   - "fireprotdb/curated.yaml"

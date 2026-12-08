@@ -84,6 +84,11 @@ class ExperimentConfigValidator:
                 errors.append(
                     "BLAT_ECOLX_Firnberg_2014 is locked for external evaluation and cannot be reclassified as 'development'."
                 )
+            if entry.dataset_id == "P53_HUMAN_Giacomelli_NULL_Nutlin_2018" and spec.target.target_role == "development":
+                restricted.append("reclassify_independent_validation_target")
+                errors.append(
+                    "P53_HUMAN_Giacomelli_NULL_Nutlin_2018 is locked as an untouched Phase 18 independent validation target and cannot be used as 'development'."
+                )
             if spec.target.split_protocol not in entry.supported_split_protocols:
                 errors.append(
                     f"Split protocol '{spec.target.split_protocol}' is not supported by '{entry.dataset_id}' "

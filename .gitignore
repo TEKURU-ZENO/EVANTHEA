@@ -63,6 +63,7 @@ reports/phase15/structure_cache/
 reports/phase16/run_archives/
 reports/phase16/split_assignments/
 reports/phase17/run_archives/
+reports/phase18/**/run_archives/
 
 # Data directories (per repository rules: Keep data out of Git)
 data/raw/
