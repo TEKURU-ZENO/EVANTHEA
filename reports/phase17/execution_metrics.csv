@@ -1,0 +1,13 @@
+scenario_id,category,final_state,duplicate_evaluations,invariant_passed,detail
+REF-DEFAULT-YAML,end_to_end_default_yaml,COMPLETED,0,True,"hv_4d=8.9009,dossiers=25"
+FI-01,init_failure,FAILED,0,True,initialization_failed
+FI-02,data_failure,FAILED,0,True,validation_failed
+FI-03,structural_failure,COMPLETED,0,True,"dossiers=13,all_unavail=True"
+FI-04,memory_failure,COMPLETED,0,True,SQLITE_INIT_DEGRADED: injected_sqlite_readonly_io_error
+FI-05,gpu_oom,COMPLETED,0,True,GPU_OOM_CPU_FALLBACK during esm2_bundle_init: CUDA out of memory simulated
+FI-06,interruption_resume,COMPLETED,0,True,verified_18_paired_runs
+FI-07,process_crash_fallback,COMPLETED,0,True,fallback_to_checkpoint_prev_verified
+FI-08,corrupt_checkpoint,FAILED,0,True,recovery_failed
+FI-09,duplicate_submission,COMPLETED,0,True,"dups_caught=10,u_delta=0"
+FI-10,budget_timeout,COMPLETED,0,True,"stopped_at_evals=40,units=300.0"
+FI-11,human_oversight,CANCELLED,0,True,"interventions=4,override=True"

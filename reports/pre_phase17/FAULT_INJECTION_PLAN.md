@@ -1,0 +1,17 @@
+# Pre-Phase 17 Failure-Injection Plan (`P17-G`)
+
+Every critical failure mode below MUST be deterministically tested in `tests/fault_injection/` and verified against exact state transitions and evidence invariants.
+
+| Scenario ID | Injected Fault | Expected State Transition | Expected Recovery / Safeguard Behaviour | Evidence Preservation Requirement |
+|---|---|---|---|---|
+| `FI-01` | Model initialization failure (ESM-2 / surrogate init raises `RuntimeError`) | `INITIALIZING -> FAILED` (or `RUNNING` via verified fallback if `allow_surrogate_fallback=True`) | Explicit error logged with stage & stack trace; no silent fabricated score; checkpoint marked failed | Failure record stamped; partial config preserved |
+| `FI-02` | Dataset loading failure (missing file / SHA mismatch) | `INITIALIZING -> FAILED` | Halts cleanly before any evolutionary step; emits diagnostic reason | Registry checksum error preserved |
+| `FI-03` | Structural evaluator failure (`TargetStructuralProfile` unavailable or raises mid-step) | Remains `RUNNING` (degraded) or `FAILED` if strict SI required | Falls back cleanly to `StructuralEvidenceClass.UNAVAILABLE` (`None` fields, uncertainty `1.0`) | Missingness preserved; no zero-filling |
+| `FI-04` | Memory store unavailability (SQLite read-only / I/O error) | Remains `RUNNING` in-memory degraded mode OR `FAILED` if `strict_persistence=True` | Emits `PERSISTENCE_DEGRADED` alert; continues JSON checkpointing if permitted | Provenance tags reflect degraded store |
+| `FI-05` | GPU out-of-memory (`torch.cuda.OutOfMemoryError` simulated) | Remains `RUNNING` | Empties CUDA cache, switches execution profile to `cpu_fallback`, retries once | Execution event logs GPU->CPU downgrade |
+| `FI-06` | Interrupted mid-run evaluation (`KeyboardInterrupt` / step interruption hook) | `RUNNING -> PAUSED` (or `FAILED_RECOVERABLE`) -> `RESUMING -> RUNNING -> COMPLETED` | Restores exact RNG, population, `evaluated_hashes`, and scheduler ledger | Zero duplicate unique evaluations; HV parity within $10^{-9}$ |
+| `FI-07` | Process crash simulation (abrupt stop before next checkpoint commit) | Latest committed checkpoint preserved; on restart `RESUMING -> RUNNING -> COMPLETED` | Loads last SHA-256 verified checkpoint; re-runs only un-checkpointed generation | No lost committed provenance; no phantom counts |
+| `FI-08` | Corrupted primary checkpoint (bit-flip / truncated JSON) | Detects SHA-256 mismatch -> falls back to `checkpoint_prev.json` or `FAILED` if no valid backup | Never silently overwrites `checkpoint_latest.json` with zeroed run; raises/logs `CheckpointCorruptionError` | Audit log captures corruption hash mismatch |
+| `FI-09` | Duplicate candidate task submission (same `sequence_hash` queued twice) | Remains `RUNNING` | Deduplicated by `ComputeResourceManager` / `AdaptiveEvaluationScheduler` queue & ledger | `unique_candidates_evaluated` counts once; `cache_hits` increments |
+| `FI-10` | Scheduler / wall-clock timeout or compute exhaustion | `RUNNING -> COMPLETED` (partial-budget early stop `stopping_reason="compute_budget_exhausted"`) | Stops gracefully at safe boundary, saves final checkpoint & partial scientific report | Limitations section explicitly documents early stop |
+| `FI-11` | Human intervention (`PAUSE`, `RESUME`, `ABORT`, `OVERRIDE_STRATEGY`) | `RUNNING -> PAUSED -> RESUMING -> RUNNING` or `CANCELLED` | Appends immutable `HumanInterventionEvent`; never silently edits historical records | Full intervention audit log in report & dossiers |

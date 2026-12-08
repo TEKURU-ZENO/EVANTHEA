@@ -1,0 +1,30 @@
+# Pre-Phase 17 Compute Resource Limits (`P17-F`)
+# Calibrated against host environment:
+#   Windows-10 64-bit | 16 logical CPUs | 24.72 GB RAM | RTX 5050 Laptop GPU (8.55 GB VRAM)
+#   OpenMM 8.6.1 platforms: Reference, CPU, OpenCL | PyTorch 2.11.0+cu128 CUDA
+schema_version: "17.0.0"
+
+hardware_limits:
+  cpu_logical_cores: 16
+  max_worker_processes: 1          # Prevents RAM exhaustion on Windows multi-target runs
+  max_cpu_threads: 8
+  ram_total_gb: 24.72
+  ram_soft_warn_free_gb: 2.0
+  ram_hard_pause_free_gb: 0.40     # Triggers gc.collect() + CUDA cache clear + pause/degrade
+  disk_min_free_gb: 5.0
+  gpu_available_expected: true
+  gpu_vram_total_gb: 8.55
+  gpu_vram_reserve_mb: 1024.0
+  openmm_preferred_gpu_platform: "OpenCL"
+  openmm_fallback_platform: "CPU"
+
+execution_safeguards:
+  esm2_batch_size_gpu: 32
+  esm2_batch_size_cpu: 8
+  esm2_dtype_gpu: "bfloat16"
+  esm2_dtype_cpu: "float32"
+  evaluation_timeout_sec: 120.0
+  max_retries_transient: 2
+  retry_backoff_sec: 0.25
+  gc_collect_each_generation: true
+  allow_gpu_oom_cpu_fallback: true

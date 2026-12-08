@@ -1,0 +1,46 @@
+# Phase 17 Default Autonomous Evolutionary Workbench Configuration
+schema_version: "17.0.0"
+experiment_name: "evanthea_aew_reference_gfp_blind"
+protocol_version: "17.0"
+seed: 42
+
+target:
+  dataset_id: "GFP_AEQVI_Sarkisyan_2016"
+  target_role: "development"
+  evaluation_track: "blind_library_screening"
+  split_protocol: "mutation_order"
+  max_library_size: 25000
+
+optimization:
+  moei_enabled: true
+  rlae_controller: "dqn"
+  semantic_memory_mode: "enabled"
+  structural_intelligence_mode: "full_si"
+  ucal_enabled: true
+  acquisition_strategy: "hybrid_ucal"
+  calibration_method: "split_conformal"
+  diversity_weight: 0.25
+  population_size: 20
+  max_generations: 9
+
+budget:
+  unique_candidates: 180
+  max_compute_units: null
+  max_wall_time_sec: null
+  stagnation_patience: null
+  enforce_exact_cache: true
+
+execution:
+  execution_profile: "gpu_full"
+  checkpointing_enabled: true
+  checkpoint_every_n_gens: 1
+  resume_policy: "strict"
+  strict_persistence: false
+  allow_surrogate_fallback: true
+  human_approval_mode: "required_for_restricted_actions"
+  persist_sqlite_memory: true
+  output_dir: "reports/phase17/run_archives/default_run"
+
+metadata:
+  owner: "evanthea_workbench"
+  notes: "Frozen reference configuration for Phase 17 AEW"

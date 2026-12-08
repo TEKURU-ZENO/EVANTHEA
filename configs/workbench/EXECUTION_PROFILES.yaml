@@ -1,0 +1,31 @@
+# Pre-Phase 17 Execution Profiles (`P17-F`)
+schema_version: "17.0.0"
+
+profiles:
+  gpu_full:
+    description: "RTX 5050 CUDA PyTorch ESM-2 + OpenMM OpenCL structural profile (16 CPUs)"
+    device: "cuda"
+    openmm_platform: "OpenCL"
+    max_concurrent_evals: 1
+    enable_esm2_precompute: true
+    enable_openmm_md_cache: true
+    batch_size: 20
+
+  cpu_fallback:
+    description: "Deterministic CPU-only fallback profile when GPU is absent or OOM triggers"
+    device: "cpu"
+    openmm_platform: "CPU"
+    max_concurrent_evals: 1
+    enable_esm2_precompute: false
+    enable_openmm_md_cache: false
+    batch_size: 20
+
+  low_memory_strict:
+    description: "Conservative memory profile when host free RAM drops below 2.0 GB"
+    device: "cpu"
+    openmm_platform: "Reference"
+    max_concurrent_evals: 1
+    enable_esm2_precompute: false
+    enable_openmm_md_cache: false
+    force_gc_every_step: true
+    batch_size: 10
