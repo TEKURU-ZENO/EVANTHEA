@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Dict, Optional, Set
+from typing import Callable, Dict, Optional, Set
 from pydantic import BaseModel, Field
 
 
@@ -129,11 +129,13 @@ class AdaptiveEvaluationScheduler:
         max_unique_candidates: int = 180,
         max_compute_units: Optional[float] = None,
         cost_model: Optional[EvaluationCostModel] = None,
+        event_hook: Optional[Callable[[str, str, bool, bool, int, float], None]] = None,
     ) -> None:
         self.cost_model = cost_model or EvaluationCostModel()
         self.tracker = EvaluationCostTracker()
         self.stopper = StoppingController(max_unique_candidates=max_unique_candidates, max_compute_units=max_compute_units)
         self.evaluated_hashes: Set[str] = set()
+        self.event_hook: Optional[Callable[[str, str, bool, bool, int, float], None]] = event_hook
 
     def reset(self) -> None:
         self.tracker = EvaluationCostTracker()
@@ -150,11 +152,14 @@ class AdaptiveEvaluationScheduler:
         structural_mode: str = "none",
         openmm_used: bool = False,
         failed: bool = False,
+        candidate_id: str = "",
+        generation: int = 0,
+        emit_hook: bool = True,
     ) -> float:
         is_hit = seq_hash in self.evaluated_hashes
         if not is_hit and not failed:
             self.evaluated_hashes.add(seq_hash)
-        return self.tracker.record(
+        cost_delta = self.tracker.record(
             self.cost_model,
             is_cache_hit=is_hit,
             plm_used=plm_used,
@@ -162,3 +167,6 @@ class AdaptiveEvaluationScheduler:
             openmm_used=openmm_used,
             failed=failed,
         )
+        if emit_hook and self.event_hook is not None:
+            self.event_hook(candidate_id or seq_hash[:12], seq_hash, is_hit, failed, generation, cost_delta)
+        return cost_delta

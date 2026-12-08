@@ -1,4 +1,4 @@
-"""Phase 17 Autonomous Evolutionary Workbench (AEW)."""
+"""Phase 17 Autonomous Evolutionary Workbench (AEW) — Close-Out Hardened v17.1."""
 
 from evanthea.workbench.configuration import (
     ConfigurationValidationError,
@@ -31,8 +31,12 @@ from evanthea.workbench.orchestration import (
     ResolvedWorkbenchStack,
 )
 from evanthea.workbench.reporting import (
+    PROVENANCE_DIMENSIONS_12,
     AutonomousExperimentResult,
     CandidateDossierEngine,
+    CandidateProvenanceAuditRecord,
+    ProvenanceAuditSummary,
+    ScientificProvenanceAuditor,
     ScientificReportGenerator,
 )
 from evanthea.workbench.resources import (
@@ -44,8 +48,14 @@ from evanthea.workbench.schemas import (
     ALLOWED_LIFECYCLE_TRANSITIONS,
     ApprovalRequest,
     BudgetAndStoppingSpec,
+    BudgetExhaustionPolicyType,
+    CalibrationStatusType,
     CandidateDossierRecord,
+    CandidateObjectiveRankings,
     CheckpointEnvelope,
+    DossierPredictionInterval,
+    EvaluationEventStatus,
+    EvaluationLedgerEvent,
     ExecutionAndOversightSpec,
     ExperimentLifecycleState,
     ExperimentSpec,
@@ -54,15 +64,20 @@ from evanthea.workbench.schemas import (
     HumanInterventionEvent,
     LifecycleTransitionEvent,
     OptimizationSubsystemSpec,
+    PortfolioSelectionRole,
     ResourceSnapshot,
+    RouterModeType,
     SerializedIndividualRecord,
     TargetDatasetSpec,
 )
 from evanthea.workbench.state import (
+    CanonicalExperimentState,
+    CanonicalStateHashes,
     CheckpointCorruptionError,
     CheckpointManager,
     ExperimentStateManager,
     RecoveryManager,
+    build_canonical_experiment_state,
 )
 
 __all__ = [
@@ -71,9 +86,15 @@ __all__ = [
     "AutonomousExecutionEngine",
     "AutonomousExperimentResult",
     "BudgetAndStoppingSpec",
+    "BudgetExhaustionPolicyType",
+    "CalibrationStatusType",
     "CandidateDossierEngine",
     "CandidateDossierRecord",
+    "CandidateObjectiveRankings",
     "CandidatePipelineAssessment",
+    "CandidateProvenanceAuditRecord",
+    "CanonicalExperimentState",
+    "CanonicalStateHashes",
     "CheckpointCorruptionError",
     "CheckpointEnvelope",
     "CheckpointManager",
@@ -83,6 +104,9 @@ __all__ = [
     "DecisionRouter",
     "DependencyOverrides",
     "DependencyResolver",
+    "DossierPredictionInterval",
+    "EvaluationEventStatus",
+    "EvaluationLedgerEvent",
     "EvaluationPipeline",
     "ExecutionAndOversightSpec",
     "ExperimentConfigLoader",
@@ -102,14 +126,20 @@ __all__ = [
     "InvalidLifecycleTransitionError",
     "LifecycleTransitionEvent",
     "OptimizationSubsystemSpec",
+    "PROVENANCE_DIMENSIONS_12",
+    "PortfolioSelectionRole",
+    "ProvenanceAuditSummary",
     "RecoveryManager",
     "ResolvedWorkbenchStack",
     "ResourceMonitor",
     "ResourceSnapshot",
     "RestrictedActionApprovalRequiredError",
+    "RouterModeType",
+    "ScientificProvenanceAuditor",
     "ScientificReportGenerator",
     "SerializedIndividualRecord",
     "TargetDatasetSpec",
     "ValidationReport",
+    "build_canonical_experiment_state",
     "probe_system_ram_gb",
 ]

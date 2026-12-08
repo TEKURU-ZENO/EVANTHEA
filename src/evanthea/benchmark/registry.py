@@ -70,10 +70,14 @@ class DatasetRegistry:
         return cls(manifest=manifest, entries=entries, registry_dir=reg_dir)
 
     def get(self, dataset_id: str) -> DatasetRegistryEntry:
-        """Returns the DatasetRegistryEntry for dataset_id or raises KeyError."""
-        if dataset_id not in self._entries:
-            raise KeyError(f"Dataset '{dataset_id}' not found in registry. Available: {sorted(self._entries.keys())}")
-        return self._entries[dataset_id]
+        """Returns the DatasetRegistryEntry for dataset_id (supporting '<BASE>__<UNIPROT>' views) or raises KeyError."""
+        if dataset_id in self._entries:
+            return self._entries[dataset_id]
+        if "__" in dataset_id:
+            base_id, _ = dataset_id.split("__", 1)
+            if base_id in self._entries:
+                return self._entries[base_id]
+        raise KeyError(f"Dataset '{dataset_id}' not found in registry. Available: {sorted(self._entries.keys())}")
 
     def list_ids(self) -> List[str]:
         return list(self._entries.keys())
@@ -187,8 +191,15 @@ class DatasetRegistry:
         repo_root: Path = Path("."),
         **adapter_kwargs: Any,
     ):
-        """Loads a registered dataset through its canonical source adapter."""
+        """Loads a registered dataset (or '<FireProtDB_*>__<UNIPROT>' single-protein view) via its canonical adapter."""
         from evanthea.benchmark.adapters import FireProtDBAdapter, ProteinGymAdapter
+
+        if dataset_id not in self._entries and "__" in dataset_id:
+            base_id, uid = dataset_id.split("__", 1)
+            entry = self.get(base_id)
+            if entry.source_family == "fireprotdb":
+                ds = FireProtDBAdapter().load(entry, repo_root=repo_root, target_uniprot_id=uid)
+                return ds.subset_by_uniprot(uid)
 
         entry = self.get(dataset_id)
         if entry.source_family == "proteingym":

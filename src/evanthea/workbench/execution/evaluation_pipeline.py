@@ -81,17 +81,36 @@ class EvaluationPipeline:
         )
         self.uncertainty_aggregator = uncertainty_aggregator
 
-    def submit_and_deduplicate(self, candidates: Sequence[Individual]) -> Tuple[List[Individual], List[Individual]]:
-        """Partitions submitted candidates into (novel_candidates, duplicate_cached_candidates)."""
+    def submit_and_deduplicate(
+        self,
+        candidates: Sequence[Individual],
+        generation: int = 0,
+    ) -> Tuple[List[Individual], List[Individual]]:
+        """Partitions submitted candidates into (novel_candidates, duplicate_cached_candidates) with explicit ledger events."""
         novel: List[Individual] = []
         duplicates: List[Individual] = []
         seen_in_batch: set[str] = set()
         for ind in candidates:
             sh = ind.sequence_hash
-            if sh in seen_in_batch or not self.compute_manager.record_submission_check(sh):
-                if sh in seen_in_batch:
-                    self.compute_manager.duplicate_submissions_prevented += 1
-                    self.compute_manager.scheduler.mark_evaluated(sh)
+            if sh in seen_in_batch:
+                self.compute_manager.duplicate_submissions_prevented += 1
+                c_before = self.compute_manager.scheduler.tracker.compute_units_total
+                self.compute_manager.scheduler.mark_evaluated(
+                    sh,
+                    candidate_id=ind.id,
+                    generation=generation,
+                    emit_hook=False,
+                )
+                c_delta = self.compute_manager.scheduler.tracker.compute_units_total - c_before
+                self.compute_manager.record_ledger_event(
+                    candidate_id=ind.id,
+                    cache_key=sh,
+                    status="DUPLICATE_EVALUATION_REQUEST",
+                    generation=generation,
+                    compute_units_delta=c_delta,
+                )
+                duplicates.append(ind)
+            elif not self.compute_manager.record_submission_check(sh, candidate_id=ind.id, generation=generation):
                 duplicates.append(ind)
             else:
                 seen_in_batch.add(sh)

@@ -1,4 +1,4 @@
-"""Phase 17.1 Strict Scientific & Operational Configuration Validator."""
+"""Phase 17.1 Close-Out Hardened Scientific, Role-Governance & Resource-Limit Validator."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from evanthea.workbench.schemas.experiment_spec import ExperimentSpec
 
 
 class ConfigurationValidationError(ValueError):
-    """Raised when an ExperimentSpec violates scientific, schema, or split-leakage rules."""
+    """Raised when an ExperimentSpec violates scientific, schema, governance, or resource rules."""
 
 
 @dataclass
@@ -26,7 +26,7 @@ class ValidationReport:
 
 
 class ExperimentConfigValidator:
-    """Enforces schema version, dataset role boundaries, budget consistency, and oversight policies."""
+    """Enforces schema version, role governance (Audit 4), split rules, and explicit resource limits (Audit 6)."""
 
     def __init__(self, registry_path: Path = DEFAULT_REGISTRY_PATH) -> None:
         self.registry_path = Path(registry_path)
@@ -41,8 +41,10 @@ class ExperimentConfigValidator:
         warnings: List[str] = []
         restricted: List[str] = []
 
-        if not spec.schema_version.startswith("17."):
-            errors.append(f"Incompatible ExperimentSpec schema_version '{spec.schema_version}' (expected '17.x.y').")
+        if not (spec.schema_version.startswith("17.") or spec.schema_version.startswith("18.")):
+            errors.append(
+                f"Incompatible ExperimentSpec schema_version '{spec.schema_version}' (expected '17.x.y' or '18.x.y')."
+            )
 
         if spec.budget.unique_candidates < spec.optimization.population_size:
             errors.append(
@@ -50,14 +52,37 @@ class ExperimentConfigValidator:
                 f"optimization.population_size ({spec.optimization.population_size})."
             )
 
+        # Audit 6: Require explicit compute, wall-time, RAM, and GPU memory limits when mandated
+        if spec.budget.require_explicit_resource_limits or spec.target.target_role == "final_validation":
+            missing_limits = []
+            if spec.budget.max_compute_units is None:
+                missing_limits.append("budget.max_compute_units")
+            if spec.budget.max_wall_time_sec is None:
+                missing_limits.append("budget.max_wall_time_sec")
+            if spec.budget.max_memory_gb is None:
+                missing_limits.append("budget.max_memory_gb")
+            if spec.budget.max_gpu_memory_gb is None:
+                missing_limits.append("budget.max_gpu_memory_gb")
+            if missing_limits:
+                errors.append(
+                    f"Explicit resource limits required for role='{spec.target.target_role}' "
+                    f"(missing: {', '.join(missing_limits)})."
+                )
+
+        # Resolve FireProtDB subset syntax e.g. "FireProtDB_ddG_v2__P00648"
+        base_ds_id = spec.target.dataset_id.split("__")[0]
         try:
             reg = registry or DatasetRegistry.load(self.registry_path)
-            entry = reg.get(spec.target.dataset_id)
-            # Prevent confirmatory frozen dataset from being reclassified as development
+            entry = reg.get(base_ds_id)
             if entry.dataset_id == "YAP1_HUMAN_Araya_2012" and spec.target.target_role == "development":
                 restricted.append("reclassify_confirmatory_frozen_target")
                 errors.append(
                     "YAP1_HUMAN_Araya_2012 is locked as 'confirmatory_frozen' and cannot be run with target_role='development'."
+                )
+            if entry.dataset_id == "BLAT_ECOLX_Firnberg_2014" and spec.target.target_role == "development":
+                restricted.append("reclassify_external_evaluation_target")
+                errors.append(
+                    "BLAT_ECOLX_Firnberg_2014 is locked for external evaluation and cannot be reclassified as 'development'."
                 )
             if spec.target.split_protocol not in entry.supported_split_protocols:
                 errors.append(
@@ -67,15 +92,19 @@ class ExperimentConfigValidator:
         except Exception as exc:
             errors.append(f"Dataset registry verification failed for '{spec.target.dataset_id}': {exc}")
 
+        # Audit 4: Unified Execution Authorization Policy across ALL non-development roles
         if (
-            spec.target.target_role == "confirmatory_frozen"
+            spec.target.target_role in {"confirmatory_frozen", "external_evaluation", "reproduction", "final_validation"}
             and spec.execution.human_approval_mode == "autonomous_unrestricted_dev_only"
         ):
-            errors.append("human_approval_mode='autonomous_unrestricted_dev_only' is forbidden on confirmatory_frozen targets.")
+            errors.append(
+                f"human_approval_mode='autonomous_unrestricted_dev_only' is strictly prohibited for "
+                f"target_role='{spec.target.target_role}'."
+            )
 
         if spec.optimization.disable_hard_biological_constraints:
             restricted.append("disable_hard_biological_constraints")
-            warnings.append("Hard biological constraints disabled: explicit human approval required.")
+            warnings.append("Hard biological constraints disabled: explicit experiment-bound human approval required.")
 
         if spec.budget.unique_candidates > 5000:
             restricted.append("high_budget_override")

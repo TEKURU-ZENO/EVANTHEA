@@ -1,4 +1,4 @@
-"""Phase 17.9 Reproducible Scientific Experiment Report Generator."""
+"""Phase 17.9 Close-Out Hardened Reproducible Scientific Experiment Report Generator."""
 
 from __future__ import annotations
 
@@ -50,6 +50,9 @@ class AutonomousExperimentResult(BaseModel):
     resumed_from_checkpoint: bool = False
     used_backup_checkpoint: bool = False
     compute_summary: Dict[str, float] = Field(default_factory=dict)
+    evaluation_ledger_counts: Dict[str, int] = Field(default_factory=dict)
+    state_hashes: Dict[str, str] = Field(default_factory=dict)
+    provenance_audit_summary: Dict[str, Any] = Field(default_factory=dict)
     dossiers: List[CandidateDossierRecord] = Field(default_factory=list)
     coordination_decisions: List[CoordinationDecision] = Field(default_factory=list)
     telemetry: List[GenerationTelemetrySnapshot] = Field(default_factory=list)
@@ -101,24 +104,35 @@ class ScientificReportGenerator:
             f"- **Compute**: `{updated.compute_units_total:.2f}` units | `{updated.wall_time_sec:.2f}s` wall time",
             f"- **Optimization**: Final HV = `{updated.hypervolume_final:.4f}` | 4D Core HV = `{updated.hypervolume_4d_core:.4f}` | Archive = `{updated.archive_size}` | Diversity = `{updated.hamming_diversity:.4f}` | Hard Feasible = `{updated.hard_feasible_rate:.3f}`",
         ]
+        if updated.state_hashes:
+            lines.append(
+                f"- **Final Canonical State SHA-256**: `{updated.state_hashes.get('final_experiment_state_sha256', '')[:16]}...` | "
+                f"**Complete Dossier SHA-256**: `{updated.state_hashes.get('complete_candidate_dossier_sha256', '')[:16]}...`"
+            )
         if updated.measured_coverage_posthoc is not None:
             lines.append(
                 f"- **Post-Hoc Assay Audit (Strict Exact-Match)**: Coverage = `{updated.measured_coverage_posthoc:.3f}` | Mean = `{updated.measured_function_mean_posthoc}` | Top-1 = `{updated.measured_function_top1_posthoc}`"
             )
-        lines.extend(["", "## Top Candidate Dossiers (Computational Predictions vs Post-Hoc Assay Status)", ""])
-        lines.append("| Rank | Variant | Mutations | Pred Function | Struct Class | 90% Interval | Post-Hoc Assay Status |")
-        lines.append("|---:|---|---|---:|---|---|---|")
+        lines.extend(["", "## Pareto Candidate Portfolio (Computational Predictions vs Post-Hoc Assay Status)", ""])
+        lines.append(
+            "| Portfolio # | Role | Pareto Tier | Fn Rank | Variant | Mutations | Pred Function | Struct Class | Prediction Interval (Status) | Post-Hoc Assay Status |"
+        )
+        lines.append("|---:|---|---:|---:|---|---|---:|---|---|---|")
         for d in updated.dossiers[:10]:
             fn = d.computational_objectives.get("predicted_function", 0.0)
-            iv = d.calibrated_interval_90
-            iv_str = f"[{iv.get('lower', 0.0):.3f}, {iv.get('upper', 0.0):.3f}]"
+            pi = d.prediction_interval
+            if pi.lower_bound is not None and pi.upper_bound is not None:
+                iv_str = f"[{pi.lower_bound:.3f}, {pi.upper_bound:.3f}] ({pi.calibration_status})"
+            else:
+                iv_str = f"N/A ({pi.calibration_status})"
             ver = (
                 f"{d.experimental_verification_status} ({d.posthoc_experimental_score:.3f})"
                 if d.posthoc_experimental_score is not None
                 else d.experimental_verification_status
             )
             lines.append(
-                f"| {d.rank} | `{d.variant_id}` | `{d.canonical_mutations}` | `{fn:.4f}` | `{d.structural_evidence_class}` | `{iv_str}` | `{ver}` |"
+                f"| {d.portfolio_index} | `{d.portfolio_role}` | {d.rankings.pareto_front_rank} | {d.rankings.predicted_function_rank} | "
+                f"`{d.variant_id}` | `{d.canonical_mutations}` | `{fn:.4f}` | `{d.structural_evidence_class}` | `{iv_str}` | `{ver}` |"
             )
 
         if updated.interventions:

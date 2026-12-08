@@ -95,9 +95,18 @@ def compute_calibration_metrics(
 class UncertaintyCalibrationEngine:
     """Fits uncertainty calibrators STRICTLY on development calibration folds (zero confirmatory leakage)."""
 
-    def __init__(self, method: CalibrationMethod = "split_conformal", nominal_coverage: float = 0.90) -> None:
+    def __init__(
+        self,
+        method: CalibrationMethod = "split_conformal",
+        nominal_coverage: float = 0.90,
+        calibration_dataset_id: Optional[str] = None,
+        min_calibration_samples: int = 10,
+    ) -> None:
         self.method: CalibrationMethod = method
         self.nominal_coverage = float(nominal_coverage)
+        self.calibration_dataset_id: Optional[str] = calibration_dataset_id
+        self.min_calibration_samples: int = int(min_calibration_samples)
+        self.calibration_sample_count: int = 0
         self.is_fitted: bool = False
         self._conformal_q: float = 1.645
         self._temp_tau: float = 1.0
@@ -112,14 +121,18 @@ class UncertaintyCalibrationEngine:
         y_pred_cal: Sequence[float],
         std_cal: Sequence[float],
         split_role: str = "development",
+        calibration_dataset_id: Optional[str] = None,
     ) -> "UncertaintyCalibrationEngine":
         if split_role == "confirmatory_frozen":
             raise ValueError("Leakage guard: Calibrators MUST NEVER be fitted on confirmatory_frozen targets.")
+        if calibration_dataset_id is not None:
+            self.calibration_dataset_id = calibration_dataset_id
         yc = np.asarray(y_cal, dtype=np.float64)
         yp = np.asarray(y_pred_cal, dtype=np.float64)
         sc = np.maximum(np.asarray(std_cal, dtype=np.float64), 1e-5)
-        if len(yc) < 10:
-            self.is_fitted = True
+        self.calibration_sample_count = int(len(yc))
+        if len(yc) < self.min_calibration_samples:
+            self.is_fitted = False
             return self
 
         res = yc - yp

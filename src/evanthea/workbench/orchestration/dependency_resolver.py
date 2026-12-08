@@ -23,6 +23,7 @@ from evanthea.rl.policies import (
     StaticPolicyBaseline,
 )
 from evanthea.predictors.closed_loop_plm import TabularBootstrapSurrogate
+from evanthea.prospective import compute_canonical_sha256
 from evanthea.protein.sequence import compute_sequence_hash
 from evanthea.optimization.orchestration import precompute_wt_esm2_logprobs
 from evanthea.rl.rlae_runner import PreparedTargetBundle, prepare_target_bundle, train_rlae_policy
@@ -224,7 +225,12 @@ class DependencyResolver:
                         use_gpu_plm=False,
                     )
 
-                bundle = compute_manager.run_with_safeguards("esm2_bundle_init", _gpu_bundle, fallback_fn=_cpu_fallback_bundle)
+                bundle = compute_manager.run_with_safeguards(
+                    "esm2_bundle_init",
+                    _gpu_bundle,
+                    fallback_fn=_cpu_fallback_bundle,
+                    timing_bucket="embedding",
+                )
             else:
                 bundle = build_protocol_aware_target_bundle(
                     ds,
@@ -247,10 +253,14 @@ class DependencyResolver:
         s_adapter: Optional[StructuralObjectiveAdapter] = None
         s_mem: Optional[StructuralMemoryBridge] = None
         if si_mode != "none":
-            prof = ov.structural_profile or build_target_structural_profile(
-                bundle.dataset.dataset_id,
-                bundle.dataset.protein.wildtype_sequence,
-                use_openmm_md=(compute_manager.monitor.active_profile == "gpu_full"),
+            prof = ov.structural_profile or compute_manager.run_with_safeguards(
+                "structural_profile_init",
+                lambda: build_target_structural_profile(
+                    bundle.dataset.dataset_id,
+                    bundle.dataset.protein.wildtype_sequence,
+                    use_openmm_md=(compute_manager.monitor.active_profile == "gpu_full"),
+                ),
+                timing_bucket="structural",
             )
             raw_adapter: StructuralObjectiveAdapter = StructuralObjectiveAdapter(prof, mode=si_mode)
             if "structural_eval" in hooks:
@@ -317,11 +327,14 @@ class DependencyResolver:
             uncertainty_aggregator=agg,
             monitor=monitor,
         )
+        effective_router_mode = "disabled" if not ov.adaptive_coordination else spec.optimization.router_mode
         coordinator = IntelligenceCoordinator(
             policy=policy,
             default_acquisition_strategy=spec.optimization.acquisition_strategy,
             ucal_enabled=spec.optimization.ucal_enabled,
-            adaptive_coordination=ov.adaptive_coordination,
+            adaptive_coordination=(effective_router_mode != "disabled"),
+            router_mode=effective_router_mode,
+            seed=spec.seed,
             structural_profile=prof,
             structural_adapter=s_adapter,
             structural_memory=s_mem,
@@ -366,6 +379,21 @@ class DependencyResolver:
             monitor=monitor,
             intervention_ctrl=intervention_ctrl,
         )
+        raw_ds_sha = bundle.dataset.entry.raw_data_sha256 or compute_canonical_sha256(
+            {"dataset_id": bundle.dataset.dataset_id, "wt_seq": bundle.dataset.protein.wildtype_sequence}
+        )
+        split_manifest_sha = compute_canonical_sha256(
+            {
+                "dataset_id": bundle.dataset.dataset_id,
+                "split_protocol": spec.target.split_protocol,
+                "target_role": spec.target.target_role,
+                "train_count": len(bundle.train_singles),
+                "cand_lib_count": len(bundle.cand_lib),
+            }
+        )
+        st_src_id = prof.record.provenance.structure_id if (prof is not None and prof.is_usable) else None
+        st_src_sha = prof.record.provenance.file_sha256 if (prof is not None and prof.is_usable) else None
+
         dossier_engine = CandidateDossierEngine(
             experiment_id=experiment_id,
             spec_sha256=spec_sha256,
@@ -373,6 +401,13 @@ class DependencyResolver:
             target_role=spec.target.target_role,
             evaluation_track=trk,
             uncertainty_aggregator=agg,
+            dataset_sha256=raw_ds_sha,
+            split_protocol=spec.target.split_protocol,
+            split_manifest_sha256=split_manifest_sha,
+            surrogate_model_id=type(bundle.surrogate).__name__,
+            structural_source_id=st_src_id,
+            structural_source_sha256=st_src_sha,
+            default_acquisition_strategy=spec.optimization.acquisition_strategy if spec.optimization.ucal_enabled else None,
         )
 
         return ResolvedWorkbenchStack(

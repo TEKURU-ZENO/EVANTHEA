@@ -1,4 +1,4 @@
-"""Phase 17.5–17.9 Persistent Execution State, Oversight, Telemetry & Dossier Schemas."""
+"""Phase 17.5–17.9 Close-Out Hardened Execution State, Ledger, Interval, Oversight & Dossier Schemas."""
 
 from __future__ import annotations
 
@@ -15,8 +15,79 @@ InterventionActionType = Literal[
     "ABORT",
     "APPROVE",
     "REJECT",
+    "REVOKE",
     "OVERRIDE_STRATEGY",
 ]
+
+EvaluationEventStatus = Literal[
+    "EVALUATED_NOVEL",
+    "DUPLICATE_SUBMISSION",
+    "DUPLICATE_EVALUATION_REQUEST",
+    "CACHE_HIT",
+    "REPEATED_LEGITIMATE_EVALUATION",
+    "FAILED_EVALUATION",
+    "RETRY_ATTEMPT",
+]
+
+CalibrationStatusType = Literal[
+    "CALIBRATED",
+    "UNCALIBRATED",
+    "INSUFFICIENT_DATA",
+    "UNAVAILABLE",
+]
+
+PortfolioSelectionRole = Literal[
+    "pareto_anchor_function",
+    "pareto_anchor_structure",
+    "pareto_anchor_plausibility",
+    "pareto_anchor_novelty",
+    "pareto_crowding_representative",
+    "dominated_supplement",
+]
+
+
+class EvaluationLedgerEvent(BaseModel):
+    """Explicit evaluation submission/request event distinguishing duplicates, cache hits, retries & failures."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    submission_id: str
+    evaluation_request_id: str
+    candidate_id: str
+    cache_key: str
+    evaluation_attempt: int = Field(1, ge=1)
+    evaluation_status: EvaluationEventStatus
+    result_id: str
+    generation: int = 0
+    compute_units_delta: float = 0.0
+
+
+class DossierPredictionInterval(BaseModel):
+    """Explicitly typed predictive interval separating calibrated intervals from uncalibrated dispersion."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    lower_bound: Optional[float]
+    upper_bound: Optional[float]
+    confidence_level: float = 0.90
+    calibration_status: CalibrationStatusType
+    calibration_method: str
+    calibration_dataset: Optional[str] = None
+    model_version: str = "phase16_committee_v1"
+    provenance: str
+
+
+class CandidateObjectiveRankings(BaseModel):
+    """Separate multi-objective rankings preventing single-objective collapse in candidate dossiers."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    pareto_front_rank: int
+    predicted_function_rank: int
+    structural_plausibility_rank: Optional[int] = None
+    sequence_plausibility_rank: int
+    uncertainty_adjusted_priority_rank: int
+    feasibility_rank: int
 
 
 class SerializedIndividualRecord(BaseModel):
@@ -64,16 +135,18 @@ class ResourceSnapshot(BaseModel):
     cpu_logical_cores: int
     ram_total_gb: float
     ram_avail_gb: float
+    ram_used_gb: float = 0.0
     disk_free_gb: float
     gpu_available: bool
     gpu_allocated_mb: float
+    gpu_peak_allocated_mb: float = 0.0
     active_profile: str
     degraded_mode: bool = False
     warnings: List[str] = Field(default_factory=list)
 
 
 class HumanInterventionEvent(BaseModel):
-    """Immutable audit record of human oversight, pause/resume/abort, or strategy override."""
+    """Immutable audit record of human oversight, pause/resume/abort/revoke, or strategy override."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -87,17 +160,21 @@ class HumanInterventionEvent(BaseModel):
 
 
 class ApprovalRequest(BaseModel):
-    """Explicit approval checkpoint for restricted operations."""
+    """Experiment- and spec-hash-bound approval checkpoint for restricted operations."""
 
     model_config = ConfigDict(extra="forbid")
 
     request_id: str
+    experiment_id: str = ""
+    bound_spec_sha256: str = ""
+    approval_scope: str = "single_operation"
     restricted_operation: str
     reason: str
     generation: int = 0
-    status: Literal["PENDING", "APPROVED", "REJECTED"] = "PENDING"
+    status: Literal["PENDING", "APPROVED", "REJECTED", "REVOKED"] = "PENDING"
     approved_by: Optional[str] = None
     decided_at_utc: Optional[str] = None
+    revoked_reason: Optional[str] = None
 
 
 class GenerationTelemetrySnapshot(BaseModel):
@@ -128,7 +205,7 @@ class CheckpointEnvelope(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    schema_version: str = "17.0.0"
+    schema_version: str = "17.1.0"
     experiment_id: str
     spec_sha256: str
     lifecycle_state: ExperimentLifecycleState
@@ -148,10 +225,12 @@ class CheckpointEnvelope(BaseModel):
     population_hashes: List[str] = Field(default_factory=list)
     population_individuals: List[SerializedIndividualRecord] = Field(default_factory=list)
     archive_hashes: List[str] = Field(default_factory=list)
+    archive_individuals: List[SerializedIndividualRecord] = Field(default_factory=list)
     archive_history_hashes: List[List[str]] = Field(default_factory=list)
     discovered_individuals: Dict[str, SerializedIndividualRecord] = Field(default_factory=dict)
     by_id_individuals: Dict[str, SerializedIndividualRecord] = Field(default_factory=dict)
     generation_batches: List[GenerationBatchRecord] = Field(default_factory=list)
+    coordination_decisions: List[Dict[str, Any]] = Field(default_factory=list)
     acquisition_decisions: List[AcquisitionDecisionRecord] = Field(default_factory=list)
     acquisition_outcomes: List[PostEvaluationOutcome] = Field(default_factory=list)
     lifecycle_events: List[LifecycleTransitionEvent] = Field(default_factory=list)
@@ -164,7 +243,7 @@ class CheckpointEnvelope(BaseModel):
 
 
 class CandidateDossierRecord(BaseModel):
-    """End-to-end provenance dossier strictly distinguishing computational scores from experimental verification."""
+    """End-to-end provenance dossier preserving Pareto portfolio trade-offs and honest calibration status."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -173,7 +252,13 @@ class CandidateDossierRecord(BaseModel):
     target_id: str
     target_role: str
     evaluation_track: str
-    rank: int
+    dataset_sha256: str = ""
+    split_protocol: str = "mutation_order"
+    split_manifest_sha256: str = ""
+    surrogate_model_id: str = "TabularBootstrapSurrogate_v1"
+    portfolio_index: int
+    portfolio_role: PortfolioSelectionRole
+    rankings: CandidateObjectiveRankings
     variant_id: str
     sequence_hash: str
     canonical_mutations: str
@@ -187,13 +272,22 @@ class CandidateDossierRecord(BaseModel):
     feasibility_violations: List[str]
     computational_objectives: Dict[str, float]
     objective_evidence_classes: Dict[str, str]
+    structural_source_id: Optional[str] = None
+    structural_source_sha256: Optional[str] = None
     structural_evidence_class: str
     structural_metrics: Dict[str, Optional[float]]
     uncertainty_vector: Dict[str, Optional[float]]
-    calibrated_interval_90: Dict[str, Any]
+    prediction_interval: DossierPredictionInterval
     out_of_distribution: bool
+    acquisition_strategy: Optional[str] = None
     acquisition_decision_id: Optional[str] = None
     acquisition_rationale: Optional[str] = None
+    evaluation_cost_units: float = 1.0
     experimental_verification_status: Literal["UNMEASURED", "EXACT_MATCH_POSTHOC_VERIFIED"] = "UNMEASURED"
     posthoc_experimental_score: Optional[float] = None
     limitations: List[str] = Field(default_factory=list)
+
+    @property
+    def rank(self) -> int:
+        """Portfolio display index (1-based)."""
+        return self.portfolio_index

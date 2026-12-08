@@ -1,0 +1,7 @@
+test_id,source,dimension,expected_classification,observed_classification,caught_correctly,production_baseline_defect_count
+SYNTH-DEF-01,synthetic_negative_control_verification,dataset,INCOMPLETE_DEFECT,INCOMPLETE_DEFECT,True,0
+SYNTH-DEF-02,synthetic_negative_control_verification,split,INCOMPLETE_DEFECT,INCOMPLETE_DEFECT,True,0
+SYNTH-DEF-03,synthetic_negative_control_verification,calibration,INVALID_DEFECT,INVALID_DEFECT,True,0
+SYNTH-DEF-04,synthetic_negative_control_verification,structure,INVALID_DEFECT,INVALID_DEFECT,True,0
+SYNTH-DEF-05,synthetic_negative_control_verification,acquisition,INCOMPLETE_DEFECT,INCOMPLETE_DEFECT,True,0
+SYNTH-DEF-06,synthetic_negative_control_verification,lineage,INVALID_DEFECT,INVALID_DEFECT,True,0

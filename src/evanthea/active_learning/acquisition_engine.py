@@ -180,6 +180,57 @@ class ActiveLearningAcquisitionEngine:
             self._decision_by_hash[rep.sequence_hash] = rec
         return chosen
 
+    def record_individual_decision(
+        self,
+        variant_id: str,
+        sequence: str,
+        mutations: Sequence[Mutation],
+        round_index: int,
+        best_incumbent: float,
+        budget_fraction_used: float = 0.0,
+        est_cost: float = 1.0,
+    ) -> AcquisitionDecisionRecord:
+        """Records an immutable pre-evaluation decision record for a single proposed candidate."""
+        sh = compute_sequence_hash(sequence)
+        existing = self._decision_by_hash.get(sh)
+        if existing is not None:
+            return existing
+        rep = self.aggregator.assess(mutations, sequence=sequence, variant_id=variant_id)
+        det_rng = np.random.default_rng(int(sh[:8], 16))
+        sc = score_candidate_acquisition(
+            strategy=self.strategy,
+            report=rep,
+            sequence=sequence,
+            mutations=mutations,
+            best_incumbent=best_incumbent,
+            score_std=self.aggregator.target_score_std,
+            seen_sequences=(),
+            eval_cost=est_cost,
+            ucb_beta=self.ucb_beta,
+            budget_fraction_used=budget_fraction_used,
+            rng=det_rng,
+        )
+        d_id = f"r{round_index}_{variant_id}_{len(self.decisions)}"
+        rec = AcquisitionDecisionRecord(
+            decision_id=d_id,
+            round_index=round_index,
+            variant_id=variant_id,
+            sequence_hash=sh,
+            strategy_name=self.strategy,
+            predicted_mean=rep.calibrated_mean,
+            calibrated_std=rep.calibrated_std,
+            overall_epistemic_score=rep.overall_epistemic_score,
+            out_of_distribution=rep.out_of_distribution,
+            acquisition_score=float(sc),
+            estimated_cost_units=float(est_cost),
+            uncertainty_vector={str(k): v for k, v in rep.uncertainty_vector.items()},
+            rationale=f"{self.strategy}: acq={sc:.4f}, epi={rep.overall_epistemic_score:.3f}, ood={rep.out_of_distribution}",
+            decided_at_utc=datetime.now(timezone.utc).isoformat(),
+        )
+        self.decisions.append(rec)
+        self._decision_by_hash[sh] = rec
+        return rec
+
     def record_post_evaluation(self, sequence: str, realized_score: float, sequence_hash: Optional[str] = None) -> Optional[PostEvaluationOutcome]:
         """Logs realized score strictly AFTER decision; never alters historical AcquisitionDecisionRecord."""
         if not self._decision_by_hash:

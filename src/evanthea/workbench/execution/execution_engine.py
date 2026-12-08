@@ -31,6 +31,7 @@ from evanthea.rl.actions import ConstraintSafeActionExecutor
 from evanthea.rl.evolution_env.env import EvolutionaryStrategyEnv
 from evanthea.rl.memory_rl import MemoryRLBridge
 from evanthea.structure.schemas import StructuralEvidenceClass
+from evanthea.workbench.coordination.decision_router import CoordinationDecision
 from evanthea.workbench.coordination.intelligence_coordinator import IntelligenceCoordinator
 from evanthea.workbench.execution.evaluation_pipeline import EvaluationPipeline
 from evanthea.workbench.monitoring.experiment_monitor import ExperimentMonitor
@@ -236,6 +237,8 @@ class AutonomousExecutionEngine:
             states["acq_eng_rng"] = e.acquisition_engine.rng.bit_generator.state
         if hasattr(self.coordinator.policy, "rng") and isinstance(getattr(self.coordinator.policy, "rng"), np.random.Generator):
             states["policy_rng"] = getattr(self.coordinator.policy, "rng").bit_generator.state
+        if hasattr(self.coordinator.router, "rng") and isinstance(self.coordinator.router.rng, np.random.Generator):
+            states["router_rng"] = self.coordinator.router.rng.bit_generator.state
         return states
 
     def export_checkpoint_envelope(
@@ -264,6 +267,7 @@ class AutonomousExecutionEngine:
         pop_hashes = [ind.sequence_hash for ind in (e.population.individuals if e.population else [])]
         pop_ser = [ExperimentStateManager.serialize_individual(ind) for ind in (e.population.individuals if e.population else [])]
         arch_hashes = [ind.sequence_hash for ind in (e.archive_mgr.archive if e.archive_mgr else [])]
+        arch_ser = [ExperimentStateManager.serialize_individual(ind) for ind in (e.archive_mgr.archive if e.archive_mgr else [])]
         arch_hist = [sorted(s) for s in (e.archive_mgr.history_hashes if e.archive_mgr else [])]
         acq_decs: List[AcquisitionDecisionRecord] = (
             list(e.acquisition_engine.decisions) if e.acquisition_engine is not None else []
@@ -292,10 +296,12 @@ class AutonomousExecutionEngine:
             population_hashes=pop_hashes,
             population_individuals=pop_ser,
             archive_hashes=arch_hashes,
+            archive_individuals=arch_ser,
             archive_history_hashes=arch_hist,
             discovered_individuals=disc_ser,
             by_id_individuals=by_id_ser,
             generation_batches=list(self.generation_batches),
+            coordination_decisions=[d.model_dump(mode="json") for d in self.coordinator.decisions],
             acquisition_decisions=acq_decs,
             acquisition_outcomes=acq_outs,
             lifecycle_events=list(lifecycle_events),
@@ -381,7 +387,11 @@ class AutonomousExecutionEngine:
         e.discovered = {}
         e.evaluated_hashes = set()
         for sh, srec in envelope.discovered_individuals.items():
-            ind = ExperimentStateManager.deserialize_individual(srec)
+            by_rec = envelope.by_id_individuals.get(srec.variant_id)
+            if by_rec is not None and by_rec == srec:
+                ind = e.by_id[srec.variant_id]
+            else:
+                ind = ExperimentStateManager.deserialize_individual(srec)
             e.discovered[sh] = ind
             if ind.id not in e.by_id:
                 e.by_id[ind.id] = ind
@@ -435,16 +445,25 @@ class AutonomousExecutionEngine:
                 )
             e.memory_bridge.observe_archive(a_inds, gbatch.generation, p_inds, gbatch.curr_hv)
 
-        # 4. Restore exact Population (referencing exact e.by_id survivor instances), Pareto archive & StateRepresentationEngine
+        # 4. Restore exact Population & Pareto archive (preserving shared object identity where equal)
+        def _resolve_restored_ind(rec):
+            by_rec = envelope.by_id_individuals.get(rec.variant_id)
+            if by_rec is not None and by_rec == rec:
+                return e.by_id[rec.variant_id]
+            disc_rec = envelope.discovered_individuals.get(rec.sequence_hash)
+            if disc_rec is not None and disc_rec == rec:
+                return e.discovered[rec.sequence_hash]
+            return ExperimentStateManager.deserialize_individual(rec)
+
         if envelope.population_individuals:
-            pop_inds = [
-                e.by_id.get(prec.variant_id) or ExperimentStateManager.deserialize_individual(prec)
-                for prec in envelope.population_individuals
-            ]
+            pop_inds = [_resolve_restored_ind(prec) for prec in envelope.population_individuals]
         else:
             pop_inds = [e.discovered[h] for h in envelope.population_hashes if h in e.discovered]
         e.population = Population(individuals=pop_inds, generation=envelope.generation)
-        e.archive_mgr.archive = [e.discovered[h] for h in envelope.archive_hashes if h in e.discovered]
+        if envelope.archive_individuals:
+            e.archive_mgr.archive = [_resolve_restored_ind(arec) for arec in envelope.archive_individuals]
+        else:
+            e.archive_mgr.archive = [e.discovered[h] for h in envelope.archive_hashes if h in e.discovered]
         e.archive_mgr.history_hashes = [set(hs) for hs in envelope.archive_history_hashes]
 
         e.generation = int(envelope.generation)
@@ -504,6 +523,12 @@ class AutonomousExecutionEngine:
         self.monitor.telemetry = list(envelope.telemetry_history)
         self.intervention_ctrl.events = list(envelope.interventions)
         self.intervention_ctrl.approval_requests = list(envelope.approval_requests)
+        self.coordinator.decisions = [CoordinationDecision(**x) for x in envelope.coordination_decisions]
+        if e.acquisition_engine is not None:
+            if self.coordinator.decisions:
+                e.acquisition_engine.strategy = self.coordinator.decisions[-1].active_acquisition_strategy  # type: ignore[assignment]
+            else:
+                e.acquisition_engine.strategy = self.coordinator.default_acquisition_strategy  # type: ignore[assignment]
 
         # 6. Restore exact NumPy BitGenerator states LAST so no intermediate setup advances RNGs
         if "env_rng" in rs:
@@ -534,6 +559,8 @@ class AutonomousExecutionEngine:
             e.acquisition_engine.rng.bit_generator.state = rs["acq_eng_rng"]
         if "policy_rng" in rs and hasattr(self.coordinator.policy, "rng"):
             getattr(self.coordinator.policy, "rng").bit_generator.state = rs["policy_rng"]
+        if "router_rng" in rs and hasattr(self.coordinator.router, "rng"):
+            self.coordinator.router.rng.bit_generator.state = rs["router_rng"]
 
         self.latest_info = {
             "markov_obs": self.markov_obs,

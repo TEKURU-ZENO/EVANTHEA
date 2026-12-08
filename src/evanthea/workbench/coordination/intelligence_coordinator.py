@@ -16,6 +16,7 @@ from evanthea.structure.integration import (
 from evanthea.uncertainty.aggregation import MultiSourceUncertaintyAggregator
 from evanthea.workbench.coordination.decision_router import CoordinationDecision, DecisionRouter
 from evanthea.workbench.monitoring.intervention_controller import HumanInterventionController
+from evanthea.workbench.schemas.experiment_spec import RouterModeType
 
 
 class IntelligenceCoordinator:
@@ -27,6 +28,8 @@ class IntelligenceCoordinator:
         default_acquisition_strategy: str = "hybrid_ucal",
         ucal_enabled: bool = True,
         adaptive_coordination: bool = True,
+        router_mode: Optional[RouterModeType] = None,
+        seed: int = 42,
         structural_profile: Optional[TargetStructuralProfile] = None,
         structural_adapter: Optional[StructuralObjectiveAdapter] = None,
         structural_memory: Optional[StructuralMemoryBridge] = None,
@@ -43,12 +46,18 @@ class IntelligenceCoordinator:
         self.uncertainty_aggregator = uncertainty_aggregator
         self.acquisition_engine = acquisition_engine
         self.active_learning_memory = active_learning_memory
-        self.router = DecisionRouter(adaptive_coordination=adaptive_coordination)
+        self.router = DecisionRouter(
+            adaptive_coordination=adaptive_coordination,
+            router_mode=router_mode,
+            seed=seed,
+        )
         self.decisions: List[CoordinationDecision] = []
 
     def reset_episode(self) -> None:
         self.policy.reset_episode()
         self.decisions.clear()
+        if self.acquisition_engine is not None:
+            self.acquisition_engine.strategy = self.default_acquisition_strategy  # type: ignore[assignment]
 
     def decide_generation(
         self,
@@ -70,7 +79,8 @@ class IntelligenceCoordinator:
             intervention_ctrl=intervention_ctrl,
             deterministic=deterministic,
         )
-        if self.acquisition_engine is not None and dec.active_acquisition_strategy != self.acquisition_engine.strategy:
+        # Always synchronize acquisition strategy (restores default_acquisition_strategy when trigger disappears!)
+        if self.acquisition_engine is not None:
             self.acquisition_engine.strategy = dec.active_acquisition_strategy  # type: ignore[assignment]
         self.decisions.append(dec)
         return dec

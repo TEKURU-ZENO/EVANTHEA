@@ -1,4 +1,4 @@
-"""Phase 17.7 Cross-Platform Host Resource Probe (Dependency-Free RAM / Disk / GPU Telemetry)."""
+"""Phase 17.7 Cross-Platform Host Resource Probe (Peak RAM / Peak GPU VRAM / Disk Telemetry)."""
 
 from __future__ import annotations
 
@@ -54,8 +54,22 @@ def probe_system_ram_gb() -> tuple[float, float]:
     return 16.0, 4.0
 
 
+def compute_directory_size_mb(directory: Path) -> float:
+    """Computes total bytes written inside an experiment output directory in MB."""
+    if not directory.exists():
+        return 0.0
+    total = 0
+    for p in directory.rglob("*"):
+        if p.is_file():
+            try:
+                total += p.stat().st_size
+            except OSError:
+                pass
+    return float(total / 1e6)
+
+
 class ResourceMonitor:
-    """Monitors RAM, disk, CPU cores, and CUDA VRAM against configured resource limits."""
+    """Monitors peak RAM, peak GPU VRAM, disk usage, and CPU cores against configured resource limits."""
 
     def __init__(
         self,
@@ -65,6 +79,9 @@ class ResourceMonitor:
     ) -> None:
         self.active_profile = active_profile
         self.degraded_mode = False
+        self.peak_ram_used_gb: float = 0.0
+        self.min_ram_avail_gb: float = 9999.0
+        self.peak_gpu_vram_mb: float = 0.0
         self.limits: Dict[str, Any] = {}
         self.profiles: Dict[str, Any] = {}
         if Path(limits_path).is_file():
@@ -79,10 +96,16 @@ class ResourceMonitor:
 
     def snapshot(self, workdir: Path = Path(".")) -> ResourceSnapshot:
         tot_ram, avail_ram = probe_system_ram_gb()
+        used_ram = max(0.0, tot_ram - avail_ram)
+        self.peak_ram_used_gb = max(self.peak_ram_used_gb, used_ram)
+        self.min_ram_avail_gb = min(self.min_ram_avail_gb, avail_ram)
+
         du = shutil.disk_usage(workdir if workdir.exists() else Path("."))
         disk_free = float(du.free / 1e9)
         gpu_ok = bool(torch.cuda.is_available())
         gpu_mb = float(torch.cuda.memory_allocated() / 1e6) if gpu_ok else 0.0
+        gpu_peak_mb = float(torch.cuda.max_memory_allocated() / 1e6) if gpu_ok else 0.0
+        self.peak_gpu_vram_mb = max(self.peak_gpu_vram_mb, gpu_mb, gpu_peak_mb)
 
         hw = self.limits.get("hardware_limits", {})
         warn_ram = float(hw.get("ram_soft_warn_free_gb", 2.0))
@@ -97,9 +120,11 @@ class ResourceMonitor:
             cpu_logical_cores=int(os.cpu_count() or 1),
             ram_total_gb=round(tot_ram, 3),
             ram_avail_gb=round(avail_ram, 3),
+            ram_used_gb=round(used_ram, 3),
             disk_free_gb=round(disk_free, 3),
             gpu_available=gpu_ok,
             gpu_allocated_mb=round(gpu_mb, 3),
+            gpu_peak_allocated_mb=round(self.peak_gpu_vram_mb, 3),
             active_profile=self.active_profile,
             degraded_mode=self.degraded_mode,
             warnings=warnings,

@@ -17,6 +17,7 @@ from evanthea.workbench.orchestration.dependency_resolver import (
     ResolvedWorkbenchStack,
 )
 from evanthea.workbench.orchestration.lifecycle_manager import ExperimentLifecycleManager
+from evanthea.workbench.reporting.provenance_auditor import ScientificProvenanceAuditor
 from evanthea.workbench.reporting.report_generator import (
     AutonomousExperimentResult,
     ScientificReportGenerator,
@@ -24,6 +25,7 @@ from evanthea.workbench.reporting.report_generator import (
 from evanthea.workbench.resources.compute_manager import ComputeResourceManager
 from evanthea.workbench.schemas.experiment_spec import ExperimentSpec
 from evanthea.workbench.schemas.lifecycle import ExperimentLifecycleState
+from evanthea.workbench.state.canonical_state import build_canonical_experiment_state
 from evanthea.workbench.state.state_manager import ExperimentStateManager
 
 
@@ -42,11 +44,18 @@ class ExperimentOrchestrator:
 
         self.lifecycle = ExperimentLifecycleManager(ExperimentLifecycleState.CREATED)
         self.monitor = ExperimentMonitor()
-        self.intervention_ctrl = HumanInterventionController(approval_mode=spec.execution.human_approval_mode)
+        self.intervention_ctrl = HumanInterventionController(
+            approval_mode=spec.execution.human_approval_mode,
+            experiment_id=self.experiment_id,
+            spec_sha256=self.spec_sha256,
+            target_role=spec.target.target_role,
+        )
         self.compute_manager = ComputeResourceManager(
             max_unique_candidates=spec.budget.unique_candidates,
             max_compute_units=spec.budget.max_compute_units,
             max_wall_time_sec=spec.budget.max_wall_time_sec,
+            max_memory_gb=spec.budget.max_memory_gb,
+            max_gpu_memory_gb=spec.budget.max_gpu_memory_gb,
             execution_profile=spec.execution.execution_profile,
         )
         self.state_manager = ExperimentStateManager(
@@ -103,6 +112,7 @@ class ExperimentOrchestrator:
             return False
 
         try:
+            self.intervention_ctrl.authorize_runtime_policy(self.spec, self.spec.compute_spec_sha256())
             self.stack = DependencyResolver.resolve(
                 experiment_id=self.experiment_id,
                 spec=self.spec,
@@ -129,6 +139,7 @@ class ExperimentOrchestrator:
 
         self.lifecycle.transition(ExperimentLifecycleState.RESUMING, reason="loading_checkpoint_for_resume")
         try:
+            self.intervention_ctrl.authorize_runtime_policy(self.spec, self.spec.compute_spec_sha256())
             envelope, used_backup = self.state_manager.load_for_resume(
                 expected_spec_sha256=self.spec_sha256,
                 explicit_checkpoint=checkpoint_path,
@@ -138,6 +149,8 @@ class ExperimentOrchestrator:
                     return False
             assert self.stack is not None
             self.stack.engine.restore_from_checkpoint_envelope(envelope)
+            # Re-verify restored approvals have not been revoked or tampered
+            self.intervention_ctrl.authorize_runtime_policy(self.spec, self.spec.compute_spec_sha256())
             self._resumed = True
             self._used_backup_ckpt = used_backup
             self.intervention_ctrl.pause_requested = False
@@ -211,6 +224,7 @@ class ExperimentOrchestrator:
                 return self._finalize_report(stopping_reason=final_reason, posthoc_verify=posthoc_verify)
 
             while self.lifecycle.state == ExperimentLifecycleState.RUNNING:
+                self.intervention_ctrl.authorize_runtime_policy(self.spec, self.spec.compute_spec_sha256())
                 if self.intervention_ctrl.abort_requested:
                     self.lifecycle.transition(
                         ExperimentLifecycleState.CANCELLED,
@@ -279,8 +293,18 @@ class ExperimentOrchestrator:
                     self._save_current_checkpoint()
 
                 if done:
+                    is_resource_limit = step_reason in {
+                        "compute_budget_exhausted",
+                        "wall_time_timeout_exhausted",
+                        "gpu_memory_limit_exhausted",
+                    }
+                    terminal_state = (
+                        ExperimentLifecycleState.FAILED
+                        if (is_resource_limit and self.spec.budget.on_budget_exhaustion == "fail_hard")
+                        else ExperimentLifecycleState.COMPLETED
+                    )
                     self.lifecycle.transition(
-                        ExperimentLifecycleState.COMPLETED,
+                        terminal_state,
                         reason=step_reason,
                         generation=eng.env.generation,
                         unique_evaluations=eng.env.budget_used,
@@ -323,6 +347,9 @@ class ExperimentOrchestrator:
         if stopping_reason in {"compute_budget_exhausted", "wall_time_timeout_exhausted"}:
             limitations.append(f"Execution stopped gracefully under resource limit ({stopping_reason}) prior to full candidate budget.")
 
+        full_res_report = self.compute_manager.complete_resource_report(self.state_manager.output_dir)
+        ledger_counts = self.compute_manager.ledger_status_counts()
+
         if self.stack is None or self.stack.engine.env.archive_mgr is None:
             empty_res = AutonomousExperimentResult(
                 experiment_id=self.experiment_id,
@@ -348,7 +375,8 @@ class ExperimentOrchestrator:
                 soft_feasible_rate=0.0,
                 resumed_from_checkpoint=self._resumed,
                 used_backup_checkpoint=self._used_backup_ckpt,
-                compute_summary=self.compute_manager.tracker.summary_dict(),
+                compute_summary=full_res_report,
+                evaluation_ledger_counts=ledger_counts,
                 lifecycle_events=list(self.lifecycle.events),
                 interventions=list(self.intervention_ctrl.events),
                 approval_requests=list(self.intervention_ctrl.approval_requests),
@@ -385,6 +413,24 @@ class ExperimentOrchestrator:
             posthoc_verify=posthoc_verify,
         )
 
+        final_env = eng.export_checkpoint_envelope(
+            lifecycle_state=self.lifecycle.state,
+            lifecycle_events=self.lifecycle.events,
+        )
+        canon_state = build_canonical_experiment_state(
+            spec=self.spec,
+            envelope=final_env,
+            dossiers=dossiers,
+            complete_resource_report=full_res_report,
+        )
+        state_hashes = canon_state.compute_hashes().model_dump(mode="json")
+        prov_summary = ScientificProvenanceAuditor.audit_experiment(
+            experiment_id=self.experiment_id,
+            spec=self.spec,
+            dossiers=dossiers,
+            known_variant_ids=set(eng.env.by_id.keys()),
+        ).model_dump(mode="json")
+
         res = AutonomousExperimentResult(
             experiment_id=self.experiment_id,
             experiment_name=self.spec.experiment_name,
@@ -420,7 +466,10 @@ class ExperimentOrchestrator:
             ),
             resumed_from_checkpoint=self._resumed,
             used_backup_checkpoint=self._used_backup_ckpt,
-            compute_summary=self.compute_manager.tracker.summary_dict(),
+            compute_summary=full_res_report,
+            evaluation_ledger_counts=ledger_counts,
+            state_hashes=state_hashes,
+            provenance_audit_summary=prov_summary,
             dossiers=dossiers,
             coordination_decisions=list(self.stack.coordinator.decisions),
             telemetry=list(self.monitor.telemetry),

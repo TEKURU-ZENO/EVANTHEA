@@ -1,4 +1,4 @@
-"""Phase 17.1 Validated, Versioned Experiment Specification Schema (`ExperimentSpec`)."""
+"""Phase 17.1 Validated, Versioned Experiment Specification Schema (`ExperimentSpec` v17.1)."""
 
 from __future__ import annotations
 
@@ -8,12 +8,19 @@ from pydantic import BaseModel, ConfigDict, Field
 from evanthea.active_learning.acquisition import AcquisitionStrategyName
 from evanthea.prospective import compute_canonical_sha256
 
-TargetRoleType = Literal["development", "confirmatory_frozen", "external_evaluation"]
+TargetRoleType = Literal[
+    "development",
+    "confirmatory_frozen",
+    "external_evaluation",
+    "reproduction",
+    "final_validation",
+]
 EvaluationTrackType = Literal["blind_library_screening", "unconstrained_de_novo"]
-SplitProtocolType = Literal["mutation_order", "position_held_out", "random"]
+SplitProtocolType = Literal["mutation_order", "position_held_out", "random", "replicate_grouped", "family_held_out"]
 RLControllerName = Literal["dqn", "ppo_gru", "ppo_markov", "linucb", "static_moei", "heuristic", "hierarchical"]
 SemanticMemoryModeType = Literal["enabled", "disabled", "randomized", "shuffled"]
 StructuralModeType = Literal["none", "wt_context", "mutation_aware", "interaction_network", "ensemble_aware", "full_si"]
+RouterModeType = Literal["enabled", "disabled", "randomized_triggers", "shuffled_triggers"]
 CalibrationMethodType = Literal[
     "uncalibrated",
     "split_conformal",
@@ -23,6 +30,7 @@ CalibrationMethodType = Literal[
 ]
 ExecutionProfileName = Literal["gpu_full", "cpu_fallback", "low_memory_strict"]
 ResumePolicyType = Literal["strict", "allow_fallback", "disabled"]
+BudgetExhaustionPolicyType = Literal["checkpoint_and_stop", "fail_hard"]
 HumanApprovalMode = Literal[
     "required_for_restricted_actions",
     "always_require_generation_approval",
@@ -43,7 +51,7 @@ class TargetDatasetSpec(BaseModel):
 
 
 class OptimizationSubsystemSpec(BaseModel):
-    """Coordinated MOEI, RLAE, SEM, SI, and UCAL subsystem parameters."""
+    """Coordinated MOEI, RLAE, SEM, SI, UCAL, and DecisionRouter subsystem parameters."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -57,17 +65,22 @@ class OptimizationSubsystemSpec(BaseModel):
     diversity_weight: float = Field(0.25, ge=0.0, le=1.0)
     population_size: int = Field(20, ge=4, le=500)
     max_generations: int = Field(9, ge=1, le=200)
+    router_mode: RouterModeType = "enabled"
     disable_hard_biological_constraints: bool = False
 
 
 class BudgetAndStoppingSpec(BaseModel):
-    """Explicit evaluation, compute, wall-time, and stagnation stopping bounds."""
+    """Explicit evaluation, compute, wall-time, memory, and exhaustion stopping bounds."""
 
     model_config = ConfigDict(extra="forbid")
 
     unique_candidates: int = Field(..., ge=4, le=100000)
     max_compute_units: Optional[float] = Field(None, gt=0.0)
     max_wall_time_sec: Optional[float] = Field(None, gt=0.0)
+    max_memory_gb: Optional[float] = Field(None, gt=0.0)
+    max_gpu_memory_gb: Optional[float] = Field(None, gt=0.0)
+    on_budget_exhaustion: BudgetExhaustionPolicyType = "checkpoint_and_stop"
+    require_explicit_resource_limits: bool = False
     stagnation_patience: Optional[int] = Field(None, ge=1)
     enforce_exact_cache: bool = True
 
@@ -89,17 +102,13 @@ class ExecutionAndOversightSpec(BaseModel):
 
 
 class ExperimentSpec(BaseModel):
-    """Frozen, cryptographically hashable Phase 17 experiment specification.
-
-    Requires explicit `seed`, `target`, `budget.unique_candidates`, and `execution.output_dir`
-    so scientifically consequential parameters never fall back to hidden defaults.
-    """
+    """Frozen, cryptographically hashable Phase 17/18 experiment specification."""
 
     model_config = ConfigDict(extra="forbid")
 
-    schema_version: str = "17.0.0"
+    schema_version: str = "17.1.0"
     experiment_name: str = Field(..., min_length=1)
-    protocol_version: str = "17.0"
+    protocol_version: str = "17.1"
     seed: int = Field(..., ge=0)
     target: TargetDatasetSpec
     optimization: OptimizationSubsystemSpec

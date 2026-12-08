@@ -1,7 +1,7 @@
-# Phase 17 Default Autonomous Evolutionary Workbench Configuration
-schema_version: "17.0.0"
+# Phase 17 Default Autonomous Evolutionary Workbench Configuration (Close-Out Hardened)
+schema_version: "17.1.0"
 experiment_name: "evanthea_aew_reference_gfp_blind"
-protocol_version: "17.0"
+protocol_version: "17.1"
 seed: 42
 
 target:
@@ -22,11 +22,16 @@ optimization:
   diversity_weight: 0.25
   population_size: 20
   max_generations: 9
+  router_mode: "enabled"
 
 budget:
   unique_candidates: 180
-  max_compute_units: null
-  max_wall_time_sec: null
+  max_compute_units: 2500.0
+  max_wall_time_sec: 600.0
+  max_memory_gb: 24.0
+  max_gpu_memory_gb: 8.0
+  on_budget_exhaustion: "checkpoint_and_stop"
+  require_explicit_resource_limits: true
   stagnation_patience: null
   enforce_exact_cache: true
 
@@ -43,4 +48,4 @@ execution:
 
 metadata:
   owner: "evanthea_workbench"
-  notes: "Frozen reference configuration for Phase 17 AEW"
+  notes: "Close-out verified reference configuration with explicit resource limits"

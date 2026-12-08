@@ -180,6 +180,10 @@ def run_recovery_and_fault_injection_suite(
                 hashes_cont = [d.sequence_hash for d in res_cont.dossiers]
                 dup_evals = max(0, res_cont.unique_evaluations - res_full.unique_evaluations)
 
+                sh_full = res_full.state_hashes
+                sh_cont = res_cont.state_hashes
+                all_9_hashes_match = bool(sh_full and sh_full == sh_cont)
+
                 recovery_rows.append({
                     "dataset_id": tid,
                     "target_role": role,
@@ -196,6 +200,25 @@ def run_recovery_and_fault_injection_suite(
                     "hv_abs_diff": round(hv_diff, 9),
                     "hv_4d_abs_diff": round(hv4_diff, 9),
                     "dossier_hashes_exact_match": hashes_full == hashes_cont,
+                    "canonical_9_hashes_exact_match": all_9_hashes_match,
+                    "full_final_state_sha256": sh_full.get("final_experiment_state_sha256", ""),
+                    "resumed_final_state_sha256": sh_cont.get("final_experiment_state_sha256", ""),
+                    "full_dossier_sha256": sh_full.get("complete_candidate_dossier_sha256", ""),
+                    "resumed_dossier_sha256": sh_cont.get("complete_candidate_dossier_sha256", ""),
+                    "full_population_sha256": sh_full.get("population_sha256", ""),
+                    "resumed_population_sha256": sh_cont.get("population_sha256", ""),
+                    "full_pareto_archive_sha256": sh_full.get("pareto_archive_sha256", ""),
+                    "resumed_pareto_archive_sha256": sh_cont.get("pareto_archive_sha256", ""),
+                    "full_lineage_sha256": sh_full.get("lineage_sha256", ""),
+                    "resumed_lineage_sha256": sh_cont.get("lineage_sha256", ""),
+                    "full_memory_state_sha256": sh_full.get("memory_state_sha256", ""),
+                    "resumed_memory_state_sha256": sh_cont.get("memory_state_sha256", ""),
+                    "full_evaluation_ledger_sha256": sh_full.get("evaluation_ledger_sha256", ""),
+                    "resumed_evaluation_ledger_sha256": sh_cont.get("evaluation_ledger_sha256", ""),
+                    "full_acquisition_history_sha256": sh_full.get("acquisition_history_sha256", ""),
+                    "resumed_acquisition_history_sha256": sh_cont.get("acquisition_history_sha256", ""),
+                    "full_checkpoint_envelope_sha256": sh_full.get("checkpoint_envelope_sha256", ""),
+                    "resumed_checkpoint_envelope_sha256": sh_cont.get("checkpoint_envelope_sha256", ""),
                     "full_time_sec": round(dt_full, 4),
                     "resume_time_sec": round(dt_res, 4),
                 })

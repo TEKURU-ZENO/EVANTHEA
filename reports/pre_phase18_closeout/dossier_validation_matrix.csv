@@ -1,0 +1,5 @@
+test_case,ucal_enabled,calibrator_state,observed_calibration_status,calibration_method,has_bounds,portfolio_roles_distinct,six_rankings_populated,passed
+CALIBRATED_SPLIT_CONFORMAL,True,fitted_n>=10,CALIBRATED,split_conformal,True,True,True,True
+UNCALIBRATED_DISPERSION_ONLY,True,method=uncalibrated,UNCALIBRATED,uncalibrated,True,True,True,True
+INSUFFICIENT_CALIBRATION_DATA_N4,True,n=4<10_unfitted,INSUFFICIENT_DATA,split_conformal,True,True,True,True
+UNAVAILABLE_NO_DISPERSION_SOURCE,False,none_no_surrogate_std,UNAVAILABLE,none,False,True,True,True

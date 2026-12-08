@@ -194,10 +194,19 @@ class EvolutionaryStrategyEnv:
                 ind.metadata.update(cached.metadata)
                 ind.is_evaluated = True
                 if self.evaluation_scheduler is not None:
-                    self.evaluation_scheduler.mark_evaluated(sh)
+                    self.evaluation_scheduler.mark_evaluated(sh, candidate_id=ind.id, generation=gen)
                 continue
             if self.budget_used >= self.budget_evaluations:
                 continue
+            if self.acquisition_engine is not None and sh not in self.acquisition_engine._decision_by_hash:
+                self.acquisition_engine.record_individual_decision(
+                    variant_id=ind.id,
+                    sequence=ind.sequence,
+                    mutations=ind.mutations,
+                    round_index=gen,
+                    best_incumbent=self.surrogate.wt_baseline,
+                    budget_fraction_used=float(self.budget_used / max(self.budget_evaluations, 1)),
+                )
             self.typed_eval.evaluate_individual(ind, track=self.track)
             assess = self.constraint_engine.assess(ind)
             if not assess.is_hard_feasible:
@@ -247,6 +256,8 @@ class EvolutionaryStrategyEnv:
                             ind.sequence_hash,
                             plm_used=bool(self.wt_logprob_table),
                             structural_mode=st_mode,
+                            candidate_id=ind.id,
+                            generation=gen,
                         )
                     if self.active_learning_memory is not None:
                         self.active_learning_memory.observe_post_evaluation(ind.mutations, ind.sequence, fn_val, sequence_hash=ind.sequence_hash)
