@@ -1,0 +1,8 @@
+target_id,target_role,split_protocol,endpoint_type,heldout_test_n,track_a_b_supervised_spearman_rho,track_c_zero_label_spearman_rho,zero_label_vs_supervised_rho_gap,track_a_b_ndcg_at_20,track_c_zero_label_ndcg_at_20,structure_available,zero_target_labels_verified_track_c
+GFP_AEQVI_Sarkisyan_2016,development,mutation_order,dms_fluorescence,1500,0.7389,0.2212,-0.5177,0.92,0.3803,True,True
+SPG1_STRSG_Olson_2014,development,mutation_order,dms_binding,1500,0.8257,0.3224,-0.5033,0.9097,0.7559,True,True
+YAP1_HUMAN_Araya_2012,confirmatory_frozen,mutation_order,dms_binding,1500,0.6519,0.4224,-0.2295,0.4351,0.3243,True,True
+BLAT_ECOLX_Firnberg_2014,external_evaluation,position_held_out,dms_catalytic_fitness,963,0.558,0.6339,0.0759,0.6212,0.5475,True,True
+P53_HUMAN_Giacomelli_NULL_Nutlin_2018,final_validation,position_held_out,dms_transcription_factor,1482,0.1377,0.3477,0.2101,0.487,0.5135,False,True
+FireProtDB_ddG_v2__P00648,final_validation,position_held_out,thermodynamic_ddg_negated,28,0.4127,0.2863,-0.1264,0.8909,0.8688,True,True
+FireProtDB_ddG_v2__P01053,final_validation,position_held_out,thermodynamic_ddg_negated,16,0.8382,0.7529,-0.0853,0.9842,0.9784,False,True

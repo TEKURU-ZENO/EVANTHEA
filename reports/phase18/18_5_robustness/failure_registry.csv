@@ -1,0 +1,2 @@
+event_id,category,description,severity
+LIM-CAL-SHIFT-01,known_scientific_boundary,"Under 2.5x endpoint scale shift, transferred conformal PICP@90 drops to 0.258 (ECE=4.188), motivating explicit UNCALIBRATED/transfer warnings under endpoint shift.",DOCUMENTED_LIMITATION

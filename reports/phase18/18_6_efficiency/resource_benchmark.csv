@@ -1,0 +1,7 @@
+tier_id,execution_profile,n_seeds,unique_candidates,mean_wall_time_sec,mean_cpu_time_sec,mean_gpu_time_sec,peak_ram_used_gb,peak_gpu_vram_mb,mean_disk_consumed_mb,mean_cache_hits,mean_compute_units,candidates_per_sec
+T0_STATIC_SEQ_ONLY,gpu_full,3,180,5.7244,6.1042,0.0,22.4569,678.32,12.9091,15.67,839.78,31.44
+T1_PLUS_SEM,gpu_full,3,180,5.9527,5.9063,0.0,22.3424,678.32,13.9057,1.33,894.73,30.24
+T2_PLUS_RLAE_DQN,gpu_full,3,180,6.2234,18.4635,0.0,22.0196,678.32,13.8829,6.33,874.98,28.92
+T3_PLUS_STRUCTURAL_SI,gpu_full,3,180,6.5227,18.9323,0.0,22.1263,678.32,16.7433,4.33,1324.22,27.6
+T4_FULL_EVANTHEA_GPU,gpu_full,3,180,6.7523,19.3594,0.0,21.4578,678.32,21.4135,3.67,1326.35,26.66
+T4_FULL_EVANTHEA_CPU_FALLBACK,cpu_fallback,3,180,6.7475,19.2292,0.0,21.441,678.32,21.4139,3.67,1326.35,26.68

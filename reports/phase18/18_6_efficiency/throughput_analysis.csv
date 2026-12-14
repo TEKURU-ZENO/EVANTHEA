@@ -1,0 +1,10 @@
+population_size,unique_budget,candidates_per_sec,generations_per_sec,within_24gb_ram_budget
+20,180,29.64,1.482,True
+20,360,26.4,1.32,True
+20,720,25.6,1.28,True
+40,180,53.02,1.178,True
+40,360,47.12,1.178,True
+40,720,41.94,1.048,True
+80,180,85.97,0.955,True
+80,360,76.57,0.851,True
+80,720,63.31,0.791,True

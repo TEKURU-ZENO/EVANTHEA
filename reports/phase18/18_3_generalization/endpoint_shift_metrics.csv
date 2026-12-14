@@ -1,0 +1,8 @@
+target_id,endpoint_type,units,optimization_transform,supervised_spearman_rho,zero_label_spearman_rho,transfer_picp_90,rmse_supervised
+GFP_AEQVI_Sarkisyan_2016,dms_fluorescence,log_fluorescence,identity,0.7389,0.2212,0.648,1.0876
+SPG1_STRSG_Olson_2014,dms_binding,log_enrichment,identity,0.8257,0.3224,0.8367,1.3481
+YAP1_HUMAN_Araya_2012,dms_binding,enrichment_ratio,identity,0.6519,0.4224,0.808,0.8814
+BLAT_ECOLX_Firnberg_2014,dms_catalytic_fitness,relative_fitness,identity,0.558,0.6339,0.6916,0.4182
+P53_HUMAN_Giacomelli_NULL_Nutlin_2018,dms_transcription_factor,log2_enrichment,identity,0.1377,0.3477,0.7389,0.9961
+FireProtDB_ddG_v2__P00648,thermodynamic_ddg_negated,kcal/mol,negate,0.4127,0.2863,0.75,1.7683
+FireProtDB_ddG_v2__P01053,thermodynamic_ddg_negated,kcal/mol,negate,0.8382,0.7529,0.625,1.4141

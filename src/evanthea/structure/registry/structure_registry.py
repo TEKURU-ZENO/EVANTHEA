@@ -54,6 +54,12 @@ class StructureRegistry:
             return target_id
         if target_id in self._uniprot_map:
             return self._uniprot_map[target_id]
+        if "__" in target_id:
+            suffix = target_id.split("__")[-1]
+            if suffix in self._entries:
+                return suffix
+            if suffix in self._uniprot_map:
+                return self._uniprot_map[suffix]
         if target_id.startswith("FireProtDB_"):
             uid = target_id.split("FireProtDB_", 1)[1]
             if uid in self._entries:

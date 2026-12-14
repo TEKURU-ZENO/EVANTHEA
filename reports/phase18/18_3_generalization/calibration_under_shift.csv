@@ -1,0 +1,8 @@
+target_id,target_role,endpoint_type,nominal_coverage,uncalibrated_picp_90,dev_conformal_transfer_picp_90,coverage_error_from_90,uncalibrated_mpiw_90,dev_conformal_transfer_mpiw_90,ece_regression_transfer,unc_err_spearman
+GFP_AEQVI_Sarkisyan_2016,development,dms_fluorescence,0.9,0.676,0.648,-0.252,1.9509,1.7657,0.4963,0.6501
+SPG1_STRSG_Olson_2014,development,dms_binding,0.9,0.8667,0.8367,-0.0633,3.8496,3.4841,0.3149,0.4602
+YAP1_HUMAN_Araya_2012,confirmatory_frozen,dms_binding,0.9,0.8453,0.808,-0.092,1.7132,1.5506,0.3554,0.2958
+BLAT_ECOLX_Firnberg_2014,external_evaluation,dms_catalytic_fitness,0.9,0.7497,0.6916,-0.2084,0.9177,0.8306,0.1628,0.2889
+P53_HUMAN_Giacomelli_NULL_Nutlin_2018,final_validation,dms_transcription_factor,0.9,0.7868,0.7389,-0.1611,2.4391,2.2076,0.3212,0.1298
+FireProtDB_ddG_v2__P00648,final_validation,thermodynamic_ddg_negated,0.9,0.7857,0.75,-0.15,3.4648,3.1359,0.7346,0.2704
+FireProtDB_ddG_v2__P01053,final_validation,thermodynamic_ddg_negated,0.9,0.625,0.625,-0.275,2.4473,2.215,0.6079,0.7206
