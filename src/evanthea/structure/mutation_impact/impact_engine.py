@@ -69,6 +69,7 @@ class OpenMMTier3MutantRelaxer:
         ff = self._ff
         system = ff.createSystem(fx.topology, nonbondedMethod=app.NoCutoff, constraints=app.HBonds)  # type: ignore[attr-defined]
         integrator = openmm.LangevinMiddleIntegrator(300.0 * unit.kelvin, 1.0 / unit.picosecond, 0.002 * unit.picoseconds)
+        integrator.setRandomNumberSeed(42)
         try:
             plat = openmm.Platform.getPlatformByName("OpenCL")
             sim = app.Simulation(fx.topology, system, integrator, plat)  # type: ignore[attr-defined]

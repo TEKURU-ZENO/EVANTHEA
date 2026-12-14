@@ -182,6 +182,7 @@ def main() -> None:
                 f"- **PyTorch / CUDA**: `{env_manifest['pytorch_version']}` (`cuda_available={env_manifest['cuda_available']}`, `{env_manifest['cuda_device_name']}`)",
                 f"- **Frozen Package Count (`pip freeze`)**: `{env_manifest['installed_packages_count']}` packages recorded in [`environment_manifest.json`](environment_manifest.json).",
                 "- **Clean Clone Isolation**: Cloned via `git clone --no-hardlinks` into an isolated temp directory with `0` untracked files, `0` `.sqlite` stores, and `0` cached checkpoints; only immutable `data/raw/` linked.",
+                "- **OpenMM Deterministic Reference Note**: OpenMM `OpenCL`/`CPU` multi-thread Langevin integration is non-bitwise across fresh simulations (`max_diff=1.69 A` / `|ΔHV|=0.062614` on uncached `gpu_full`); `setRandomNumberSeed(42)` is enforced on all integrators and the 7 frozen Phase 15 MD reference ensembles (`reports/phase15/structure_cache/md_ensembles/`) are versioned in git.",
             ]
         )
         + "\n",

@@ -320,6 +320,12 @@ class FinalValidationOrchestrator:
                 "component": "Unconstrained De Novo Search",
                 "finding": "Unconstrained de novo multi-step variants mostly occupy unmeasured sequence space (UNMEASURED), where post-hoc exact-match coverage is typically <5%.",
             },
+            {
+                "limitation_id": "LIM-06_OPENMM_OPENCL_NONDET",
+                "severity": "SCIENTIFIC_BOUNDARY",
+                "component": "Phase 15 OpenMM Langevin MD",
+                "finding": "Uncached OpenMM LangevinMiddleIntegrator trajectories on OpenCL/CPU multi-thread exhibit non-bitwise parallel reduction drift (max CA diff 1.69 A, |dHV|=0.062614 on GFP gpu_full); setRandomNumberSeed(42) and versioned frozen Phase 15 MD ensembles are required for bitwise clean-clone parity.",
+            },
         ]
         for fr in ev["fail_reg"]:
             lim_rows.append(

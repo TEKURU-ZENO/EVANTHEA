@@ -59,6 +59,7 @@ class StructureRelaxer:
                 1.0 / self._openmm.unit.picosecond,
                 0.002 * self._openmm.unit.picoseconds,
             )
+            integrator.setRandomNumberSeed(42)
             simulation = self._app.Simulation(pdb.topology, system, integrator)
             simulation.context.setPositions(pdb.positions)
 

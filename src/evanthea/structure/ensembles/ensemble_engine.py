@@ -85,6 +85,7 @@ class StructuralEnsembleEngine:
         ff = app.ForceField("amber14-all.xml", "implicit/obc2.xml")
         system = ff.createSystem(fx.topology, nonbondedMethod=app.NoCutoff, constraints=app.HBonds)
         integrator = openmm.LangevinMiddleIntegrator(300.0 * unit.kelvin, 1.0 / unit.picosecond, 0.002 * unit.picoseconds)
+        integrator.setRandomNumberSeed(42)
         sim = app.Simulation(fx.topology, system, integrator)
         sim.context.setPositions(fx.positions)
         sim.minimizeEnergy(maxIterations=100)
