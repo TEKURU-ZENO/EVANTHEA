@@ -6,7 +6,8 @@ An Adaptive, Closed-Loop Framework for Protein Sequence Optimization Using Prote
 [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/downloads/release/python-3119/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.5+-ee4c2c.svg)](https://pytorch.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: 246 Passed](https://img.shields.io/badge/Tests-246%20Passed-brightgreen.svg)](tests/)
+[![Tests: 260 Passed](https://img.shields.io/badge/Tests-260%20Passed-brightgreen.svg)](tests/)
+[![Phase 18 Gates: 24/24 PASS](https://img.shields.io/badge/Phase%2018%20Gates-24%2F24%20PASS-brightgreen.svg)](reports/phase18/18_9_closeout/PHASE18_9_CLOSEOUT_SUMMARY.md)
 
 ---
 
@@ -596,7 +597,8 @@ Executes all 246 unit, optimization, RL, structural, uncertainty, active learnin
 | **RL Adaptive Evolution** | ✅ **Implemented (Phase 14)**: Generation-level POMDP evolutionary strategy engine (`EvolutionaryStrategyEnv`), typed constraint-safe discrete/continuous operator actions, normalized & anti-hacking reward engine, `PPO-Markov`/`PPO-GRU`/`A2C`/`DQN`/`SAC`/`LinUCB` policies, `HierarchicalRLController` with safe fallback, semantic-memory RL conditioning, and zero-shot frozen `YAP1` transfer verification (`src/evanthea/rl/`, `reports/phase14/phase14_final_report.md`). |
 | **Structural Intelligence** | ✅ **Implemented (Phase 15)**: Provenance-typed 6-level structural registry (`StructureRegistry`), multi-dimensional QC (`StructuralQCEngine`), 3D residue SASA/dihedrals, NetworkX typed interaction perturbation graphs, GPU-accelerated `OpenMM AMBER14/OBC2` MD & `PDBFixer` mutant relaxations, 20-model NMR / cross-model ensembles, structural memory bridge (`StructuralMemoryBridge`), dossier builder, and `B0–B8` + FireProtDB/DMS benchmarks (`src/evanthea/structure/`, `reports/phase15/phase15_final_report.md`). |
 | **Uncertainty & Active Learning** | ✅ **Implemented (Phase 16)**: Typed 7-dimension uncertainty schemas (`MultiSourceUncertaintyReport`), surrogate bootstrap + 4-model committee disagreement + AD assessment (`uncertainty/sequence/`), structural/AFDB/ensemble uncertainty (`StructuralUncertaintyEngine`), dev-fitted `split_conformal`/`temperature_scaling`/`isotonic`/`quantile_residual` calibration (`UncertaintyCalibrationEngine`), 11 acquisition strategies (`active_learning/acquisition/`), MaxMin diversity batching (`BatchDiversitySelector`), separated-compute `AdaptiveEvaluationScheduler`, hindsight-safe frozen `AcquisitionDecisionRecord`, SEM/RLAE bridges, and `C0–C3` + `A1–A10` benchmarks (`src/evanthea/{uncertainty,active_learning}/`, `reports/phase16/phase16_final_report.md`). |
-| **Autonomous Evolutionary Workbench** | ✅ **Implemented (Phase 17)**: Pre-Phase 17 integration audit (`protocols/PRE_PHASE17_INTEGRATION_READINESS.md`, `docs/architecture/`), SHA-256 `ExperimentSpec` & validator (`workbench/configuration/`), 10-state FSM `ExperimentOrchestrator` (`workbench/orchestration/`), evidence-routed `IntelligenceCoordinator`, fault-safe `EvaluationPipeline`, atomic SHA-256 checkpoint & zero-duplicate `RecoveryManager` (`18/18` bitwise parity), `ComputeResourceManager` (CUDA OOM -> CPU fallback), `HumanInterventionController`, `CandidateDossierEngine` (`UNMEASURED` vs post-hoc exact match), `FI-01`–`FI-11` fault suite, and `960`-episode `W0`–`W5` benchmarks (`src/evanthea/workbench/`, `reports/phase17/phase17_final_report.md`). |
+| **Autonomous Evolutionary Workbench** | ✅ **Implemented & Audited (Phase 17 + Close-Out)** | Pre-Phase 17 integration audit (`protocols/PRE_PHASE17_INTEGRATION_READINESS.md`, `docs/architecture/`), SHA-256 `ExperimentSpec` & validator (`workbench/configuration/`), 10-state FSM `ExperimentOrchestrator` (`workbench/orchestration/`), evidence-routed `IntelligenceCoordinator` & live-telemetry `DecisionRouter`, fault-safe `EvaluationPipeline`, atomic SHA-256 checkpoint & zero-duplicate `RecoveryManager` (`18/18` 9-hash parity), `ComputeResourceManager`, `HumanInterventionController`, 12-dimension `ScientificProvenanceAuditor`, and `FI-01`–`FI-11` fault suite (`src/evanthea/workbench/`, `reports/phase17/phase17_final_report.md`, `reports/pre_phase18_closeout/P17_FINAL_CLOSEOUT_REPORT.md`). |
+| **Final Computational Validation** | ✅ **Complete (`24/24` Gates PASS, Phase 18)** | Frozen validation manifests (`protocols/PHASE18_MASTER_PROTOCOL.md`, `configs/validation/`), `validation/` engines covering integrity (`18.1`: `8` datasets/views, `17` leakage checks, `7` structural non-fabrication checks, `14` artifacts), historical Phases 9–17 reproduction (`18.2`: `9/9`), Track A/B/C generalization across `7` targets incl. untouched `P53` & `FireProtDB` Barnase/CI-2 (`18.3`), `F0..F8` + `6` pairwise ablations across `20` seeds (`18.4`), `11` scientific perturbations & `FI-12..FI-20` (`18.5`), 13-metric scaling (`18.6`), clean `git clone` bitwise parity (`18.7`: `gpu_full` & `cpu_fallback`), `18` empirically classified claims & preserved negative results (`18.8`), and `24/24` close-out gates (`18.9`, [`docs/EVANTHEA_FINAL_VALIDATION_REPORT.md`](docs/EVANTHEA_FINAL_VALIDATION_REPORT.md)). Computational roadmap complete; physical wet-lab synthesis and functional testing remain Phase 19+. |
 
 ---
 
@@ -629,6 +631,7 @@ EVANTHEA/
 │       ├── uncertainty/      # Phase 16 typed uncertainty quantification (schemas/, sequence/, structural/, calibration/, aggregation.py)
 │       ├── active_learning/  # Phase 16 UCAL engine (acquisition/, selection/, scheduler.py, acquisition_engine.py, integration.py, benchmarks.py)
 │       ├── workbench/        # Phase 17 Autonomous Evolutionary Workbench (schemas/, configuration/, orchestration/, coordination/, execution/, state/, resources/, monitoring/, reporting/, benchmarks.py)
+│       ├── validation/       # Phase 18 Final Computational Validation (integrity, reproduction, generalization, ablations, robustness, profiling, 24-gate orchestrator)
 │       ├── evaluation/       # Benchmark metrics, Pareto hypervolume, rank correlations
 │       ├── optimization/     # Phase 13 MOEI: objectives, hard/soft constraints, Pareto indicators, NSGA-III/SPEA2/MOEA/D & diversity
 │       ├── benchmark/        # Unified dataset registry, adapters, split engine, runners & cross-target synthesis
@@ -648,7 +651,13 @@ EVANTHEA/
 │   ├── recovery/             # Phase 17 atomic SHA-256 checkpoint & zero-duplicate bitwise resume tests (1 suite, 1 test)
 │   ├── fault_injection/      # Phase 17 FI-01..FI-11 fault-injection & human-oversight invariant tests (1 suite, 1 test)
 │   ├── reproducibility/      # Phase 17 W0–W5 matched-budget benchmark & Holm-Bonferroni statistics tests (1 suite, 1 test)
-│   └── unit/                 # Exhaustive unit test coverage (211 unit tests; 246 total)
+│   ├── final_validation/     # Phase 18 24-gate, claim register & YAML validation manifest tests
+│   ├── leakage/              # Phase 18 zero hindsight, split overlap & role-reclassification tests
+│   ├── provenance/           # Phase 18 12-dimension provenance & structural UNAVAILABLE non-fabrication tests
+│   ├── generalization/       # Phase 18 Track A / B / strict zero-label Track C separation tests
+│   ├── ablations/            # Phase 18 F0..F8 & factorial interaction arm tests
+│   ├── robustness/           # Phase 18 scientific perturbation & fault-guard tests
+│   └── unit/                 # Exhaustive unit test coverage (260 passing tests total across repository)
 └── pyproject.toml            # Project configuration and dependency specifications
 ```
 

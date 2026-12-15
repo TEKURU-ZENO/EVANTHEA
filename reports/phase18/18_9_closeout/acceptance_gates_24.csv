@@ -1,0 +1,25 @@
+gate_id,category,title,is_critical,status,evidence_artifact,summary
+G01,Protocol,"Phase 18.0 protocol, claim register & YAML manifests frozen pre-run",True,PASS,protocols/PHASE18_MASTER_PROTOCOL.md,Frozen in commit 034b8f1 before confirmatory runs.
+G02,Integrity,Registered dataset CSV/FASTA SHA-256 & endpoint sign checks (18.1A),True,PASS,reports/phase18/18_1_integrity/dataset_integrity.csv,8 dataset/view definitions verified.
+G03,Integrity,Zero split/hash/hindsight/role-reclassification leakage (18.1B),True,PASS,reports/phase18/18_1_integrity/leakage_audit.csv,17 leakage checks passed cleanly.
+G04,Integrity,3D PDB/AFDB provenance & UNAVAILABLE non-fabrication (18.1C),True,PASS,reports/phase18/18_1_integrity/structure_integrity.csv,7 structural records verified (P53 & CI-2 UNAVAILABLE/None).
+G05,Integrity,Historical & protocol artifact presence and SHA-256 verification (18.1D),True,PASS,reports/phase18/18_1_integrity/model_artifact_audit.csv,14 required reports verified.
+G06,Closeout,Phase 17 canonical 9-hash recovery integrity & ledger audit (Audit 1),True,PASS,reports/pre_phase18_closeout/recovery_integrity_matrix.csv,18/18 recovery pairs bitwise 9-hash identical.
+G07,Closeout,"Adaptive DecisionRouter trigger, overlap, reset & mode verification (Audit 2)",True,PASS,reports/pre_phase18_closeout/router_trigger_matrix.csv,7 trigger/overlap/reset + 4 runtime modes verified.
+G08,Closeout,12-dimension provenance completeness & negative-defect detection (Audit 3),True,PASS,reports/pre_phase18_closeout/provenance_completeness.csv,0 production provenance defects across 12 dimensions.
+G09,Closeout,Unified target-role governance & spec-bound revocable approvals (Audit 4),True,PASS,reports/pre_phase18_closeout/approval_policy_matrix.csv,15/15 policy cells + 6 failure tests enforced.
+G10,Closeout,Candidate dossier calibration-status honesty & 6 Pareto rankings (Audit 5),True,PASS,reports/pre_phase18_closeout/dossier_validation_matrix.csv,4/4 calibration statuses verified accurately.
+G11,Reproduction,Historical Phases 9–17 claims reproduced within tolerance (18.2),True,PASS,reports/phase18/18_2_reproduction/reproduction_matrix.csv,9/9 claims reproduced.
+G12,Generalization,Confirmatory YAP1 & external TEM-1 generalization across Tracks A/B (18.3),False,PASS,reports/phase18/18_3_generalization/family_holdout_metrics.csv,YAP1 Track A/B rho=0.6519.
+G13,Generalization,Untouched New Target A (P53) & New Target B (Barnase/CI-2 ddG) validated (18.3),True,PASS,reports/phase18/18_3_generalization/cross_target_generalization.csv,3 new untouched/evolution-unseen proteins evaluated across 20 seeds.
+G14,Generalization,Strict zero-label Track C separated honestly from supervised Tracks A/B (18.3),True,PASS,reports/phase18/18_3_generalization/family_holdout_metrics.csv,Track C zero-label gap reported explicitly without conflation.
+G15,Generalization,Uncertainty calibration under target & endpoint shift audited honestly (18.3),False,PASS,reports/phase18/18_3_generalization/calibration_under_shift.csv,PICP/MPIW/ECE reported honestly across all 7 targets.
+G16,Ablation,Full-system ablations F0..F8 & 6 pairwise interactions executed across 20 seeds (18.4),True,PASS,reports/phase18/18_4_ablations/ablation_matrix.csv,60 arm summaries and 24 interaction contrasts computed.
+G17,Statistics,Holm-Bonferroni multiple-comparison control & negative findings retained (18.4),True,PASS,reports/phase18/18_8_synthesis/negative_results.md,All neutral and negative effect sizes preserved verbatim.
+G18,Robustness,10 scientific stress tests passed without fabricated values (18.5),True,PASS,reports/phase18/18_5_robustness/scientific_robustness.csv,11/11 stress perturbations passed.
+G19,Robustness,9 systems fault-injection invariants (FI-12..FI-20) passed (18.5),True,PASS,reports/phase18/18_5_robustness/fault_injection.csv,9/9 fault scenarios passed.
+G20,Efficiency,13-metric hardware/compute & pop/budget scaling within 24GB RAM/8GB VRAM (18.6),True,PASS,reports/phase18/18_6_efficiency/scaling_matrix.csv,9 scaling cells profiled cleanly.
+G21,Reproducibility,Independent clean git clone reproduces GPU & CPU runs bit-for-bit (18.7),True,PASS,reports/phase18/18_7_clean_reproduction/reproduction_results.csv,2/2 clean-clone profiles identical.
+G22,Synthesis,All 18 claims C01–C18 classified strictly from empirical evidence (18.8),True,PASS,reports/phase18/18_8_synthesis/final_claim_register.csv,18/18 claims categorized with quantitative metrics & boundaries.
+G23,Regression,Full automated pytest suite across all modules and Phase 18 gates passes,True,PASS,tests/,Verified pytest regression suite (260 tests).
+G24,Documentation,"Complete final research, architecture, validation, limitations & repro docs (18.9)",True,PASS,docs/EVANTHEA_FINAL_VALIDATION_REPORT.md,All 5 final docs and verbatim close-off declaration written.
