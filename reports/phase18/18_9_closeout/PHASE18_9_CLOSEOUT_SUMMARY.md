@@ -20,13 +20,13 @@
 | `G14` | Generalization | `True` | **PASS** | Track C zero-label gap reported explicitly without conflation. | [`family_holdout_metrics.csv`](../../reports/phase18/18_3_generalization/family_holdout_metrics.csv) |
 | `G15` | Generalization | `False` | **PASS** | PICP/MPIW/ECE reported honestly across all 7 targets. | [`calibration_under_shift.csv`](../../reports/phase18/18_3_generalization/calibration_under_shift.csv) |
 | `G16` | Ablation | `True` | **PASS** | 60 arm summaries and 24 interaction contrasts computed. | [`ablation_matrix.csv`](../../reports/phase18/18_4_ablations/ablation_matrix.csv) |
-| `G17` | Statistics | `True` | **PASS** | All neutral and negative effect sizes preserved verbatim. | [`negative_results.md`](../../reports/phase18/18_8_synthesis/negative_results.md) |
-| `G18` | Robustness | `True` | **PASS** | 11/11 stress perturbations passed. | [`scientific_robustness.csv`](../../reports/phase18/18_5_robustness/scientific_robustness.csv) |
+| `G17` | Statistics | `True` | **PASS** | All neutral/negative effects and 24 interaction Holm p-values preserved. | [`negative_results.md`](../../reports/phase18/18_8_synthesis/negative_results.md) |
+| `G18` | Robustness | `True` | **PASS** | 1/1 clean baseline control (SCI-00) + 10/10 perturbations passed. | [`scientific_robustness.csv`](../../reports/phase18/18_5_robustness/scientific_robustness.csv) |
 | `G19` | Robustness | `True` | **PASS** | 9/9 fault scenarios passed. | [`fault_injection.csv`](../../reports/phase18/18_5_robustness/fault_injection.csv) |
 | `G20` | Efficiency | `True` | **PASS** | 9 scaling cells profiled cleanly. | [`scaling_matrix.csv`](../../reports/phase18/18_6_efficiency/scaling_matrix.csv) |
 | `G21` | Reproducibility | `True` | **PASS** | 2/2 clean-clone profiles identical. | [`reproduction_results.csv`](../../reports/phase18/18_7_clean_reproduction/reproduction_results.csv) |
 | `G22` | Synthesis | `True` | **PASS** | 18/18 claims categorized with quantitative metrics & boundaries. | [`final_claim_register.csv`](../../reports/phase18/18_8_synthesis/final_claim_register.csv) |
-| `G23` | Regression | `True` | **PASS** | Verified pytest regression suite (260 tests). | [`tests`](../../tests/) |
+| `G23` | Regression | `True` | **PASS** | Verified pytest regression suite (263 tests). | [`tests`](../../tests/) |
 | `G24` | Documentation | `True` | **PASS** | All 5 final docs and verbatim close-off declaration written. | [`EVANTHEA_FINAL_VALIDATION_REPORT.md`](../../docs/EVANTHEA_FINAL_VALIDATION_REPORT.md) |
 
 ## Verbatim Phase 18 Close-Off Declaration

@@ -2,7 +2,7 @@
   "cpu_logical_cores": 16,
   "cuda_available": true,
   "cuda_device_name": "NVIDIA GeForce RTX 5050 Laptop GPU",
-  "git_head_sha": "d2d7907bc27b8b677b6d008f360e87d7a07c5a3a",
+  "git_head_sha": "fd62b0236e5198716cf0ea56a9544494a250bfec",
   "installed_packages": [
     "annotated-doc==0.0.5",
     "annotated-types==0.8.0",
@@ -16,7 +16,7 @@
     "cloudpickle==3.1.2",
     "colorama==0.4.6",
     "coverage==7.17.0",
-    "-e git+https://github.com/TEKURU-ZENO/EVANTHEA.git@d2d7907bc27b8b677b6d008f360e87d7a07c5a3a#egg=evanthea",
+    "-e git+https://github.com/TEKURU-ZENO/EVANTHEA.git@fd62b0236e5198716cf0ea56a9544494a250bfec#egg=evanthea",
     "filelock==3.32.3",
     "fsspec==2026.7.0",
     "gemmi==0.7.5",

@@ -6,7 +6,7 @@ An Adaptive, Closed-Loop Framework for Protein Sequence Optimization Using Prote
 [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/downloads/release/python-3119/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.5+-ee4c2c.svg)](https://pytorch.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: 260 Passed](https://img.shields.io/badge/Tests-260%20Passed-brightgreen.svg)](tests/)
+[![Tests: 263 Passed](https://img.shields.io/badge/Tests-263%20Passed-brightgreen.svg)](tests/)
 [![Phase 18 Gates: 24/24 PASS](https://img.shields.io/badge/Phase%2018%20Gates-24%2F24%20PASS-brightgreen.svg)](reports/phase18/18_9_closeout/PHASE18_9_CLOSEOUT_SUMMARY.md)
 
 ---
@@ -78,7 +78,7 @@ EVANTHEA formulates protein sequence design as a verifiable, closed-loop evoluti
 
 ## Core Modules & Implementation Reality
 
-Unlike conceptual frameworks that rely on placeholder marketing claims, EVANTHEA's codebase is fully implemented, strictly verified across 231 unit, optimization, RL, and integration tests, and benchmarked on real experimental datasets:
+Unlike conceptual frameworks that rely on placeholder marketing claims, EVANTHEA's codebase is fully implemented, strictly verified across 263 unit, optimization, RL, integration, and final-validation tests, and benchmarked on real experimental datasets:
 
 ### 1. Data Ingestion & Sequence Intelligence (Phase 1)
 - **Rigid Amino Acid Validation**: Strict checks for canonical 20 amino acids, case normalization, and coordinate conversion (0-indexed internal representations vs 1-indexed biological coordinates).
@@ -573,7 +573,7 @@ from evanthea.predictors.surrogate import RidgeFitnessPredictor
 ```
 
 ### 4. Run the Full Test Suite
-Executes all 246 unit, optimization, RL, structural, uncertainty, active learning, workbench, and integration tests across all phases:
+Executes all 263 unit, optimization, RL, structural, uncertainty, active learning, workbench, validation, and integration tests across all phases:
 ```powershell
 .\.venv\Scripts\python.exe -m pytest tests/ -q
 ```
@@ -657,7 +657,7 @@ EVANTHEA/
 │   ├── generalization/       # Phase 18 Track A / B / strict zero-label Track C separation tests
 │   ├── ablations/            # Phase 18 F0..F8 & factorial interaction arm tests
 │   ├── robustness/           # Phase 18 scientific perturbation & fault-guard tests
-│   └── unit/                 # Exhaustive unit test coverage (260 passing tests total across repository)
+│   └── unit/                 # Exhaustive unit test coverage (263 passing tests total across repository)
 └── pyproject.toml            # Project configuration and dependency specifications
 ```
 
