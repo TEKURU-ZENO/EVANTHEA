@@ -153,6 +153,18 @@ def _orient_dataset_for_maximization(ds: BenchmarkDataset) -> BenchmarkDataset:
     )
 
 
+def _spearman_ci95(rho: float, n: int) -> Tuple[float, float]:
+    """Bonett & Wright (2000) Fisher-z 95% confidence interval for Spearman's rank correlation."""
+    if n <= 3 or math.isnan(rho):
+        return (round(rho, 4), round(rho, 4))
+    r_clip = max(-0.999999, min(0.999999, float(rho)))
+    z = math.atanh(r_clip)
+    se = math.sqrt((1.0 + 0.5 * r_clip * r_clip) / max(n - 3, 1))
+    lo = math.tanh(z - 1.959964 * se)
+    hi = math.tanh(z + 1.959964 * se)
+    return (round(lo, 4), round(hi, 4))
+
+
 def _ndcg_at_k(y_true: Sequence[float], y_pred: Sequence[float], k: int = 20) -> float:
     if len(y_true) < 2:
         return 0.0
@@ -282,6 +294,8 @@ class GeneralizationValidationEngine:
 
             rho_sup = float(spearmanr(yt, yp_sup).statistic) if len(yt) > 2 else 0.0
             rho_zs = float(spearmanr(yt, yp_zs).statistic) if len(yt) > 2 else 0.0
+            sup_ci_lo, sup_ci_hi = _spearman_ci95(rho_sup, len(yt))
+            zs_ci_lo, zs_ci_hi = _spearman_ci95(rho_zs, len(yt))
             ndcg_sup = _ndcg_at_k(yt, yp_sup, k=20)
             ndcg_zs = _ndcg_at_k(yt, yp_zs, k=20)
 
@@ -292,8 +306,13 @@ class GeneralizationValidationEngine:
                     "split_protocol": s_prot,
                     "endpoint_type": ep_type,
                     "heldout_test_n": len(yt),
+                    "sample_size_tier": "SMALL_SAMPLE_HIGH_VARIANCE" if len(yt) < 50 else "ADEQUATE",
                     "track_a_b_supervised_spearman_rho": round(rho_sup, 4),
+                    "track_a_b_rho_ci95_low": sup_ci_lo,
+                    "track_a_b_rho_ci95_high": sup_ci_hi,
                     "track_c_zero_label_spearman_rho": round(rho_zs, 4),
+                    "track_c_rho_ci95_low": zs_ci_lo,
+                    "track_c_rho_ci95_high": zs_ci_hi,
                     "zero_label_vs_supervised_rho_gap": round(rho_zs - rho_sup, 4),
                     "track_a_b_ndcg_at_20": round(ndcg_sup, 4),
                     "track_c_zero_label_ndcg_at_20": round(ndcg_zs, 4),
@@ -422,14 +441,20 @@ class GeneralizationValidationEngine:
                         if res.measured_function_mean_posthoc is not None:
                             per_regime_meas[rg_name].append(res.measured_function_mean_posthoc)
 
+                # Compute HV comparisons ONLY across commensurable supervised-surrogate regimes
+                # (Tracks A, B, Baseline). Track C optimizes ZeroLabelPriorSurrogate whose f_function scale
+                # differs from TabularBootstrapSurrogate, so its raw surrogate HV is explicitly non-comparable!
                 ref_b = np.asarray(per_regime_hv4["TRACK_B_ZERO_SHOT_POLICY_TRANSFER"], dtype=np.float64)
-                pvals = []
-                contrasts = []
-                for rg_name, *_ in regime_defs:
+                ref_meas_b = float(np.mean(per_regime_meas["TRACK_B_ZERO_SHOT_POLICY_TRANSFER"])) if per_regime_meas["TRACK_B_ZERO_SHOT_POLICY_TRANSFER"] else None
+                cmp_pvals: List[float] = []
+                cmp_indices: List[int] = []
+                contrasts: List[Tuple[str, Optional[float], Optional[float], Optional[float]]] = []
+                for idx_r, (rg_name, *_) in enumerate(regime_defs):
                     arr = np.asarray(per_regime_hv4[rg_name], dtype=np.float64)
-                    if rg_name == "TRACK_B_ZERO_SHOT_POLICY_TRANSFER":
+                    if rg_name == "TRACK_C_STRICT_ZERO_LABEL_HOLDOUT":
+                        contrasts.append((rg_name, None, None, None))
+                    elif rg_name == "TRACK_B_ZERO_SHOT_POLICY_TRANSFER":
                         contrasts.append((rg_name, 0.0, 0.0, 1.0))
-                        pvals.append(1.0)
                     else:
                         diff = ref_b - arr
                         sd = float(np.std(diff, ddof=1))
@@ -438,32 +463,41 @@ class GeneralizationValidationEngine:
                         if math.isnan(pt):
                             pt = 1.0
                         contrasts.append((rg_name, float(np.mean(diff)), dz, pt))
-                        pvals.append(pt)
-                holm_p = apply_holm_bonferroni(pvals)
+                        cmp_pvals.append(pt)
+                        cmp_indices.append(idx_r)
+                adj_cmp = apply_holm_bonferroni(cmp_pvals)
+                holm_by_idx: Dict[int, Optional[float]] = {
+                    ci: float(adj_cmp[k]) for k, ci in enumerate(cmp_indices)
+                }
 
                 for idx_r, (rg_name, *_rest) in enumerate(regime_defs):
                     arr4 = np.asarray(per_regime_hv4[rg_name], dtype=np.float64)
                     arrf = np.asarray(per_regime_hvf[rg_name], dtype=np.float64)
                     m_arr = per_regime_meas[rg_name]
+                    meas_mean = float(np.mean(m_arr)) if m_arr else None
                     ci95 = float(2.093 * np.std(arr4, ddof=1) / math.sqrt(len(arr4)))
                     _, d_mean, dz_val, raw_p = contrasts[idx_r]
+                    is_track_c = rg_name == "TRACK_C_STRICT_ZERO_LABEL_HOLDOUT"
+                    hp_val = None if is_track_c else (1.0 if rg_name == "TRACK_B_ZERO_SHOT_POLICY_TRANSFER" else round(float(holm_by_idx.get(idx_r, 1.0) or 0.0), 6))
                     cross_target_rows.append(
                         {
                             "target_id": tid,
                             "target_role": role,
                             "endpoint_type": ep_type,
                             "regime": rg_name,
+                            "hv_comparability_scope": "NON_COMMENSURABLE_PRIOR_SCALE" if is_track_c else "COMMENSURABLE_SUPERVISED_SCALE",
                             "n_seeds": len(seeds_20),
                             "unique_budget": eff_budget,
                             "hv_4d_mean": round(float(np.mean(arr4)), 4),
                             "hv_4d_ci95": round(ci95, 4),
                             "hv_full_mean": round(float(np.mean(arrf)), 4),
                             "posthoc_measured_coverage": round(float(np.mean(per_regime_cov[rg_name])), 4),
-                            "posthoc_measured_assay_mean": round(float(np.mean(m_arr)), 4) if m_arr else None,
-                            "delta_hv4_trackB_minus_regime": round(d_mean, 4),
-                            "cohens_dz_vs_trackB": round(dz_val, 3),
-                            "paired_t_p": round(raw_p, 6),
-                            "holm_p_vs_trackB": round(float(holm_p[idx_r]), 6),
+                            "posthoc_measured_assay_mean": round(meas_mean, 4) if meas_mean is not None else None,
+                            "posthoc_assay_delta_trackB_minus_regime": round(ref_meas_b - meas_mean, 4) if (ref_meas_b is not None and meas_mean is not None) else None,
+                            "delta_hv4_trackB_minus_regime": round(d_mean, 4) if d_mean is not None else None,
+                            "cohens_dz_vs_trackB": round(dz_val, 3) if dz_val is not None else None,
+                            "paired_t_p": round(raw_p, 6) if raw_p is not None else None,
+                            "holm_p_vs_trackB": hp_val,
                         }
                     )
 
@@ -472,51 +506,95 @@ class GeneralizationValidationEngine:
         write_csv_rows(target_dir / "endpoint_shift_metrics.csv", endpoint_shift_rows)
         write_csv_rows(target_dir / "calibration_under_shift.csv", cal_shift_rows)
 
-        lines = [
-            "# Phase 18.3 Final Report: Cross-Target, Endpoint-Shift & Strict Zero-Label Family-Holdout Generalization",
-            "",
-            "## 1. Predictive Generalization: Supervised Adaptation (Tracks A/B) vs Strict Zero-Label Family Holdout (Track C)",
-            "",
-            "| Target | Role | Endpoint | Held-Out `N` | Track A/B Supervised `ρ` | Track C Zero-Label `ρ` | Zero-Label Gap | 3D Structure |",
-            "|---|---|---|---:|---:|---:|---:|---|",
-        ]
-        for r in family_holdout_rows:
-            lines.append(
-                f"| `{r['target_id']}` | `{r['target_role']}` | `{r['endpoint_type']}` | {r['heldout_test_n']} | `{r['track_a_b_supervised_spearman_rho']:.4f}` | `{r['track_c_zero_label_spearman_rho']:.4f}` | `{r['zero_label_vs_supervised_rho_gap']:+.4f}` | `{r['structure_available']}` |"
-            )
-
-        lines.extend(
-            [
-                "",
-                "## 2. Closed-Loop 20-Seed Search Across Tracks A, B, C & Static Baseline (`blind_library_screening`)",
-                "",
-                "| Target | Regime | Budget | 4D HV (`Mean ± CI95`) | Full HV | Post-Hoc Assay Mean | `ΔHV (Track B - Regime)` | Holm `p` |",
-                "|---|---|---:|---|---:|---:|---:|---:|",
-            ]
+        (target_dir / "PHASE18_3_GENERALIZATION_REPORT.md").write_text(
+            render_phase18_3_report(family_holdout_rows, cross_target_rows, cal_shift_rows),
+            encoding="utf-8",
         )
-        for r in cross_target_rows:
-            lines.append(
-                f"| `{r['target_id']}` | `{r['regime']}` | {r['unique_budget']} | `{r['hv_4d_mean']:.4f} ± {r['hv_4d_ci95']:.4f}` | `{r['hv_full_mean']:.4f}` | `{r['posthoc_measured_assay_mean']}` | `{r['delta_hv4_trackB_minus_regime']:+.4f}` | `{r['holm_p_vs_trackB']:.4e}` |"
-            )
-
-        lines.extend(
-            [
-                "",
-                "## 3. Uncertainty Calibration Under Family & Endpoint Shift",
-                "",
-                "| Target | Endpoint | Uncalibrated PICP@90 | Dev-Conformal Transfer PICP@90 | Coverage Error (`PICP - 0.90`) | Transfer MPIW@90 | Unc-Err `ρ` |",
-                "|---|---|---:|---:|---:|---:|---:|",
-            ]
-        )
-        for r in cal_shift_rows:
-            lines.append(
-                f"| `{r['target_id']}` | `{r['endpoint_type']}` | `{r['uncalibrated_picp_90']:.4f}` | `{r['dev_conformal_transfer_picp_90']:.4f}` | `{r['coverage_error_from_90']:+.4f}` | `{r['dev_conformal_transfer_mpiw_90']:.4f}` | `{r['unc_err_spearman']:.4f}` |"
-            )
-
-        (target_dir / "PHASE18_3_GENERALIZATION_REPORT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
         return {
             "targets_evaluated": len(target_specs),
             "family_holdout_rows": family_holdout_rows,
             "cross_target_rows": cross_target_rows,
             "cal_shift_rows": cal_shift_rows,
         }
+
+
+def render_phase18_3_report(
+    family_holdout_rows: Sequence[Dict[str, Any]],
+    cross_target_rows: Sequence[Dict[str, Any]],
+    cal_shift_rows: Sequence[Dict[str, Any]],
+) -> str:
+    """Renders Phase 18.3 Markdown report separating commensurable HV scales from non-commensurable Track-C prior HV and adding 95% Spearman CIs."""
+    lines = [
+        "# Phase 18.3 Final Report: Cross-Target, Endpoint-Shift & Strict Zero-Label Family-Holdout Generalization",
+        "",
+        "## 1. Predictive Generalization With Analytical 95% CIs (Supervised Tracks A/B vs Strict Zero-Label Track C)",
+        "",
+        "> **Small-Sample Caution**: `FireProtDB_ddG_v2__P00648` ($n=28$ held-out) and `FireProtDB_ddG_v2__P01053` ($n=16$ held-out / $79$ total) exhibit wide Bonett–Wright Fisher-$z$ 95% confidence intervals and are flagged `SMALL_SAMPLE_HIGH_VARIANCE`.",
+        "",
+        "| Target | Role | Endpoint | Held-Out `N` | Sample Tier | Track A/B Supervised `ρ (95% CI)` | Track C Zero-Label `ρ (95% CI)` | Zero-Label Gap | 3D Structure |",
+        "|---|---|---|---:|---|---|---|---|---|",
+    ]
+    for r in family_holdout_rows:
+        sup_s = f"`{float(r['track_a_b_supervised_spearman_rho']):.4f}` `[{float(r['track_a_b_rho_ci95_low']):+.3f}, {float(r['track_a_b_rho_ci95_high']):+.3f}]`"
+        zs_s = f"`{float(r['track_c_zero_label_spearman_rho']):.4f}` `[{float(r['track_c_rho_ci95_low']):+.3f}, {float(r['track_c_rho_ci95_high']):+.3f}]`"
+        lines.append(
+            f"| `{r['target_id']}` | `{r['target_role']}` | `{r['endpoint_type']}` | {r['heldout_test_n']} | `{r['sample_size_tier']}` | {sup_s} | {zs_s} | `{float(r['zero_label_vs_supervised_rho_gap']):+.4f}` | `{r['structure_available']}` |"
+        )
+
+    lines.extend(
+        [
+            "",
+            "## 2a. Closed-Loop 20-Seed Search: Commensurable Supervised-Scale Comparisons (`Tracks A, B & Static Baseline`)",
+            "",
+            "> `TRACK_A_TARGET_ADAPTED`, `TRACK_B_ZERO_SHOT_POLICY_TRANSFER`, and `BASELINE_ISOLATED_STATIC_SEQ` evaluate hypervolumes under the same supervised `TabularBootstrapSurrogate` + committee objective scale.",
+            "",
+            "| Target | Regime | Budget | 4D HV (`Mean ± CI95`) | Full HV | Post-Hoc Assay Mean | `ΔHV (Track B - Regime)` | Holm `p` (`m=2`) |",
+            "|---|---|---:|---|---:|---:|---:|---:|",
+        ]
+    )
+    for r in cross_target_rows:
+        if r.get("hv_comparability_scope") != "COMMENSURABLE_SUPERVISED_SCALE":
+            continue
+        dhv = f"`{float(r['delta_hv4_trackB_minus_regime']):+.4f}`" if r["delta_hv4_trackB_minus_regime"] is not None else "`N/A`"
+        hp = f"`{float(r['holm_p_vs_trackB']):.4e}`" if r["holm_p_vs_trackB"] is not None else "`N/A`"
+        lines.append(
+            f"| `{r['target_id']}` | `{r['regime']}` | {r['unique_budget']} | `{float(r['hv_4d_mean']):.4f} ± {float(r['hv_4d_ci95']):.4f}` | `{float(r['hv_full_mean']):.4f}` | `{r['posthoc_measured_assay_mean']}` | {dhv} | {hp} |"
+        )
+
+    lines.extend(
+        [
+            "",
+            "## 2b. Strict Zero-Label Family Holdout (`Track C`) vs Track B on Shared True Experimental Assay Scale",
+            "",
+            "> **Comparability Rule (CF-01.1)**: Track C optimizes `ZeroLabelPriorSurrogate` (uncalibrated ESM-2/biophysical prior scale), so its surrogate `4D HV` is **non-commensurable** with supervised `4D HV` and raw `ΔHV` is explicitly omitted (`N/A`). Fair cross-regime comparison uses `Post-Hoc Measured Assay Mean`, which lies on the exact same held-out experimental biological scale.",
+            "",
+            "| Target | Track C Surrogate 4D HV *(Own Prior Scale)* | Track B Assay Mean | Track C Assay Mean | Shared Assay `Δ (Track B - Track C)` | Track C Assay Coverage |",
+            "|---|---:|---:|---:|---:|---:|",
+        ]
+    )
+    by_t_b = {r["target_id"]: r for r in cross_target_rows if r["regime"] == "TRACK_B_ZERO_SHOT_POLICY_TRANSFER"}
+    for r in cross_target_rows:
+        if r["regime"] != "TRACK_C_STRICT_ZERO_LABEL_HOLDOUT":
+            continue
+        rb = by_t_b.get(r["target_id"], {})
+        d_assay = r.get("posthoc_assay_delta_trackB_minus_regime")
+        d_str = f"`{float(d_assay):+.4f}`" if d_assay is not None else "`N/A`"
+        lines.append(
+            f"| `{r['target_id']}` | `{float(r['hv_4d_mean']):.4f} ± {float(r['hv_4d_ci95']):.4f}` | `{rb.get('posthoc_measured_assay_mean')}` | `{r['posthoc_measured_assay_mean']}` | {d_str} | `{float(r['posthoc_measured_coverage']):.4f}` |"
+        )
+
+    lines.extend(
+        [
+            "",
+            "## 3. Uncertainty Calibration Under Family & Endpoint Shift",
+            "",
+            "| Target | Endpoint | Uncalibrated PICP@90 | Dev-Conformal Transfer PICP@90 | Coverage Error (`PICP - 0.90`) | Transfer MPIW@90 | Unc-Err `ρ` |",
+            "|---|---|---:|---:|---:|---:|---:|",
+        ]
+    )
+    for r in cal_shift_rows:
+        lines.append(
+            f"| `{r['target_id']}` | `{r['endpoint_type']}` | `{float(r['uncalibrated_picp_90']):.4f}` | `{float(r['dev_conformal_transfer_picp_90']):.4f}` | `{float(r['coverage_error_from_90']):+.4f}` | `{float(r['dev_conformal_transfer_mpiw_90']):.4f}` | `{float(r['unc_err_spearman']):.4f}` |"
+        )
+
+    return "\n".join(lines) + "\n"
