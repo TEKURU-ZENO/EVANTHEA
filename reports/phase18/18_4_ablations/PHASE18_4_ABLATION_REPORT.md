@@ -37,31 +37,31 @@
 | `FireProtDB_ddG_v2__P00648` | `blind_library_screening` | `F7_NO_CACHING` | `+0.0132` | `+0.0198` | `-0.5` | `+0.363` | `4.8518e-01` | `NEUTRAL_OR_SCOPE_DEPENDENT` |
 | `FireProtDB_ddG_v2__P00648` | `blind_library_screening` | `F8_NO_ADAPTIVE_ROUTER` | `+0.0003` | `+0.0005` | `+2.3` | `+0.224` | `9.8963e-01` | `NEUTRAL_OR_SCOPE_DEPENDENT` |
 
-## 2. Pairwise $2 \times 2$ Factorial Subsystem Interactions
+## 2. Pairwise $2 \times 2$ Factorial Subsystem Interactions (Holm-Bonferroni Adjusted)
 
-| Target | Track | Interaction | `Δ_int = F0 - Off_A - Off_B + Off_AB` | Cohen's `d_z` | `p`-value | Regime |
-|---|---|---|---:|---:|---:|---|
-| `SPG1_STRSG_Olson_2014` | `blind_library_screening` | `INT1_SEM_x_RLAE` | `+0.3929` | `+0.855` | `1.1500e-03` | `SYNERGISTIC_SUPERADDITIVE` |
-| `SPG1_STRSG_Olson_2014` | `blind_library_screening` | `INT2_SEM_x_UCAL` | `+0.0381` | `+0.060` | `7.9053e-01` | `ADDITIVE_INDEPENDENT` |
-| `SPG1_STRSG_Olson_2014` | `blind_library_screening` | `INT3_SI_x_MOEI` | `+0.1463` | `+0.240` | `2.9686e-01` | `ADDITIVE_INDEPENDENT` |
-| `SPG1_STRSG_Olson_2014` | `blind_library_screening` | `INT4_SI_x_UCAL` | `+0.1426` | `+0.384` | `1.0251e-01` | `ADDITIVE_INDEPENDENT` |
-| `SPG1_STRSG_Olson_2014` | `blind_library_screening` | `INT5_MOEI_x_UCAL` | `+0.2766` | `+0.492` | `4.0176e-02` | `SYNERGISTIC_SUPERADDITIVE` |
-| `SPG1_STRSG_Olson_2014` | `blind_library_screening` | `INT6_RLAE_x_ROUTER` | `-0.0376` | `-0.122` | `5.9248e-01` | `ADDITIVE_INDEPENDENT` |
-| `YAP1_HUMAN_Araya_2012` | `blind_library_screening` | `INT1_SEM_x_RLAE` | `-0.0797` | `-0.175` | `4.4245e-01` | `ADDITIVE_INDEPENDENT` |
-| `YAP1_HUMAN_Araya_2012` | `blind_library_screening` | `INT2_SEM_x_UCAL` | `-0.4138` | `-0.767` | `2.8160e-03` | `SUBADDITIVE_OVERLAPPING` |
-| `YAP1_HUMAN_Araya_2012` | `blind_library_screening` | `INT3_SI_x_MOEI` | `-0.0740` | `-0.119` | `6.0110e-01` | `ADDITIVE_INDEPENDENT` |
-| `YAP1_HUMAN_Araya_2012` | `blind_library_screening` | `INT4_SI_x_UCAL` | `-0.1016` | `-0.140` | `5.3821e-01` | `ADDITIVE_INDEPENDENT` |
-| `YAP1_HUMAN_Araya_2012` | `blind_library_screening` | `INT5_MOEI_x_UCAL` | `+0.1629` | `+0.335` | `1.5018e-01` | `ADDITIVE_INDEPENDENT` |
-| `YAP1_HUMAN_Araya_2012` | `blind_library_screening` | `INT6_RLAE_x_ROUTER` | `-0.0900` | `-0.407` | `8.4665e-02` | `ADDITIVE_INDEPENDENT` |
-| `YAP1_HUMAN_Araya_2012` | `unconstrained_de_novo` | `INT1_SEM_x_RLAE` | `-0.0538` | `-0.028` | `9.0280e-01` | `ADDITIVE_INDEPENDENT` |
-| `YAP1_HUMAN_Araya_2012` | `unconstrained_de_novo` | `INT2_SEM_x_UCAL` | `-2.0774` | `-1.206` | `3.3000e-05` | `SUBADDITIVE_OVERLAPPING` |
-| `YAP1_HUMAN_Araya_2012` | `unconstrained_de_novo` | `INT3_SI_x_MOEI` | `+0.2128` | `+0.119` | `6.0186e-01` | `ADDITIVE_INDEPENDENT` |
-| `YAP1_HUMAN_Araya_2012` | `unconstrained_de_novo` | `INT4_SI_x_UCAL` | `+0.1764` | `+0.130` | `5.6800e-01` | `ADDITIVE_INDEPENDENT` |
-| `YAP1_HUMAN_Araya_2012` | `unconstrained_de_novo` | `INT5_MOEI_x_UCAL` | `+0.3525` | `+0.184` | `4.2018e-01` | `ADDITIVE_INDEPENDENT` |
-| `YAP1_HUMAN_Araya_2012` | `unconstrained_de_novo` | `INT6_RLAE_x_ROUTER` | `-0.0758` | `-0.138` | `5.4307e-01` | `ADDITIVE_INDEPENDENT` |
-| `FireProtDB_ddG_v2__P00648` | `blind_library_screening` | `INT1_SEM_x_RLAE` | `+0.0034` | `+0.481` | `4.4472e-02` | `ADDITIVE_INDEPENDENT` |
-| `FireProtDB_ddG_v2__P00648` | `blind_library_screening` | `INT2_SEM_x_UCAL` | `-0.0033` | `-0.224` | `3.2988e-01` | `ADDITIVE_INDEPENDENT` |
-| `FireProtDB_ddG_v2__P00648` | `blind_library_screening` | `INT3_SI_x_MOEI` | `-0.0037` | `-0.182` | `4.2583e-01` | `ADDITIVE_INDEPENDENT` |
-| `FireProtDB_ddG_v2__P00648` | `blind_library_screening` | `INT4_SI_x_UCAL` | `+0.0003` | `+0.193` | `3.9906e-01` | `ADDITIVE_INDEPENDENT` |
-| `FireProtDB_ddG_v2__P00648` | `blind_library_screening` | `INT5_MOEI_x_UCAL` | `+0.0003` | `+0.193` | `3.9906e-01` | `ADDITIVE_INDEPENDENT` |
-| `FireProtDB_ddG_v2__P00648` | `blind_library_screening` | `INT6_RLAE_x_ROUTER` | `-0.0009` | `-0.205` | `3.7024e-01` | `ADDITIVE_INDEPENDENT` |
+| Target | Track | Interaction | `Δ_int = F0 - Off_A - Off_B + Off_AB` | Cohen's `d_z` | Raw `p` | Holm `p` (cell, `m=6`) | Holm `p` (global, `m=24`) | Regime (`α_cell=0.05`) |
+|---|---|---|---:|---:|---:|---:|---:|---|
+| `SPG1_STRSG_Olson_2014` | `blind_library_screening` | `INT1_SEM_x_RLAE` | `+0.3929` | `+0.855` | `1.1500e-03` | `6.9000e-03` | `2.6450e-02` | `SYNERGISTIC_SUPERADDITIVE` |
+| `SPG1_STRSG_Olson_2014` | `blind_library_screening` | `INT2_SEM_x_UCAL` | `+0.0381` | `+0.060` | `7.9053e-01` | `1.0000e+00` | `1.0000e+00` | `ADDITIVE_INDEPENDENT` |
+| `SPG1_STRSG_Olson_2014` | `blind_library_screening` | `INT3_SI_x_MOEI` | `+0.1463` | `+0.240` | `2.9686e-01` | `8.9059e-01` | `1.0000e+00` | `ADDITIVE_INDEPENDENT` |
+| `SPG1_STRSG_Olson_2014` | `blind_library_screening` | `INT4_SI_x_UCAL` | `+0.1426` | `+0.384` | `1.0251e-01` | `4.1006e-01` | `1.0000e+00` | `ADDITIVE_INDEPENDENT` |
+| `SPG1_STRSG_Olson_2014` | `blind_library_screening` | `INT5_MOEI_x_UCAL` | `+0.2766` | `+0.492` | `4.0176e-02` | `2.0088e-01` | `8.4370e-01` | `ADDITIVE_INDEPENDENT` |
+| `SPG1_STRSG_Olson_2014` | `blind_library_screening` | `INT6_RLAE_x_ROUTER` | `-0.0376` | `-0.122` | `5.9248e-01` | `1.0000e+00` | `1.0000e+00` | `ADDITIVE_INDEPENDENT` |
+| `YAP1_HUMAN_Araya_2012` | `blind_library_screening` | `INT1_SEM_x_RLAE` | `-0.0797` | `-0.175` | `4.4245e-01` | `1.0000e+00` | `1.0000e+00` | `ADDITIVE_INDEPENDENT` |
+| `YAP1_HUMAN_Araya_2012` | `blind_library_screening` | `INT2_SEM_x_UCAL` | `-0.4138` | `-0.767` | `2.8160e-03` | `1.6896e-02` | `6.1952e-02` | `SUBADDITIVE_OVERLAPPING` |
+| `YAP1_HUMAN_Araya_2012` | `blind_library_screening` | `INT3_SI_x_MOEI` | `-0.0740` | `-0.119` | `6.0110e-01` | `1.0000e+00` | `1.0000e+00` | `ADDITIVE_INDEPENDENT` |
+| `YAP1_HUMAN_Araya_2012` | `blind_library_screening` | `INT4_SI_x_UCAL` | `-0.1016` | `-0.140` | `5.3821e-01` | `1.0000e+00` | `1.0000e+00` | `ADDITIVE_INDEPENDENT` |
+| `YAP1_HUMAN_Araya_2012` | `blind_library_screening` | `INT5_MOEI_x_UCAL` | `+0.1629` | `+0.335` | `1.5018e-01` | `6.0070e-01` | `1.0000e+00` | `ADDITIVE_INDEPENDENT` |
+| `YAP1_HUMAN_Araya_2012` | `blind_library_screening` | `INT6_RLAE_x_ROUTER` | `-0.0900` | `-0.407` | `8.4665e-02` | `4.2333e-01` | `1.0000e+00` | `ADDITIVE_INDEPENDENT` |
+| `YAP1_HUMAN_Araya_2012` | `unconstrained_de_novo` | `INT1_SEM_x_RLAE` | `-0.0538` | `-0.028` | `9.0280e-01` | `1.0000e+00` | `1.0000e+00` | `ADDITIVE_INDEPENDENT` |
+| `YAP1_HUMAN_Araya_2012` | `unconstrained_de_novo` | `INT2_SEM_x_UCAL` | `-2.0774` | `-1.206` | `3.3000e-05` | `1.9800e-04` | `7.9200e-04` | `SUBADDITIVE_OVERLAPPING` |
+| `YAP1_HUMAN_Araya_2012` | `unconstrained_de_novo` | `INT3_SI_x_MOEI` | `+0.2128` | `+0.119` | `6.0186e-01` | `1.0000e+00` | `1.0000e+00` | `ADDITIVE_INDEPENDENT` |
+| `YAP1_HUMAN_Araya_2012` | `unconstrained_de_novo` | `INT4_SI_x_UCAL` | `+0.1764` | `+0.130` | `5.6800e-01` | `1.0000e+00` | `1.0000e+00` | `ADDITIVE_INDEPENDENT` |
+| `YAP1_HUMAN_Araya_2012` | `unconstrained_de_novo` | `INT5_MOEI_x_UCAL` | `+0.3525` | `+0.184` | `4.2018e-01` | `1.0000e+00` | `1.0000e+00` | `ADDITIVE_INDEPENDENT` |
+| `YAP1_HUMAN_Araya_2012` | `unconstrained_de_novo` | `INT6_RLAE_x_ROUTER` | `-0.0758` | `-0.138` | `5.4307e-01` | `1.0000e+00` | `1.0000e+00` | `ADDITIVE_INDEPENDENT` |
+| `FireProtDB_ddG_v2__P00648` | `blind_library_screening` | `INT1_SEM_x_RLAE` | `+0.0034` | `+0.481` | `4.4472e-02` | `2.6683e-01` | `8.8944e-01` | `ADDITIVE_INDEPENDENT` |
+| `FireProtDB_ddG_v2__P00648` | `blind_library_screening` | `INT2_SEM_x_UCAL` | `-0.0033` | `-0.224` | `3.2988e-01` | `1.0000e+00` | `1.0000e+00` | `ADDITIVE_INDEPENDENT` |
+| `FireProtDB_ddG_v2__P00648` | `blind_library_screening` | `INT3_SI_x_MOEI` | `-0.0037` | `-0.182` | `4.2583e-01` | `1.0000e+00` | `1.0000e+00` | `ADDITIVE_INDEPENDENT` |
+| `FireProtDB_ddG_v2__P00648` | `blind_library_screening` | `INT4_SI_x_UCAL` | `+0.0003` | `+0.193` | `3.9906e-01` | `1.0000e+00` | `1.0000e+00` | `ADDITIVE_INDEPENDENT` |
+| `FireProtDB_ddG_v2__P00648` | `blind_library_screening` | `INT5_MOEI_x_UCAL` | `+0.0003` | `+0.193` | `3.9906e-01` | `1.0000e+00` | `1.0000e+00` | `ADDITIVE_INDEPENDENT` |
+| `FireProtDB_ddG_v2__P00648` | `blind_library_screening` | `INT6_RLAE_x_ROUTER` | `-0.0009` | `-0.205` | `3.7024e-01` | `1.0000e+00` | `1.0000e+00` | `ADDITIVE_INDEPENDENT` |

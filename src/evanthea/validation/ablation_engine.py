@@ -300,7 +300,9 @@ class FullSystemAblationEngine:
                         }
                     )
 
-                # 6 Pairwise 2x2 Factorial Interaction Terms
+                # 6 Pairwise 2x2 Factorial Interaction Terms (raw p + within-cell Holm + global 24-contrast Holm)
+                cell_int_rows: List[Dict[str, Any]] = []
+                cell_int_p: List[float] = []
                 for pint in abl_cfg["pairwise_interactions"]:
                     iid = pint["id"]
                     off_a = arm_hv4[pint["off_a"]]
@@ -313,13 +315,8 @@ class FullSystemAblationEngine:
                     p_int = float(ttest_rel(f0_arr - off_a, off_b - off_ab).pvalue) if sd_int > 1e-12 else 1.0
                     if math.isnan(p_int):
                         p_int = 1.0
-                    if abs(m_int) < 0.05 or p_int >= 0.05:
-                        itype = "ADDITIVE_INDEPENDENT"
-                    elif m_int > 0:
-                        itype = "SYNERGISTIC_SUPERADDITIVE"
-                    else:
-                        itype = "SUBADDITIVE_OVERLAPPING"
-                    interaction_rows.append(
+                    cell_int_p.append(p_int)
+                    cell_int_rows.append(
                         {
                             "target_id": tid,
                             "track": trk,
@@ -329,46 +326,88 @@ class FullSystemAblationEngine:
                             "interaction_delta_hv4": round(m_int, 4),
                             "cohens_dz": round(dz_int, 3),
                             "paired_t_p": round(p_int, 6),
-                            "interaction_regime": itype,
                         }
                     )
+                cell_holm = apply_holm_bonferroni(cell_int_p)
+                for idx_i, irow in enumerate(cell_int_rows):
+                    irow["holm_p_cell"] = round(float(cell_holm[idx_i]), 6)
+                    interaction_rows.append(irow)
+
+        apply_interaction_holm_corrections(interaction_rows)
 
         write_csv_rows(target_dir / "ablation_matrix.csv", ablation_rows)
         write_csv_rows(target_dir / "component_contributions.csv", contrib_rows)
         write_csv_rows(target_dir / "interaction_matrix.csv", interaction_rows)
         write_csv_rows(target_dir / "statistical_comparisons.csv", stat_rows)
 
-        lines = [
-            "# Phase 18.4 Final Report: Full-System Ablations (`F0..F8`) & Pairwise Subsystem Interactions",
-            "",
-            "## 1. Marginal Component Contributions (`F0_FULL_EVANTHEA` vs `F1..F8`, 20 Paired Seeds)",
-            "",
-            "| Target | Track | Ablated Arm | `Δ4D HV (F0 - Arm)` | `ΔFull HV` | `ΔUnits` | Cohen's `d_z` | Holm `p` | Verdict |",
-            "|---|---|---|---:|---:|---:|---:|---:|---|",
-        ]
-        for r in contrib_rows:
-            lines.append(
-                f"| `{r['target_id']}` | `{r['track']}` | `{r['component_removed']}` | `{r['marginal_hv_4d_gain']:+.4f}` | `{r['marginal_hv_full_gain']:+.4f}` | `{r['extra_compute_units']:+.1f}` | `{r['cohens_dz']:+.3f}` | `{r['holm_p']:.4e}` | `{r['verdict']}` |"
-            )
-
-        lines.extend(
-            [
-                "",
-                "## 2. Pairwise $2 \\times 2$ Factorial Subsystem Interactions",
-                "",
-                "| Target | Track | Interaction | `Δ_int = F0 - Off_A - Off_B + Off_AB` | Cohen's `d_z` | `p`-value | Regime |",
-                "|---|---|---|---:|---:|---:|---|",
-            ]
+        (target_dir / "PHASE18_4_ABLATION_REPORT.md").write_text(
+            render_phase18_4_report(contrib_rows, interaction_rows),
+            encoding="utf-8",
         )
-        for r in interaction_rows:
-            lines.append(
-                f"| `{r['target_id']}` | `{r['track']}` | `{r['interaction_id']}` | `{r['interaction_delta_hv4']:+.4f}` | `{r['cohens_dz']:+.3f}` | `{r['paired_t_p']:.4e}` | `{r['interaction_regime']}` |"
-            )
-
-        (target_dir / "PHASE18_4_ABLATION_REPORT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
         return {
             "cells_evaluated": len(eval_cells),
             "ablation_rows_count": len(ablation_rows),
             "interaction_rows_count": len(interaction_rows),
             "stat_rows": stat_rows,
         }
+
+
+def apply_interaction_holm_corrections(interaction_rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Computes within-cell (m=6) and global (m=24) Holm-Bonferroni p-values across interaction contrasts."""
+    by_cell: Dict[Tuple[str, str], List[Dict[str, Any]]] = {}
+    for row in interaction_rows:
+        by_cell.setdefault((str(row["target_id"]), str(row["track"])), []).append(row)
+    for cell_rows in by_cell.values():
+        adj_cell = apply_holm_bonferroni([float(r["paired_t_p"]) for r in cell_rows])
+        for r, hp in zip(cell_rows, adj_cell):
+            r["holm_p_cell"] = round(float(hp), 6)
+
+    adj_global = apply_holm_bonferroni([float(r["paired_t_p"]) for r in interaction_rows])
+    for r, gp in zip(interaction_rows, adj_global):
+        hp_c = float(r["holm_p_cell"])
+        r["holm_p_global"] = round(float(gp), 6)
+        r["significant_holm_cell_05"] = hp_c < 0.05
+        r["significant_holm_global_05"] = float(gp) < 0.05
+        d_val = float(r["interaction_delta_hv4"])
+        if abs(d_val) < 0.05 or hp_c >= 0.05:
+            r["interaction_regime"] = "ADDITIVE_INDEPENDENT"
+        elif d_val > 0:
+            r["interaction_regime"] = "SYNERGISTIC_SUPERADDITIVE"
+        else:
+            r["interaction_regime"] = "SUBADDITIVE_OVERLAPPING"
+    return interaction_rows
+
+
+def render_phase18_4_report(
+    contrib_rows: List[Dict[str, Any]],
+    interaction_rows: List[Dict[str, Any]],
+) -> str:
+    """Renders Phase 18.4 Markdown report with Holm-Bonferroni corrected marginal & 2x2 interaction contrasts."""
+    lines = [
+        "# Phase 18.4 Final Report: Full-System Ablations (`F0..F8`) & Pairwise Subsystem Interactions",
+        "",
+        "## 1. Marginal Component Contributions (`F0_FULL_EVANTHEA` vs `F1..F8`, 20 Paired Seeds)",
+        "",
+        "| Target | Track | Ablated Arm | `Δ4D HV (F0 - Arm)` | `ΔFull HV` | `ΔUnits` | Cohen's `d_z` | Holm `p` | Verdict |",
+        "|---|---|---|---:|---:|---:|---:|---:|---|",
+    ]
+    for r in contrib_rows:
+        lines.append(
+            f"| `{r['target_id']}` | `{r['track']}` | `{r['component_removed']}` | `{float(r['marginal_hv_4d_gain']):+.4f}` | `{float(r['marginal_hv_full_gain']):+.4f}` | `{float(r['extra_compute_units']):+.1f}` | `{float(r['cohens_dz']):+.3f}` | `{float(r['holm_p']):.4e}` | `{r['verdict']}` |"
+        )
+
+    lines.extend(
+        [
+            "",
+            "## 2. Pairwise $2 \\times 2$ Factorial Subsystem Interactions (Holm-Bonferroni Adjusted)",
+            "",
+            "| Target | Track | Interaction | `Δ_int = F0 - Off_A - Off_B + Off_AB` | Cohen's `d_z` | Raw `p` | Holm `p` (cell, `m=6`) | Holm `p` (global, `m=24`) | Regime (`α_cell=0.05`) |",
+            "|---|---|---|---:|---:|---:|---:|---:|---|",
+        ]
+    )
+    for r in interaction_rows:
+        lines.append(
+            f"| `{r['target_id']}` | `{r['track']}` | `{r['interaction_id']}` | `{float(r['interaction_delta_hv4']):+.4f}` | `{float(r['cohens_dz']):+.3f}` | `{float(r['paired_t_p']):.4e}` | `{float(r['holm_p_cell']):.4e}` | `{float(r['holm_p_global']):.4e}` | `{r['interaction_regime']}` |"
+        )
+
+    return "\n".join(lines) + "\n"
