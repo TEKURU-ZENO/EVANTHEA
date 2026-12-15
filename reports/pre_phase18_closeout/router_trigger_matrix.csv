@@ -6,7 +6,7 @@ SCEN-04_STRUCTURAL_DISRUPTION,enabled,4,4,3,explore_sem_hotspots,hybrid_ucal,TRI
 SCEN-05_TERMINAL_BUDGET,enabled,5,4,0,exploit_pareto_conservative,hybrid_ucal,TRIGGER_TERMINAL_BUDGET,2,True
 SCEN-06_OVERLAPPING_ALL_4,enabled,6,4,0,exploit_pareto_conservative,pareto_acquisition,TRIGGER_OOD_HIGH|TRIGGER_CALIBRATION_DRIFT|TRIGGER_STRUCTURAL_DISRUPTION|TRIGGER_TERMINAL_BUDGET,3,True
 SCEN-07_TRIGGER_DISAPPEARANCE_RESET,enabled,7,1,1,exploit_fitness_greedy_sem,hybrid_ucal,NONE,0,True
-LIVE_4MODE_DISABLED,disabled,9,4,4,explore_aggressive_jump,hybrid_ucal,triggered_gens=[];hv_4d=6.3480,0,True
-LIVE_4MODE_ENABLED,enabled,9,4,4,explore_aggressive_jump,hybrid_ucal,triggered_gens=[];hv_4d=6.3480,0,False
-LIVE_4MODE_RANDOMIZED_TRIGGERS,randomized_triggers,9,4,0,exploit_pareto_conservative,hybrid_ucal,"triggered_gens=[1, 2, 3, 4, 5, 6, 7, 8, 9];hv_4d=4.1446",14,True
-LIVE_4MODE_SHUFFLED_TRIGGERS,shuffled_triggers,9,4,4,explore_aggressive_jump,hybrid_ucal,"triggered_gens=[1, 2, 3, 4, 5, 6, 7, 8];hv_4d=4.1902",10,True
+LIVE_4MODE_DISABLED,disabled,9,4,4,explore_aggressive_jump,hybrid_ucal,triggered_gens=[];hv_4d=4.1630,0,True
+LIVE_4MODE_ENABLED,enabled,9,4,0,exploit_pareto_conservative,hybrid_ucal,"triggered_gens=[8, 9];hv_4d=4.3816",2,True
+LIVE_4MODE_RANDOMIZED_TRIGGERS,randomized_triggers,9,4,0,exploit_pareto_conservative,hybrid_ucal,"triggered_gens=[1, 2, 3, 4, 5, 6, 7, 8, 9];hv_4d=5.5624",14,True
+LIVE_4MODE_SHUFFLED_TRIGGERS,shuffled_triggers,9,4,0,exploit_pareto_conservative,hybrid_ucal,"triggered_gens=[1, 2, 3, 4, 5, 6, 8, 9];hv_4d=4.8379",9,True

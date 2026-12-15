@@ -114,3 +114,38 @@ def test_decision_router_conflict_resolution():
     assert dec.final_action_index == 0
     assert dec.active_acquisition_strategy == "hybrid_ucal"
     assert len(dec.conflict_resolutions) == 2
+
+
+def test_decision_router_reads_live_phase15_16_telemetry_keys():
+    router = DecisionRouter(adaptive_coordination=True)
+
+    class _Action4Stub(StaticPolicyBaseline):
+        def select_action(self, pomdp_obs, markov_obs, info=None, deterministic=True):
+            return 4, {}
+
+    dec = router.route_generation_decision(
+        generation=8,
+        policy=_Action4Stub("static_moei"),
+        pomdp_obs=np.zeros(84, dtype=np.float32),
+        markov_obs=np.zeros(28, dtype=np.float32),
+        env_info={
+            "active_learning_telemetry": {
+                "al_ood_rate": 0.72,
+                "al_cal_drift": 2.4,
+                "al_budget_rem_frac": 0.12,
+            },
+            "structural_telemetry": {"struct_disruption_rate": 0.65},
+        },
+        default_acquisition_strategy="hybrid_ucal",
+        ucal_enabled=True,
+    )
+    assert set(dec.triggers_detected) == {
+        "TRIGGER_OOD_HIGH",
+        "TRIGGER_CALIBRATION_DRIFT",
+        "TRIGGER_STRUCTURAL_DISRUPTION",
+        "TRIGGER_TERMINAL_BUDGET",
+    }
+    assert dec.final_action_index == 0
+    assert dec.active_acquisition_strategy == "hybrid_ucal"
+    assert dec.trigger_telemetry_observed["remaining_budget_fraction"] == 0.12
+    assert dec.trigger_telemetry_observed["ood_fraction"] == 0.72

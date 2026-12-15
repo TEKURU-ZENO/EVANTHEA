@@ -575,7 +575,7 @@ class AutonomousExecutionEngine:
                     remaining_budget_frac=float(max(0, e.budget_evaluations - e.budget_used) / max(e.budget_evaluations, 1))
                 )
                 if e.active_learning_memory is not None
-                else {}
+                else {"al_budget_rem_frac": float(max(0, e.budget_evaluations - e.budget_used) / max(e.budget_evaluations, 1))}
             ),
             "cost_summary": self.compute_manager.tracker.summary_dict(),
         }

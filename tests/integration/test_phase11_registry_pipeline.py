@@ -9,7 +9,7 @@ from evanthea.benchmark.registry import DEFAULT_REGISTRY_PATH, DatasetRegistry
 def test_phase11_registry_and_fireprotdb_qualification_artifacts():
     reg = DatasetRegistry.load(DEFAULT_REGISTRY_PATH)
     checks = reg.verify_files_and_checksums(repo_root=Path("."), verify_csv_columns=True)
-    assert len(checks) == 6
+    assert len(checks) == 7
     assert all(c["raw_csv_sha256_verified"] and c["csv_columns_verified"] for c in checks)
 
     fp_dir = Path("reports/phase11/fireprotdb")

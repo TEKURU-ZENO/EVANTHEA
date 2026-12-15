@@ -60,10 +60,10 @@ class DecisionRouter:
     def _extract_trigger_telemetry(self, env_info: Dict[str, Any]) -> Dict[str, float]:
         al_tel = env_info.get("active_learning_telemetry") or {}
         st_tel = env_info.get("structural_telemetry") or {}
-        ood = float(al_tel.get("al_ood_fraction", 0.0))
-        drift = float(al_tel.get("al_calibration_drift_z", 1.0))
-        rem = float(al_tel.get("al_remaining_budget_frac", 1.0))
-        disrupt = float(st_tel.get("si_disruption_hotspot_frac", 0.0))
+        ood = float(al_tel.get("al_ood_rate", al_tel.get("al_ood_fraction", 0.0)))
+        drift = float(al_tel.get("al_cal_drift", al_tel.get("al_calibration_drift_z", 1.0)))
+        rem = float(al_tel.get("al_budget_rem_frac", al_tel.get("al_remaining_budget_frac", 1.0)))
+        disrupt = float(st_tel.get("struct_disruption_rate", st_tel.get("si_disruption_hotspot_frac", 0.0)))
 
         if self.router_mode == "randomized_triggers":
             ood = float(self.rng.uniform(0.0, 1.0))

@@ -13,6 +13,7 @@ def test_dataset_registry_loads_all_five_families_and_verifies_real_files():
         "SPG1_STRSG_Olson_2014",
         "YAP1_HUMAN_Araya_2012",
         "BLAT_ECOLX_Firnberg_2014",
+        "P53_HUMAN_Giacomelli_NULL_Nutlin_2018",
         "FireProtDB_ddG_v2",
         "FireProtDB_dTm_v2",
     }
@@ -37,13 +38,13 @@ def test_dataset_registry_loads_all_five_families_and_verifies_real_files():
 
     # Verify real raw CSV SHA-256 checksums, FASTA sequence SHA-256, and CSV header columns
     reports = reg.verify_files_and_checksums(repo_root=Path("."), verify_csv_columns=True)
-    assert len(reports) == 6
+    assert len(reports) == 7
     assert all(r["raw_csv_sha256_verified"] for r in reports)
     assert all(r["fasta_sha256_verified"] for r in reports)
     assert all(r["csv_columns_verified"] for r in reports)
 
     summary = reg.summary_rows()
-    assert len(summary) == 6
+    assert len(summary) == 7
 
 
 def test_dataset_registry_rejects_missing_mapped_column(tmp_path):

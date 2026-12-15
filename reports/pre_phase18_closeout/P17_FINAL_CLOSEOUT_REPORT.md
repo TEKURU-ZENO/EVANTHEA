@@ -1,7 +1,7 @@
 # EVANTHEA — Phase 17 Post-Implementation Final Close-Out Report
 
 **Baseline Commit Audited**: `40d799a127e04bacdb351dff3f7418d0c60b07e5`  
-**Audit Execution Runtime**: `200.7s`
+**Audit Execution Runtime**: `528.9s`
 
 ## 1. Audit Sign-Off Summary (`7/7` Audits Passed)
 
