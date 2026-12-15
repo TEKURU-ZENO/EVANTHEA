@@ -55,3 +55,18 @@ def test_dataset_and_historical_artifact_auditors() -> None:
     art_rows = ModelAndArtifactAuditor().audit_all()
     assert len(art_rows) >= 14
     assert all(r["integrity_passed"] for r in art_rows)
+
+
+def test_artifact_checksum_manifest_matches_all_disk_files() -> None:
+    import json
+    from pathlib import Path
+    from evanthea.validation.validation_registry import file_sha256
+
+    manifest_path = Path("reports/phase18/18_9_closeout/artifact_checksum_manifest.json")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert len(manifest) >= 40
+    mismatches = [
+        rel for rel, expected in manifest.items()
+        if not Path(rel).is_file() or file_sha256(Path(rel)) != expected
+    ]
+    assert mismatches == []

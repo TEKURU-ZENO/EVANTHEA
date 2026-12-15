@@ -242,15 +242,27 @@ class FinalValidationOrchestrator:
                 "phase": "Phase 18.3",
                 "domain": "Strict Zero-Label Family Holdout (Track C)",
                 "classification": "Supported within scope",
-                "quantitative_evidence": f"Untouched P53 zero-label rho={p53_row.get('track_c_zero_label_spearman_rho', 'n/a')} vs supervised rho={p53_row.get('track_a_b_supervised_spearman_rho', 'n/a')}; Barnase P00648 zero-label rho={p00648_row.get('track_c_zero_label_spearman_rho', 'n/a')} vs sup rho={p00648_row.get('track_a_b_supervised_spearman_rho', 'n/a')}; CI-2 P01053 zero-label rho={p01053_row.get('track_c_zero_label_spearman_rho', 'n/a')}.",
-                "scope_or_limitation": "Strict zero-label priors achieve positive predictive ranking without target labels but systematically trail within-target supervised adaptation.",
+                "quantitative_evidence": (
+                    f"Untouched P53 zero-label rho={p53_row.get('track_c_zero_label_spearman_rho', 'n/a')} "
+                    f"(95% CI [{p53_row.get('track_c_rho_ci95_low', 'n/a')}, {p53_row.get('track_c_rho_ci95_high', 'n/a')}]) "
+                    f"vs supervised rho={p53_row.get('track_a_b_supervised_spearman_rho', 'n/a')}; "
+                    f"Barnase P00648 (n=28) zero-label rho={p00648_row.get('track_c_zero_label_spearman_rho', 'n/a')} "
+                    f"(95% CI [{p00648_row.get('track_c_rho_ci95_low', 'n/a')}, {p00648_row.get('track_c_rho_ci95_high', 'n/a')}]); "
+                    f"CI-2 P01053 (n=16) zero-label rho={p01053_row.get('track_c_zero_label_spearman_rho', 'n/a')} "
+                    f"(95% CI [{p01053_row.get('track_c_rho_ci95_low', 'n/a')}, {p01053_row.get('track_c_rho_ci95_high', 'n/a')}])."
+                ),
+                "scope_or_limitation": "Strict zero-label priors achieve positive rank correlation on larger landscapes without target labels, trail supervised Tracks A/B on shared post-hoc true assay means across GFP/SPG1/YAP1/P00648, and carry non-commensurable surrogate HV scales.",
             },
             {
                 "claim_id": "C16",
                 "phase": "Phase 18.5",
                 "domain": "Scientific & Systems Fault Resilience",
                 "classification": "Strongly supported" if (all_sci_ok and all_fi_ok) else "Contradicted",
-                "quantitative_evidence": f"{sum(1 for r in ev['sci_robust'] if r['passed']=='True')}/{len(ev['sci_robust'])} scientific stress tests and {sum(1 for r in ev['fault_inj'] if r['invariant_passed']=='True')}/{len(ev['fault_inj'])} FI-12..FI-20 invariants passed.",
+                "quantitative_evidence": (
+                    f"1/1 clean baseline control (SCI-00) + {sum(1 for r in ev['sci_robust'] if r['category']!='clean_reference' and r['passed']=='True')}/"
+                    f"{sum(1 for r in ev['sci_robust'] if r['category']!='clean_reference')} scientific stress perturbations (SCI-01..SCI-10) "
+                    f"and {sum(1 for r in ev['fault_inj'] if r['invariant_passed']=='True')}/{len(ev['fault_inj'])} FI-12..FI-20 invariants passed."
+                ),
                 "scope_or_limitation": "Extreme endpoint scale shift (SCI-05) degrades conformal PICP, explicitly logged rather than masked.",
             },
             {
@@ -326,6 +338,12 @@ class FinalValidationOrchestrator:
                 "component": "Phase 15 OpenMM Langevin MD",
                 "finding": "Uncached OpenMM LangevinMiddleIntegrator trajectories on OpenCL/CPU multi-thread exhibit non-bitwise parallel reduction drift (max CA diff 1.69 A, |dHV|=0.062614 on GFP gpu_full); setRandomNumberSeed(42) and versioned frozen Phase 15 MD ensembles are required for bitwise clean-clone parity.",
             },
+            {
+                "limitation_id": "LIM-07_SMALL_SAMPLE_FIREPROT",
+                "severity": "STATISTICAL_BOUNDARY",
+                "component": "FireProtDB Small-Sample Targets (P00648 / P01053)",
+                "finding": "FireProtDB_ddG_v2__P00648 (n=28 held-out) and FireProtDB_ddG_v2__P01053 (n=16 held-out, n=79 total) yield wide Bonett-Wright 95% Spearman CIs (including P00648 Track C rho=0.2863 [-0.105, +0.601], spanning zero), precluding over-interpretation of single-protein rank estimates.",
+            },
         ]
         for fr in ev["fail_reg"]:
             lim_rows.append(
@@ -393,8 +411,8 @@ class FinalValidationOrchestrator:
             AcceptanceGateRecord(gate_id="G14", category="Generalization", title="Strict zero-label Track C separated honestly from supervised Tracks A/B (18.3)", is_critical=True, status=_st(bool(ev['family_holdout']) and all(r['zero_target_labels_verified_track_c']=='True' for r in ev['family_holdout']), True), evidence_artifact="reports/phase18/18_3_generalization/family_holdout_metrics.csv", summary="Track C zero-label gap reported explicitly without conflation."),
             AcceptanceGateRecord(gate_id="G15", category="Generalization", title="Uncertainty calibration under target & endpoint shift audited honestly (18.3)", is_critical=False, status=_st(bool(ev['cal_shift']), False, True), evidence_artifact="reports/phase18/18_3_generalization/calibration_under_shift.csv", summary="PICP/MPIW/ECE reported honestly across all 7 targets."),
             AcceptanceGateRecord(gate_id="G16", category="Ablation", title="Full-system ablations F0..F8 & 6 pairwise interactions executed across 20 seeds (18.4)", is_critical=True, status=_st(len(ev['ablation_matrix']) >= 60 and len(ev['interactions']) >= 24, True), evidence_artifact="reports/phase18/18_4_ablations/ablation_matrix.csv", summary=f"{len(ev['ablation_matrix'])} arm summaries and {len(ev['interactions'])} interaction contrasts computed."),
-            AcceptanceGateRecord(gate_id="G17", category="Statistics", title="Holm-Bonferroni multiple-comparison control & negative findings retained (18.4)", is_critical=True, status=_st(bool(ev['stats_18_4']) and (syn_dir / "negative_results.md").is_file(), True), evidence_artifact="reports/phase18/18_8_synthesis/negative_results.md", summary="All neutral and negative effect sizes preserved verbatim."),
-            AcceptanceGateRecord(gate_id="G18", category="Robustness", title="10 scientific stress tests passed without fabricated values (18.5)", is_critical=True, status=_st(all_sci_ok, True), evidence_artifact="reports/phase18/18_5_robustness/scientific_robustness.csv", summary=f"{sum(1 for r in ev['sci_robust'] if r['passed']=='True')}/{len(ev['sci_robust'])} stress perturbations passed."),
+            AcceptanceGateRecord(gate_id="G17", category="Statistics", title="Holm-Bonferroni multiple-comparison control (ablations + 24 interactions) & negative findings retained (18.4)", is_critical=True, status=_st(bool(ev['stats_18_4']) and bool(ev['interactions']) and ('holm_p_cell' in ev['interactions'][0]) and (syn_dir / "negative_results.md").is_file(), True), evidence_artifact="reports/phase18/18_8_synthesis/negative_results.md", summary="All neutral/negative effects and 24 interaction Holm p-values preserved."),
+            AcceptanceGateRecord(gate_id="G18", category="Robustness", title="10 scientific stress perturbations (+ 1 reference control) passed without fabricated values (18.5)", is_critical=True, status=_st(all_sci_ok, True), evidence_artifact="reports/phase18/18_5_robustness/scientific_robustness.csv", summary=f"1/1 clean baseline control (SCI-00) + {sum(1 for r in ev['sci_robust'] if r['category']!='clean_reference' and r['passed']=='True')}/{sum(1 for r in ev['sci_robust'] if r['category']!='clean_reference')} perturbations passed."),
             AcceptanceGateRecord(gate_id="G19", category="Robustness", title="9 systems fault-injection invariants (FI-12..FI-20) passed (18.5)", is_critical=True, status=_st(all_fi_ok, True), evidence_artifact="reports/phase18/18_5_robustness/fault_injection.csv", summary=f"{sum(1 for r in ev['fault_inj'] if r['invariant_passed']=='True')}/{len(ev['fault_inj'])} fault scenarios passed."),
             AcceptanceGateRecord(gate_id="G20", category="Efficiency", title="13-metric hardware/compute & pop/budget scaling within 24GB RAM/8GB VRAM (18.6)", is_critical=True, status=_st(within_ram_ok, True), evidence_artifact="reports/phase18/18_6_efficiency/scaling_matrix.csv", summary=f"{len(ev['scaling'])} scaling cells profiled cleanly."),
             AcceptanceGateRecord(gate_id="G21", category="Reproducibility", title="Independent clean git clone reproduces GPU & CPU runs bit-for-bit (18.7)", is_critical=True, status=_st(all_cln_ok, True), evidence_artifact="reports/phase18/18_7_clean_reproduction/reproduction_results.csv", summary=f"{sum(1 for r in ev['clean_repro'] if r['passed']=='True')}/{len(ev['clean_repro'])} clean-clone profiles identical."),
@@ -405,16 +423,6 @@ class FinalValidationOrchestrator:
 
         gate_rows = [g.model_dump(mode="json") for g in gates]
         write_csv_rows(cls_dir / "acceptance_gates_24.csv", gate_rows)
-
-        # Compute SHA-256 checksum manifest over all Phase 18 deliverables
-        ckpt_manifest: Dict[str, str] = {}
-        for p in sorted((self.repo_root / "reports/phase18").rglob("*")):
-            if p.is_file() and p.name != "artifact_checksum_manifest.json" and "run_archives" not in p.parts:
-                ckpt_manifest[p.relative_to(self.repo_root).as_posix()] = file_sha256(p)
-        (cls_dir / "artifact_checksum_manifest.json").write_text(
-            json.dumps(ckpt_manifest, indent=2, sort_keys=True),
-            encoding="utf-8",
-        )
 
         passed_cnt = sum(1 for g in gates if g.status == "PASS")
         lim_cnt = sum(1 for g in gates if g.status == "ACCEPTED_WITH_LIMITATIONS")
@@ -434,6 +442,16 @@ class FinalValidationOrchestrator:
             )
         cls_lines.extend(["", "## Verbatim Phase 18 Close-Off Declaration", "", f"> {VERBATIM_PHASE18_CLOSEOFF_DECLARATION}"])
         (cls_dir / "PHASE18_9_CLOSEOUT_SUMMARY.md").write_text("\n".join(cls_lines) + "\n", encoding="utf-8")
+
+        # Compute SHA-256 checksum manifest LAST so every generated Phase 18 file (including PHASE18_9_CLOSEOUT_SUMMARY.md) is finalized first!
+        ckpt_manifest: Dict[str, str] = {}
+        for p in sorted((self.repo_root / "reports/phase18").rglob("*")):
+            if p.is_file() and p.name != "artifact_checksum_manifest.json" and "run_archives" not in p.parts:
+                ckpt_manifest[p.relative_to(self.repo_root).as_posix()] = file_sha256(p)
+        (cls_dir / "artifact_checksum_manifest.json").write_text(
+            json.dumps(ckpt_manifest, indent=2, sort_keys=True),
+            encoding="utf-8",
+        )
 
         # Write 5 Comprehensive Final Docs (`docs/EVANTHEA_FINAL_*.md`)
         self._write_final_docs(doc_dir, claim_rows, gates, ev, lim_rows)
@@ -472,7 +490,7 @@ class FinalValidationOrchestrator:
                 + [
                     "",
                     "## 3. Cross-Target Generalization Regimes (Tracks A, B, C)",
-                    "Track A (target-adapted within-split supervised surrogates), Track B (zero-shot dev-trained RL policy + calibrator transfer), and Track C (strict zero-label family holdout) are strictly separated across `GFP`, `GB1`, frozen `YAP1`, external `TEM-1`, untouched `P53` (`P04637`), and `FireProtDB` $\\Delta\\Delta G$ (`P00648` Barnase, `P01053` CI-2). See [`reports/phase18/18_3_generalization/PHASE18_3_GENERALIZATION_REPORT.md`](../reports/phase18/18_3_generalization/PHASE18_3_GENERALIZATION_REPORT.md).",
+                    "Track A (target-adapted within-split supervised surrogates), Track B (zero-shot dev-trained RL policy + calibrator transfer), and Track C (strict zero-label family holdout) are strictly separated across `GFP`, `GB1`, frozen `YAP1`, external `TEM-1`, untouched `P53` (`P04637`), and `FireProtDB` $\\Delta\\Delta G$ (`P00648` Barnase, `n=28`; `P01053` CI-2, `n=16`). Because Track C optimizes `ZeroLabelPriorSurrogate` rather than `TabularBootstrapSurrogate`, surrogate `4D HV` is commensurable only across Tracks A/B and Baseline, while Track C is fairly compared on the shared post-hoc experimental assay scale alongside analytical 95% Spearman CIs. See [`reports/phase18/18_3_generalization/PHASE18_3_GENERALIZATION_REPORT.md`](../reports/phase18/18_3_generalization/PHASE18_3_GENERALIZATION_REPORT.md).",
                 ]
             )
             + "\n",
@@ -509,7 +527,7 @@ class FinalValidationOrchestrator:
                     "- **18.2 Historical Reproduction**: 9/9 representative Phases 9–17 claims verified ([`PHASE18_2_REPRODUCTION_REPORT.md`](../reports/phase18/18_2_reproduction/PHASE18_2_REPRODUCTION_REPORT.md)).",
                     "- **18.3 Cross-Target & Family Holdout**: Evaluated `GFP`, `GB1`, `YAP1`, `TEM-1`, untouched `P53`, and `FireProtDB` (`P00648`, `P01053`) across Tracks A, B, and C ([`PHASE18_3_GENERALIZATION_REPORT.md`](../reports/phase18/18_3_generalization/PHASE18_3_GENERALIZATION_REPORT.md)).",
                     "- **18.4 Full-System Ablations & Interactions**: 15 factorial arms (`F0..F8` + 6 pairwise interactions) across 20 paired seeds ([`PHASE18_4_ABLATION_REPORT.md`](../reports/phase18/18_4_ablations/PHASE18_4_ABLATION_REPORT.md)).",
-                    "- **18.5 Scientific & Systems Robustness**: 10 scientific stress tests and `FI-12..FI-20` fault injections ([`PHASE18_5_ROBUSTNESS_REPORT.md`](../reports/phase18/18_5_robustness/PHASE18_5_ROBUSTNESS_REPORT.md)).",
+                    "- **18.5 Scientific & Systems Robustness**: `1` clean reference control (`SCI-00`) + `10` scientific stress perturbations (`SCI-01..SCI-10`) and `FI-12..FI-20` fault injections ([`PHASE18_5_ROBUSTNESS_REPORT.md`](../reports/phase18/18_5_robustness/PHASE18_5_ROBUSTNESS_REPORT.md)).",
                     "- **18.6 Efficiency & Scaling**: 13-metric telemetry and `pop={20,40,80} x budget={180,360,720}` scaling ([`PHASE18_6_EFFICIENCY_REPORT.md`](../reports/phase18/18_6_efficiency/PHASE18_6_EFFICIENCY_REPORT.md)).",
                     "- **18.7 Clean-Environment Reproduction**: Isolated `git clone` verified across `gpu_full` and `cpu_fallback` ([`PHASE18_7_REPRODUCTION_REPORT.md`](../reports/phase18/18_7_clean_reproduction/PHASE18_7_REPRODUCTION_REPORT.md)).",
                     "- **18.8–18.9 Synthesis & 24 Acceptance Gates**: [`PHASE18_9_CLOSEOUT_SUMMARY.md`](../reports/phase18/18_9_closeout/PHASE18_9_CLOSEOUT_SUMMARY.md).",

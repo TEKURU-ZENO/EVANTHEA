@@ -1,8 +1,8 @@
 # Phase 18.5 Final Report: Scientific Perturbation Stress & Systems Fault-Injection Validation
 
-## 1. Summary Verdict: **PASS (`11/11` Scientific Stress Tests, `9/9` Fault Injections Passed)**
+## 1. Summary Verdict: **PASS (`1/1` Clean Reference Control + `10/10` Scientific Stress Perturbations [`11/11` Matrix Rows]; `9/9` Fault Injections Passed)**
 
-## 2. Scientific Stress Matrix (`SCI-00..SCI-10`)
+## 2. Clean Reference Control (`SCI-00`) & 10 Scientific Stress Perturbations (`SCI-01..SCI-10`)
 
 | Stress ID | Category | Target | Budget | Comp% | Metric (`4D HV` / `PICP`) | True Assay Mean / `ECE` | Non-Fabrication | Passed |
 |---|---|---|---:|---:|---:|---:|---|---|

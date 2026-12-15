@@ -383,38 +383,53 @@ class RobustnessValidationEngine:
         sci_ok = all(bool(r["passed"]) for r in sci_rows)
         fi_ok = all(bool(r["invariant_passed"]) for r in fi_rows)
 
-        lines = [
-            "# Phase 18.5 Final Report: Scientific Perturbation Stress & Systems Fault-Injection Validation",
-            "",
-            f"## 1. Summary Verdict: **{'PASS' if (sci_ok and fi_ok) else 'FAIL'} (`{sum(1 for r in sci_rows if r['passed'])}/{len(sci_rows)}` Scientific Stress Tests, `{sum(1 for r in fi_rows if r['invariant_passed'])}/{len(fi_rows)}` Fault Injections Passed)**",
-            "",
-            "## 2. Scientific Stress Matrix (`SCI-00..SCI-10`)",
-            "",
-            "| Stress ID | Category | Target | Budget | Comp% | Metric (`4D HV` / `PICP`) | True Assay Mean / `ECE` | Non-Fabrication | Passed |",
-            "|---|---|---|---:|---:|---:|---:|---|---|",
-        ]
-        for r in sci_rows:
-            lines.append(
-                f"| `{r['stress_id']}` | `{r['category']}` | `{r['target_id']}` | {r['budget']} | `{r['completion_rate']*100:.0f}%` | `{r['hv_4d_mean']:.4f}` | `{r['posthoc_true_assay_mean']}` | `{r['non_fabrication_invariant']}` | `{r['passed']}` |"
-            )
-
-        lines.extend(
-            [
-                "",
-                "## 3. Systems Fault-Injection Matrix (`FI-12..FI-20`)",
-                "",
-                "| Fault ID | Category | Final State | Invariant Passed | Detail |",
-                "|---|---|---|---|---|",
-            ]
+        (target_dir / "PHASE18_5_ROBUSTNESS_REPORT.md").write_text(
+            render_phase18_5_report(sci_rows, fi_rows),
+            encoding="utf-8",
         )
-        for r in fi_rows:
-            lines.append(
-                f"| `{r['fault_id']}` | `{r['category']}` | `{r['final_state']}` | `{r['invariant_passed']}` | `{r['verification_detail']}` |"
-            )
-
-        (target_dir / "PHASE18_5_ROBUSTNESS_REPORT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
         return {
             "all_passed": sci_ok and fi_ok,
             "scientific_rows": sci_rows,
             "fault_rows": fi_rows,
         }
+
+
+def render_phase18_5_report(sci_rows: List[Dict[str, Any]], fi_rows: List[Dict[str, Any]]) -> str:
+    """Renders Phase 18.5 Markdown report explicitly distinguishing 1 clean baseline control + 10 stress perturbations + 9 FI checks."""
+    sci_ok = all(str(r["passed"]) == "True" for r in sci_rows)
+    fi_ok = all(str(r["invariant_passed"]) == "True" for r in fi_rows)
+    pert_rows = [r for r in sci_rows if r["category"] != "clean_reference"]
+    ctrl_rows = [r for r in sci_rows if r["category"] == "clean_reference"]
+    n_pert_ok = sum(1 for r in pert_rows if str(r["passed"]) == "True")
+    n_ctrl_ok = sum(1 for r in ctrl_rows if str(r["passed"]) == "True")
+    n_fi_ok = sum(1 for r in fi_rows if str(r["invariant_passed"]) == "True")
+
+    lines = [
+        "# Phase 18.5 Final Report: Scientific Perturbation Stress & Systems Fault-Injection Validation",
+        "",
+        f"## 1. Summary Verdict: **{'PASS' if (sci_ok and fi_ok) else 'FAIL'} (`{n_ctrl_ok}/{len(ctrl_rows)}` Clean Reference Control + `{n_pert_ok}/{len(pert_rows)}` Scientific Stress Perturbations [`{n_ctrl_ok + n_pert_ok}/{len(sci_rows)}` Matrix Rows]; `{n_fi_ok}/{len(fi_rows)}` Fault Injections Passed)**",
+        "",
+        "## 2. Clean Reference Control (`SCI-00`) & 10 Scientific Stress Perturbations (`SCI-01..SCI-10`)",
+        "",
+        "| Stress ID | Category | Target | Budget | Comp% | Metric (`4D HV` / `PICP`) | True Assay Mean / `ECE` | Non-Fabrication | Passed |",
+        "|---|---|---|---:|---:|---:|---:|---|---|",
+    ]
+    for r in sci_rows:
+        lines.append(
+            f"| `{r['stress_id']}` | `{r['category']}` | `{r['target_id']}` | {r['budget']} | `{float(r['completion_rate'])*100:.0f}%` | `{float(r['hv_4d_mean']):.4f}` | `{r['posthoc_true_assay_mean']}` | `{r['non_fabrication_invariant']}` | `{r['passed']}` |"
+        )
+
+    lines.extend(
+        [
+            "",
+            "## 3. Systems Fault-Injection Matrix (`FI-12..FI-20`)",
+            "",
+            "| Fault ID | Category | Final State | Invariant Passed | Detail |",
+            "|---|---|---|---|---|",
+        ]
+    )
+    for r in fi_rows:
+        lines.append(
+            f"| `{r['fault_id']}` | `{r['category']}` | `{r['final_state']}` | `{r['invariant_passed']}` | `{r['verification_detail']}` |"
+        )
+    return "\n".join(lines) + "\n"
